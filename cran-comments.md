@@ -36,6 +36,12 @@ November 14, 2026, I have:
 
 ## Test environments
 
+- win-builder, R-devel (2026-11-14 r90890 ucrt): 1 NOTE, "New submission"
+  and the four author surnames described above.
+- GitHub Actions, R CMD check with the extended tests: macOS (R release),
+  Windows (R release and R-devel), and Ubuntu (R-devel, release, and
+  oldrel-1): OK. The Ubuntu R-release job also re-renders every executable
+  vignette source.
 - Windows 11 x86_64, R 4.6.1: `R CMD check --as-cran --no-manual` on the
   built archive: 0 errors, 0 warnings, and the "New submission" NOTE. A
   local-only NOTE reported that README.md and NEWS.md could not be checked
