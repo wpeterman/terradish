@@ -1,12 +1,18 @@
-test_that("terradish_folds is reproducible and preserves the random seed", {
+test_that("terradish_folds is reproducible with a seed and otherwise uses the caller's stream", {
   pts <- matrix(seq_len(24), ncol = 2)
-  set.seed(42)
-  before <- .Random.seed
   spatial_1 <- terradish_folds(pts, k = 3, seed = 8, projected = TRUE)
   spatial_2 <- terradish_folds(pts, k = 3, seed = 8, projected = TRUE)
   expect_equal(spatial_1, spatial_2)
-  expect_equal(.Random.seed, before)
   expect_equal(length(unique(spatial_1)), 3L)
+
+  # Without a seed the folds follow the current random-number stream, so a
+  # set.seed() call before each request reproduces them.
+  set.seed(42)
+  unseeded_1 <- terradish_folds(pts, k = 3, method = "random")
+  set.seed(42)
+  unseeded_2 <- terradish_folds(pts, k = 3, method = "random")
+  expect_equal(unseeded_1, unseeded_2)
+  expect_null(attr(unseeded_1, "seed"))
 
   random <- terradish_folds(pts, k = 3, method = "random", seed = 9)
   expect_lte(max(table(random)) - min(table(random)), 1)

@@ -439,8 +439,8 @@ anova(fit_mlpe, fit_mlpe_interaction)
 fit_mlpe_ibd <- terradish(Fst ~ 1, data = surface, measurement_model = mlpe)
 anova(fit_mlpe, fit_mlpe_ibd)
 
-# Categorical covariates must be factor-valued layers; see the Details of
-# ?conductance_surface.
+# Categorical covariates must be factor-valued layers; see the Details
+# section of the conductance_surface() help page.
 forestcover <- terra::unwrap(melip.forestcover)
 forestcover_class <- cut(terra::values(forestcover)[, 1],
                          breaks = c(0, 1/6, 1/3, 1))

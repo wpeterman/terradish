@@ -8,7 +8,7 @@ terradish_folds(
   pts,
   k = 5L,
   method = c("spatial_kmeans", "random"),
-  seed = 1L,
+  seed = NULL,
   projected = NULL,
   nstart = 25L
 )
@@ -24,7 +24,10 @@ sites.}
 k-means to the unscaled projected coordinates. \code{"random"} assigns
 sites to balanced random folds.}
 
-\item{seed}{Optional random seed.}
+\item{seed}{Optional random seed passed to \code{set.seed()} before the
+folds are drawn, so the same seed always gives the same folds. The
+default, \code{NULL}, draws from the current random-number stream; supply
+a seed here or call \code{set.seed()} first for reproducible folds.}
 
 \item{projected}{Logical indicating whether the coordinates are projected.
 For spatial k-means with a \code{SpatVector}, \code{NULL} uses its
@@ -36,7 +39,8 @@ folds.}
 }
 \value{
 An integer vector of fold labels with attributes recording the
-  construction method, seed, and number of folds.
+  construction method, the seed (when one was supplied), and the number of
+  folds.
 }
 \description{
 Creates either spatially blocked folds by k-means clustering projected site

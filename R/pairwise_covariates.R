@@ -39,7 +39,10 @@ pairwise_covariates <- function(...) {
   if (is.null(input_names)) input_names <- rep("", length(inputs))
   n_sites <- NULL
   site_names <- NULL
-  columns <- lapply(seq_along(inputs), function(i) {
+  # A loop (rather than lapply) lets each input update n_sites and site_names
+  # with ordinary assignment.
+  columns <- vector("list", length(inputs))
+  for (i in seq_along(inputs)) {
     x <- inputs[[i]]
     name <- input_names[i]
     if (inherits(x, c("terradish_pairwise_covariates", "radish_pairwise_covariates"))) {
@@ -61,17 +64,17 @@ pairwise_covariates <- function(...) {
       if (!is.null(labels)) {
         if (!is.null(site_names) && !identical(labels, site_names))
           stop("Site labels or their order differ across inputs.", call. = FALSE)
-        site_names <<- labels
+        site_names <- labels
       }
       out <- matrix(x[lower.tri(x)], ncol = 1L)
     }
     if (!is.null(n_sites) && n != n_sites)
       stop("All inputs must describe the same number of sites.", call. = FALSE)
-    n_sites <<- n
+    n_sites <- n
     if (nzchar(name)) colnames(out) <- if (ncol(out) == 1L) name else
       paste(name, colnames(out), sep = ".")
-    out
-  })
+    columns[[i]] <- out
+  }
   out <- do.call(cbind, columns)
   if (any(!is.finite(out)) || is.null(colnames(out)) ||
       any(!nzchar(colnames(out))) || anyDuplicated(colnames(out)))

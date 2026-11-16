@@ -262,18 +262,7 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
     return(seq_len(n_focal))
 
   if (!is.null(control$seed))
-  {
-    old_seed_exists <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-    if (old_seed_exists)
-      old_seed <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-    on.exit({
-      if (old_seed_exists)
-        assign(".Random.seed", old_seed, envir = .GlobalEnv)
-      else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE))
-        rm(".Random.seed", envir = .GlobalEnv)
-    }, add = TRUE)
     set.seed(control$seed)
-  }
 
   idx <- switch(
     control$method,
@@ -879,8 +868,8 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
 #' fit_mlpe_ibd <- terradish(Fst ~ 1, data = surface, measurement_model = mlpe)
 #' anova(fit_mlpe, fit_mlpe_ibd)
 #'
-#' # Categorical covariates must be factor-valued layers; see the Details of
-#' # ?conductance_surface.
+#' # Categorical covariates must be factor-valued layers; see the Details
+#' # section of the conductance_surface() help page.
 #' forestcover <- terra::unwrap(melip.forestcover)
 #' forestcover_class <- cut(terra::values(forestcover)[, 1],
 #'                          breaks = c(0, 1/6, 1/3, 1))
@@ -1905,15 +1894,6 @@ fitted.radish <- function(object, type = c("response", "distance", "covariance")
 #' @export
 simulate.radish <- function(object, nsim = 1, seed = NULL, method = "permutation", ...)
 {
-  old_seed_exists <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-  if (old_seed_exists)
-    old_seed <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-  on.exit({
-    if (old_seed_exists)
-      assign(".Random.seed", old_seed, envir = .GlobalEnv)
-    else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE))
-      rm(".Random.seed", envir = .GlobalEnv)
-  }, add = TRUE)
   if (!is.null(seed))
     set.seed(seed)
   # Residual permutation is the only implemented method. Anything else,

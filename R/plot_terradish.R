@@ -162,8 +162,9 @@
 #' # scale_covariates(), the x-axes are back-transformed to original units.
 #' plot(fit, type = "marginal", data = surface)
 #'
-#' # For Gaussian scale-aware fits, visualize the fitted sigma kernels
-#' # plot(fit_gaussian, type = "sigma")
+#' # Gaussian scale-aware fits also accept type = "sigma", which draws the
+#' # fitted smoothing kernels. The gaussian_smoothed_loglinear_conductance()
+#' # help page runs that plot.
 #' }
 #'
 #' @name plot.terradish

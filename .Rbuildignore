@@ -40,3 +40,4 @@
 ^pkgdown$
 ^vignettes/site-figures$
 ^codecov\.yml$
+^inst/benchmarks$

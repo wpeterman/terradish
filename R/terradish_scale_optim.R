@@ -464,7 +464,9 @@ terradish_scale_optim <- function(formula,
   cache_env <- new.env(parent = emptyenv())
   eval_env <- new.env(parent = emptyenv())
   eval_env$base_surface <- base_surface
-  all_results <- list()
+  # Every evaluated candidate is appended here by evaluate_candidate().
+  history <- new.env(parent = emptyenv())
+  history$results <- list()
 
   evaluate_candidate <- function(scale_values)
   {
@@ -488,7 +490,7 @@ terradish_scale_optim <- function(formula,
       cache_env = cache_env,
       eval_env = eval_env
     )
-    all_results[[length(all_results) + 1L]] <<- result
+    history$results[[length(history$results) + 1L]] <- result
     if (isTRUE(verbose))
       message("scales: ",
               paste(sprintf("%s=%.3f", names(scale_values), scale_values),
@@ -542,7 +544,7 @@ terradish_scale_optim <- function(formula,
     }
   }
 
-  evaluations <- unique(.scale_evaluations_table(all_results))
+  evaluations <- unique(.scale_evaluations_table(history$results))
   out <- list(
     call = match.call(),
     par = best$scales,

@@ -279,7 +279,10 @@
   # may then signal its own error (for example from Cholesky()); that happens
   # after CHOLMOD has returned, so it is caught here and replaced by the
   # terradish message. Errors without a preceding fatal warning pass through.
-  fatal_message <- NULL
+  # The handler records the message in a local environment, so nothing is
+  # assigned outside this function.
+  state <- new.env(parent = emptyenv())
+  state$fatal_message <- NULL
   result <- tryCatch(
     withCallingHandlers(
       expr,
@@ -288,24 +291,24 @@
         message <- conditionMessage(w)
         if (.terradish_solver_warning_is_fatal(message))
         {
-          if (is.null(fatal_message))
-            fatal_message <<- message
+          if (is.null(state$fatal_message))
+            state$fatal_message <- message
           invokeRestart("muffleWarning")
         }
       }
     ),
     error = function(e)
     {
-      if (is.null(fatal_message))
+      if (is.null(state$fatal_message))
         stop(e)
       NULL
     }
   )
-  if (!is.null(fatal_message))
+  if (!is.null(state$fatal_message))
     stop(
       context,
       " ",
-      fatal_message,
+      state$fatal_message,
       " Current conductance values produced a non-positive-definite reduced Laplacian.",
       call. = FALSE
     )

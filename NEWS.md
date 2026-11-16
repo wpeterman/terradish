@@ -1,5 +1,24 @@
-terradish (development version)
--------------------------------
+terradish 1.1.1
+----------------
+* `terradish_folds()` now defaults to `seed = NULL` and draws folds from the
+  current random-number stream. Supply `seed`, or call `set.seed()` first, for
+  reproducible folds. The previous default was `seed = 1`, so calls that
+  relied on it now give different folds unless a seed is supplied.
+* Functions with a `seed` argument (`terradish_folds()`,
+  `simulate_covariance_response()`, `covariance_response_power()`, the
+  landmark approximation's `seed`, and the legacy `simulate()` method) set the
+  seed when one is supplied and no longer restore the earlier random-number
+  state afterward. CRAN policy does not allow package code to write to the
+  global environment, which includes `.Random.seed`. Results for a given seed
+  are unchanged.
+* Package functions and guide code no longer use `<<-`; state that was
+  updated from inside a nested function now lives in a local environment or a
+  loop variable. Results are unchanged.
+* Examples contain no commented-out code. `?plot.terradish` now points to the
+  runnable `type = "sigma"` example in
+  `?gaussian_smoothed_loglinear_conductance`.
+* The developer benchmark scripts in `inst/benchmarks` are no longer
+  installed with the package; they remain in the GitHub repository.
 * Fixed an intermittent hang or crash with the direct solver. When a trial
   conductance made the reduced Laplacian not positive definite, terradish
   raised its error from inside CHOLMOD's factorization, which left Matrix's

@@ -1,28 +1,47 @@
-## Patch release
+## Resubmission
 
-terradish 1.1.1 is a small patch to the 1.1.0 candidate, prepared shortly
-after that version. Sparse projection made graph construction impractical
-on the largest benchmark rasters (above about 250,000 cells). Principal-
-submatrix indexing forms the same reduced Laplacian without that bottleneck.
-Numerical results and public interfaces are unchanged.
+This is a resubmission of the new package terradish, now version 1.1.1
+(2026-11-16), previously submitted as 1.1.0. In response to the review of
+November 14, 2026, I have:
+
+- Removed commented-out code from the examples. The one commented-out call,
+  in `?plot.terradish`, is replaced by a pointer to the runnable
+  `type = "sigma"` example in `?gaussian_smoothed_loglinear_conductance`.
+- Stopped writing to the global environment. Functions with a `seed`
+  argument call `set.seed(seed)` only when the user supplies a seed, and no
+  longer save or restore `.Random.seed`. `terradish_folds()` now defaults to
+  `seed = NULL`. The developer scripts in `inst/benchmarks`, which wrote to
+  `.GlobalEnv`, are no longer included in the package.
+- Removed every `<<-` from package functions and vignette code. State updated
+  from nested functions now lives in a local environment or a loop variable.
+  A new test fails if any package function contains `<<-` or `.GlobalEnv`.
+
+## Other changes since 1.1.0
+
+- Graph construction forms the reduced Laplacian by principal-submatrix
+  indexing instead of sparse projection. Results are identical, and a
+  one-million-cell graph now builds in seconds rather than tens of minutes.
+- The direct solver lets CHOLMOD finish before raising a
+  non-positive-definite error, which removes an intermittent hang.
+- Vignettes are numbered in reading order.
 
 ## R CMD check results
 
-Windows 11 x86_64, R 4.6.0: `R CMD check --as-cran` on a freshly compiled
-source archive, including examples, tests, vignette rebuilding, and the PDF
-manual.
-
 0 errors | 0 warnings | 1 note
 
-The incoming-feasibility NOTE is "New submission". On November 8, 2026,
-CRAN's public package index did not list terradish. The public package page
-returned HTTP 404. This does not establish its manual-review queue status.
+- This is a new submission.
+- If the incoming check lists Hooten, Peterman, Raybould, or Rothery as
+  possibly misspelled, these are author surnames in the method references
+  added to DESCRIPTION at CRAN's request.
 
-The constructor regression test passed eight expectations in 0.37 seconds.
-The extended suite passed 1,814 expectations with no failures or warnings.
-One source-loaded worker test was deliberately skipped in installed-package mode.
-Three complete fits (melip MLPE, synthetic Wishart log-linear, and synthetic
-Wishart with a Gaussian scale) reproduced 1.1.0 exactly, including standard
-errors and predictions. A million-cell graph built in 14.08 seconds on one
-thread. Cross-platform checks and reverse-dependency checks were not run
-for this candidate. No submission to win-builder or R-hub was made.
+## Test environments
+
+- Windows 11 x86_64, R 4.6.1: `R CMD check --as-cran --no-manual` on the
+  built archive: 0 errors, 0 warnings, and the "New submission" NOTE. A
+  local-only NOTE reported that README.md and NEWS.md could not be checked
+  because pandoc was not on the check's PATH. The extended test suite passed
+  1,959 expectations with no failures.
+
+## Reverse dependencies
+
+This is a new submission, so there are no reverse dependencies.

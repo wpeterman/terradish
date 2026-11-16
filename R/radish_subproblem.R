@@ -247,18 +247,20 @@ radish_subproblem <- function(g, E, S, nu, phi = NULL, nonnegative = TRUE, valid
     result
   }
   phi_start  <- phi
-  subproblem <- tryCatch(fit_subproblem(phi_start),
-                         error = function(e) {
-                           if (identical(phi_start, phi_default))
-                             stop(e)
-                           if (isTRUE(control$verbose))
-                             message("Nuisance warm start failed; retrying the default start: ",
-                                     conditionMessage(e))
-                           retry <- phi_start
-                           retry$phi <- pmin(pmax(phi_default$phi, retry$lower), retry$upper)
-                           phi_start <<- retry
-                           fit_subproblem(retry)
-                         })
+  # Return a failed warm start as its condition, then retry the default start
+  # here so phi_start is updated by ordinary assignment.
+  subproblem <- tryCatch(fit_subproblem(phi_start), error = function(e) e)
+  if (inherits(subproblem, "error")) {
+    if (identical(phi_start, phi_default))
+      stop(subproblem)
+    if (isTRUE(control$verbose))
+      message("Nuisance warm start failed; retrying the default start: ",
+              conditionMessage(subproblem))
+    retry <- phi_start
+    retry$phi <- pmin(pmax(phi_default$phi, retry$lower), retry$upper)
+    phi_start <- retry
+    subproblem <- fit_subproblem(retry)
+  }
 
   # A warm start can return a finite but unconverged nuisance fit rather than
   # throw an error. Retry the default start within the caller's bounds before

@@ -1,18 +1,3 @@
-.terradish_restore_seed <- function(seed)
-{
-  old_exists <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-  old <- if (old_exists) get(".Random.seed", envir = .GlobalEnv, inherits = FALSE) else NULL
-  if (!is.null(seed))
-    set.seed(seed)
-  function()
-  {
-    if (old_exists)
-      assign(".Random.seed", old, envir = .GlobalEnv)
-    else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE))
-      rm(".Random.seed", envir = .GlobalEnv)
-  }
-}
-
 .terradish_fold_coordinates <- function(pts, projected, require_projected = TRUE)
 {
   if (inherits(pts, "SpatVector"))
@@ -56,7 +41,10 @@
 #' @param method Fold construction method. \code{"spatial_kmeans"} applies
 #'   k-means to the unscaled projected coordinates. \code{"random"} assigns
 #'   sites to balanced random folds.
-#' @param seed Optional random seed.
+#' @param seed Optional random seed passed to \code{set.seed()} before the
+#'   folds are drawn, so the same seed always gives the same folds. The
+#'   default, \code{NULL}, draws from the current random-number stream; supply
+#'   a seed here or call \code{set.seed()} first for reproducible folds.
 #' @param projected Logical indicating whether the coordinates are projected.
 #'   For spatial k-means with a \code{SpatVector}, \code{NULL} uses its
 #'   coordinate reference system. For spatial k-means with a matrix or data
@@ -72,7 +60,8 @@
 #' watersheds, barriers, sampling campaigns, or other design information.
 #'
 #' @return An integer vector of fold labels with attributes recording the
-#'   construction method, seed, and number of folds.
+#'   construction method, the seed (when one was supplied), and the number of
+#'   folds.
 #'
 #' @seealso \code{\link{terradish_cv_folds}}
 #'
@@ -97,7 +86,7 @@
 #' @export
 terradish_folds <- function(pts, k = 5L,
                             method = c("spatial_kmeans", "random"),
-                            seed = 1L, projected = NULL, nstart = 25L)
+                            seed = NULL, projected = NULL, nstart = 25L)
 {
   method <- match.arg(method)
   coords <- .terradish_fold_coordinates(
@@ -109,8 +98,8 @@ terradish_folds <- function(pts, k = 5L,
   if (is.na(nstart) || nstart < 1L)
     stop("`nstart` must be a positive integer.", call. = FALSE)
 
-  restore <- .terradish_restore_seed(seed)
-  on.exit(restore(), add = TRUE)
+  if (!is.null(seed))
+    set.seed(seed)
   fold <- if (identical(method, "spatial_kmeans"))
     stats::kmeans(coords, centers = k, nstart = nstart)$cluster
   else
