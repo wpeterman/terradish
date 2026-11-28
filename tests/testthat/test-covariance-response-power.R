@@ -128,4 +128,23 @@ test_that("covariance_response_power counts boundary fits as non-detections", {
   expect_equal(nrow(power$parameter_summary), 1)
   expect_equal(power$parameter_summary$fit_rate, 0)
   expect_equal(power$parameter_summary$power, 0)
+  expect_false(power$parameter_results$interval_available)
+  expect_equal(power$parameter_summary$n_intervals, 0L)
+  expect_equal(power$parameter_summary$coverage, 0)
+  expect_true(is.na(power$parameter_summary$coverage_given_interval))
+})
+
+test_that("power reports both attempted and available interval denominators", {
+  fit_row <- data.frame(scenario_id = "test", strategy = "spacefill",
+    sample_size = 6L, design = 1L, simulation = 1:2, model = "forest",
+    status = c("OK", "ERROR"), fit_ok = c(TRUE, FALSE))
+  rows <- rbind(
+    .covariance_power_parameter_row(fit_row[1L, ], "x", .5, .5, .1, .05),
+    .covariance_power_parameter_row(fit_row[2L, ], "x", .5, NA_real_, NA_real_, .05))
+  expect_identical(rows$interval_available, c(TRUE, FALSE))
+  result <- .covariance_power_parameter_summary(rows)
+  expect_equal(result$n_replicates, 2L)
+  expect_equal(result$n_intervals, 1L)
+  expect_equal(result$coverage, .5)
+  expect_equal(result$coverage_given_interval, 1)
 })

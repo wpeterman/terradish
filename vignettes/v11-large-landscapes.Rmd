@@ -140,8 +140,8 @@ rbind(direct = c(forest500 = coef(fit)[["forest500"]],
       amg    = c(forest500 = coef(fit_amg)[["forest500"]],
                  logLik = as.numeric(logLik(fit_amg)), seconds = amg_seconds))
 #>        forest500   logLik seconds
-#> direct 0.5800273 141.3124    2.02
-#> amg    0.5800272 141.3124   15.65
+#> direct 0.5800273 141.3124    1.64
+#> amg    0.5800272 141.3124   21.47
 ```
 
 **How to read the output.** The coefficient and log-likelihood agree to
@@ -149,7 +149,7 @@ within 4 &times; 10<sup>-8</sup> and
 8 &times; 10<sup>-9</sup>,
 which is the check to repeat on a manageable case before you trust an
 iterative solver on a large one. On this small graph `amg` took
-15.7 seconds against 2 for
+21.5 seconds against 1.6 for
 `direct`, because multigrid setup costs more than a small factorization.
 Its advantage appears only on very large graphs.
 
@@ -184,13 +184,13 @@ settings                        # graph size, probe timings, and a verdict
 #> Recommended settings:
 #>   optimizer: bfgs (fastest acceptable probe: bfgs_hager_zhang)
 #>   line search: HagerZhangControl
-#>   solver: direct (fastest direct solver probe: simplicial_ll + cholmod_cpp_cached)
+#>   solver: direct (fastest direct solver probe: simplicial_ldl + matrix)
 #>   solver_control:
 #> $factorization
-#> [1] "simplicial_ll"
+#> [1] "simplicial_ldl"
 #>
 #> $solve_backend
-#> [1] "cholmod_cpp_cached"
+#> [1] "matrix"
 #>
 #>   approximation: none (exact full-resolution fit)
 #>
@@ -198,9 +198,9 @@ settings                        # graph size, probe timings, and a verdict
 #>
 #> Optimizer probes:
 #>               label elapsed loglik gradient_evaluations hessian_evaluations line_search_trials
-#>  newton_hager_zhang    0.67  139.9                    9                   4                  5
-#>    bfgs_hager_zhang    0.36  141.2                    8                   1                  5
-#>         bfgs_armijo    0.33  139.2                    5                   1                  2
+#>  newton_hager_zhang    0.97  139.9                    9                   4                  5
+#>    bfgs_hager_zhang    1.00  141.2                    8                   1                  5
+#>         bfgs_armijo    0.53  139.2                    5                   1                  2
 #>  status
 #>      OK
 #>      OK
@@ -208,9 +208,9 @@ settings                        # graph size, probe timings, and a verdict
 #>
 #> Fastest direct solver probes:
 #>   factorization      solve_backend setup_time solve_time total_time
-#>   simplicial_ll cholmod_cpp_cached       0.03   0.003199       0.03
-#>   simplicial_ll             matrix       0.02   0.010000       0.03
-#>  simplicial_ldl cholmod_cpp_cached       0.02   0.003263       0.04
+#>  simplicial_ldl             matrix       0.00   0.020000       0.05
+#>  simplicial_ldl cholmod_cpp_cached       0.00   0.003685       0.05
+#>   supernodal_ll             matrix       0.01   0.020000       0.05
 settings$recommended$solver     # pass to terradish(solver = ...)
 #> [1] "direct"
 settings$recommended$optimizer  # pass to terradish(optimizer = ...)
@@ -239,9 +239,9 @@ model suits your data.
 # Setup, solve, and total seconds for each direct factorization.
 terradish_solver_benchmark(surface)
 #>   solver  factorization solve_backend replicate n_vertices n_rhs setup_time solve_time total_time
-#> 1 direct simplicial_ldl        matrix         1      10404    24       0.00       0.02       0.04
-#> 2 direct  simplicial_ll        matrix         1      10404    24       0.02       0.00       0.02
-#> 3 direct  supernodal_ll        matrix         1      10404    24       0.02       0.01       0.05
+#> 1 direct simplicial_ldl        matrix         1      10404    24       0.02          0       0.05
+#> 2 direct  simplicial_ll        matrix         1      10404    24       0.01          0       0.06
+#> 3 direct  supernodal_ll        matrix         1      10404    24       0.02          0       0.06
 ```
 
 **How to read the benchmark.** Each row is one factorization. `setup_time`
@@ -415,10 +415,10 @@ fit_slim$storage
 #> [1] "submodels" "leverage"
 #>
 #> $bytes_before
-#> [1] 1120008
+#> [1] 1859472
 #>
 #> $bytes_after
-#> [1] 41456
+#> [1] 48376
 
 saveRDS(fit_slim, file.path(tempdir(), "terradish-fit-slim.rds"))
 ```

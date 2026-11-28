@@ -21,6 +21,12 @@
 #' surface prediction and most plot types, require the retained model closures
 #' and will stop with an informative error if those closures were dropped.
 #'
+#' Fitted values remain available when just the observed response is dropped.
+#' Residuals, fit diagnostics, and residual permutations then need a fit that
+#' retains the response. Parametric simulation, Gaussian scale summaries and
+#' sigma plots use retained estimates. New fits keep a response fingerprint
+#' for comparing models after removing the observed matrix.
+#'
 #' Slimming is irreversible. Retain the original fit, model formula, graph, and
 #' response when later prediction, simulation, or refitting may be needed.
 #'
@@ -77,6 +83,8 @@ slim_terradish <- function(object,
     object$leverage <- NULL
   if ("response" %in% drop)
   {
+    if (is.null(object$comparison$observations_id) && !is.null(object$fit$response))
+      object$comparison$observations_id <- .response_fingerprint(object$fit$response)
     object$response <- NULL
     object$fit$response <- NULL
     object$comparison$response <- NULL
@@ -84,7 +92,7 @@ slim_terradish <- function(object,
 
   object$storage <- list(
     slim = TRUE,
-    dropped = drop,
+    dropped = union(object$storage$dropped, drop),
     bytes_before = before,
     bytes_after = NA_real_
   )
@@ -102,7 +110,30 @@ slim_terradish <- function(object,
 .terradish_require_submodels <- function(object, operation)
 {
   if (!.terradish_has_submodels(object))
-    stop(operation, " requires model closures that were removed by `slim_terradish()`. ",
-         "Use the unslimmed fit for this operation.", call. = FALSE)
+    .terradish_unavailable(operation, "missing_submodels",
+      paste0(operation, " requires model closures that were removed by slim_terradish(). ",
+             "Use the unslimmed fit for this operation."))
   invisible(TRUE)
+}
+
+.terradish_unavailable <- function(operation, reason, message)
+{
+  stop(structure(list(message = message, call = NULL, operation = operation,
+                      reason = reason),
+                 class = c("terradish_unavailable", "error", "condition")))
+}
+
+.with_result_status <- function(value, code, reason)
+{
+  attr(value, "status") <- list(code = code, reason = reason)
+  value
+}
+
+.terradish_require_response <- function(object, operation)
+{
+  response <- object$fit$response
+  if (is.null(response))
+    .terradish_unavailable(operation, "missing_response",
+      paste0(operation, " requires the original response. Use a fit that retains its response matrix."))
+  response
 }

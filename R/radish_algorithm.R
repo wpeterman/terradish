@@ -905,12 +905,9 @@ terradish_algorithm <- function(f, g, s, S, theta, nu = NULL, phi = NULL, object
                           "radish_measurement_model")))
   stopifnot(inherits(s, c("terradish_graph", "radish_graph")))
 
-  stopifnot(is.matrix(S)     )
   stopifnot(is.numeric(theta))
-
-  stopifnot(length(s$demes) == nrow(S)  )
-  stopifnot(        nrow(S) == ncol(S)  )
-  S <- .validate_measurement_response(g, S)
+  if (objective || gradient || hessian || partial)
+    S <- .validate_measurement_response(g, S, graph = s)
   solver <- match.arg(solver)
   curvature <- match.arg(curvature)
   gauss_newton <- identical(curvature, "gauss_newton")

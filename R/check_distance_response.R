@@ -6,7 +6,7 @@
 #' by the observed response. It does not assess whether the chosen genetic
 #' summary is biologically appropriate for a particular study.
 #'
-#' @param S Numeric square matrix. Entries are interpreted as the
+#' @param S Numeric square matrix, numeric Matrix object, or dist object. Entries are interpreted as the
 #'   \strong{squared-distance response} \eqn{D} that would be supplied to
 #'   \code{generalized_wishart}, not as ordinary distances \eqn{d}. If you have
 #'   ordinary distances, check \code{S^2} and supply that squared matrix to the
@@ -87,6 +87,7 @@ check_distance_response <- function(S, tol = 1e-7)
 {
   if (!is.numeric(tol) || length(tol) != 1L || !is.finite(tol) || tol <= 0)
     stop("`tol` must be one positive, finite number.", call. = FALSE)
+  if (inherits(S, c("dist", "Matrix"))) S <- as.matrix(S)
   if (!is.matrix(S))
     stop("`S` must be a numeric square matrix containing squared distances.",
          call. = FALSE)
@@ -152,45 +153,139 @@ check_distance_response <- function(S, tol = 1e-7)
   )
 }
 
+# A matrix can retain attributes after editing. Reuse an earlier check only
+# while the entries still match the snapshot that was checked.
+.response_is_checked <- function(S, family, tol)
+{
+  check <- attr(S, "terradish_response_check", exact = TRUE)
+  is.list(check) && identical(check$family, family) &&
+    identical(check$tolerance, tol) && identical(dim(S), dim(check$values)) &&
+    isTRUE(all(S == check$values))
+}
+
+.mark_response_checked <- function(S, family, tol)
+{
+  attr(S, "terradish_response_check") <- list(
+    family = family, tolerance = tol, values = S
+  )
+  S
+}
+
+.response_without_check <- function(S)
+{
+  attr(S, "terradish_response_check") <- NULL
+  attr(S, "terradish_gw_response_check") <- NULL
+  S
+}
+
+.numeric_response_matrix <- function(S, tol, n = NULL)
+{
+  if (inherits(S, "dist"))
+  {
+    labelled <- !is.null(attr(S, "Labels", exact = TRUE))
+    S <- as.matrix(S)
+    if (!labelled) dimnames(S) <- NULL
+  }
+  if (inherits(S, "Matrix")) S <- as.matrix(S)
+  if (!is.matrix(S) || !is.numeric(S) || nrow(S) < 2L || nrow(S) != ncol(S))
+    stop("The response must be a numeric square matrix with at least two sites.",
+         call. = FALSE)
+  if (!is.null(n) && nrow(S) != n)
+    stop("The response dimensions must match the number of focal sites.", call. = FALSE)
+  if (any(!is.finite(S)))
+    stop("The response must contain only finite values.", call. = FALSE)
+  asymmetry <- max(abs(S - t(S)))
+  if (asymmetry > tol * max(abs(S), .Machine$double.eps))
+    stop("The response must be symmetric. Maximum asymmetry is ",
+         format(asymmetry, digits = 5), ".", call. = FALSE)
+  S
+}
+
+.prepare_gaussian_response <- function(S, tol = 1e-7)
+{
+  family <- "gaussian_distance"
+  if (.response_is_checked(S, family, tol)) return(S)
+  S <- .numeric_response_matrix(.response_without_check(S), tol)
+  .mark_response_checked(S, family, tol)
+}
+
 .prepare_gw_response <- function(S, tol = 1e-7)
 {
-  checked <- attr(S, "terradish_gw_response_check", exact = TRUE)
-  if (is.list(checked) && identical(checked$tolerance, tol) &&
-      isTRUE(checked$admissible))
-    return(S)
-
+  family <- "generalized_wishart_distance"
+  if (.response_is_checked(S, family, tol)) return(S)
+  S <- .response_without_check(S)
   checked <- check_distance_response(S, tol = tol)
   if (!isTRUE(checked$admissible))
   {
     stop(
       "The generalized-Wishart response is not squared Euclidean. Its centered ",
       "Gram matrix has ", checked$n_negative, " eigenvalue(s) below the ",
-      "scaled tolerance; the minimum relative eigenvalue is ",
+      "scaled tolerance. The minimum relative eigenvalue is ",
       format(checked$relative_min_eigenvalue, digits = 5), ". Use ",
-      "`check_distance_response(S)` for diagnostics. Do not silently correct ",
-      "the matrix; choose a scientifically appropriate admissible response, ",
-      "or use `mlpe` for a distance response that does not meet this requirement.",
+      "check_distance_response(S) for diagnostics or choose an admissible ",
+      "response for this likelihood.",
       call. = FALSE
     )
   }
 
-  response_scale <- max(abs(S))
-  structural_threshold <- tol * max(response_scale, .Machine$double.eps)
   S <- (S + t(S)) / 2
   diag(S) <- 0
-  S[S < 0 & S >= -structural_threshold] <- 0
-  attr(S, "terradish_gw_response_check") <- checked
-  S
+  S[S < 0] <- 0
+  .mark_response_checked(S, family, tol)
 }
 
-.validate_measurement_response <- function(measurement_model, S, tol = 1e-7)
+.prepare_covariance_response <- function(S, tol = 1e-7)
 {
-  model_name <- attr(measurement_model, "base_model", exact = TRUE)
-  if (is.null(model_name) &&
-      identical(formals(measurement_model), formals(generalized_wishart)) &&
-      identical(body(measurement_model), body(generalized_wishart)))
-    model_name <- "generalized_wishart"
-  if (identical(model_name, "generalized_wishart"))
+  family <- "wishart_covariance"
+  if (.response_is_checked(S, family, tol)) return(S)
+  S <- .numeric_response_matrix(.response_without_check(S), tol)
+  S <- (S + t(S)) / 2
+  # Center on both site dimensions. The fitted likelihood uses site contrasts.
+  means <- rowMeans(S)
+  centered <- S - outer(means, means, "+") + mean(means)
+  values <- eigen(centered, symmetric = TRUE, only.values = TRUE)$values
+  if (min(values) < -tol * max(abs(values), .Machine$double.eps))
+    stop("The Wishart covariance response must be positive semidefinite on site ",
+         "contrasts. Minimum contrast eigenvalue is ", format(min(values), digits = 5),
+         ".", call. = FALSE)
+  .mark_response_checked(S, family, tol)
+}
+
+# Numerical derivative probes vary one matrix entry at a time. Evaluate
+# those local directions on the same symmetric extension as the likelihood.
+.response_for_derivative_probe <- function(S, family)
+{
+  if (family == "gaussian_distance")
+    S[upper.tri(S)] <- t(S)[upper.tri(S)]
+  else
+  {
+    S <- (S + t(S)) / 2
+    if (family == "generalized_wishart_distance") diag(S) <- 0
+  }
+  .mark_response_checked(.response_without_check(S), family, 1e-7)
+}
+
+.validate_measurement_response <- function(measurement_model, S, tol = 1e-7, graph = NULL)
+{
+  n <- if (!is.null(graph)) length(graph$demes)
+  family <- .terradish_measurement_family(.terradish_measurement_model_name(measurement_model))
+  if (!.response_is_checked(S, family, tol))
+    S <- .numeric_response_matrix(S, tol, n)
+  else if (!is.null(n) && nrow(S) != n)
+    stop("The response dimensions must match the number of focal sites.", call. = FALSE)
+
+  ids <- .matrix_site_ids(S, "Response")
+  expected <- graph$site_ids
+  .check_site_order(expected, ids, "Response")
+  measurement_ids <- attr(measurement_model, "site_ids", exact = TRUE)
+  .check_site_order(expected, measurement_ids, "Measurement covariate")
+  .check_site_order(ids, measurement_ids, "Measurement covariate")
+
+  if (identical(family, "generalized_wishart_distance"))
     return(.prepare_gw_response(S, tol = tol))
+  if (identical(family, "wishart_covariance"))
+    return(.prepare_covariance_response(S, tol = tol))
+  if (identical(family, "gaussian_distance"))
+    return(.prepare_gaussian_response(S, tol = tol))
   S
 }

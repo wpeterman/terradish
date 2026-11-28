@@ -19,6 +19,9 @@
 #'   \code{E} and should be positive (semi-)definite.
 #' @param phi Named numeric vector of nuisance parameters \code{(tau, sigma)}.
 #'   Omit to obtain least-squares starting values.
+#'   On centered site contrasts the response must be positive semidefinite
+#'   within numerical tolerance. Rank-deficient responses are allowed
+#'   when the fitted covariance scale remains estimable.
 #' @param nu One finite positive number describing effective Wishart information.
 #'   You must supply it; the fit does not estimate it. It is not the marker
 #'   count. See the effective-information section and report sensitivity across
@@ -141,7 +144,7 @@ wishart_covariance <- function(E, S, phi, nu,
       stop("missing values are not supported")
 
     E <- symm(E)
-    S <- symm(S)
+    S <- .prepare_covariance_response(S)
     L <- qr.Q(qr(stats::contr.helmert(nrow(E))))
     Ec <- crossprod(L, E %*% L)
     Sc <- crossprod(L, S %*% L)
@@ -170,7 +173,7 @@ wishart_covariance <- function(E, S, phi, nu,
     stop("`nu` must be supplied as one finite positive number.", call. = FALSE)
 
   E <- symm(E)
-  S <- symm(S)
+  S <- .prepare_covariance_response(S)
 
   names(phi) <- c("tau", "sigma")
   tau <- phi["tau"]
@@ -275,7 +278,7 @@ wishart_covariance <- function(E, S, phi, nu,
     phi)
 
     num_partial_S <- .numderiv_jacobian(function(x)
-      wishart_covariance(E = E, phi = phi, nu = nu, S = x)$gradient,
+      wishart_covariance(E = E, phi = phi, nu = nu, S = .response_for_derivative_probe(x, "wishart_covariance"))$gradient,
     S)[, lower.tri(S, diag = TRUE)]
 
     num_jacobian_E <- function(X)
@@ -286,7 +289,7 @@ wishart_covariance <- function(E, S, phi, nu,
 
     num_jacobian_S <- function(X)
       matrix(c(X) %*% .numderiv_jacobian(function(x)
-        wishart_covariance(E = E, phi = phi, nu = nu, S = x)$gradient_E,
+        wishart_covariance(E = E, phi = phi, nu = nu, S = .response_for_derivative_probe(x, "wishart_covariance"))$gradient_E,
       S),
       nrow(X), ncol(X))
   }

@@ -42,6 +42,7 @@ printed, because there is one row per parameter per scenario.  Read them
 from \code{x$parameter_summary}.  Power there is the proportion of
 simulations in which the coefficient was both correctly signed and
 significant, so it is the quantity to compare against a target such as 0.8.
+Use \code{n_intervals} to interpret \code{coverage_given_interval}.
 }
 \examples{
 \donttest{

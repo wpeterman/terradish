@@ -9,7 +9,8 @@ conductance_surface(
   coords,
   directions = 8,
   saveStack = TRUE,
-  crop_buffer = NULL
+  crop_buffer = NULL,
+  site_ids = NULL
 )
 }
 \arguments{
@@ -34,10 +35,9 @@ is less sensitive to grid orientation artifacts.}
 
 \item{saveStack}{Logical.  If \code{TRUE} (default), the masked
 \code{SpatRaster} is stored inside the returned \code{terradish_graph}
-object.  Required for raster-based conductance visualization
-(\code{plot(fit, type = "surface")}) and marginal-association plots. Set to
-\code{FALSE} to reduce memory use when the raster is large and
-visualization is not needed.}
+object. Gaussian smoothing and coarse-raster warm starts need the saved
+stack. An ordinary surface plot can use retained vertex coordinates when
+\code{saveStack = FALSE}.}
 
 \item{crop_buffer}{Optional nonnegative map-unit buffer to crop
 \code{covariates} around the focal coordinates before graph construction.
@@ -46,12 +46,19 @@ A scalar applies the same buffer in both x and y directions; a
 length-two vector gives \code{c(x_buffer, y_buffer)}.  Units are the
 raster's map units (degrees for lon/lat, meters for projected rasters).
 See Details.}
+
+\item{site_ids}{Optional unique site identifiers in the order of
+\code{coords}. When omitted, explicit row names of coordinate matrices
+and data frames are used if available. Inputs without identifiers use
+positional order. Point vectors with a known CRS must match the raster.}
 }
 \value{
 An object of class \code{"terradish_graph"} (also inheriting
   \code{"radish_graph"}) containing:
 \describe{
   \item{\code{demes}}{Integer indices of cells corresponding to focal sites.}
+  \item{\code{site_ids}}{The ordered site identifiers, when supplied.}
+  \item{\code{crs}}{The raster coordinate reference system.}
   \item{\code{x}}{Data frame of covariate values at non-missing cells.}
   \item{\code{adj}}{Edge list (upper-triangular, 0-based).}
   \item{\code{edge_pairs}}{Integer matrix of adjacent cell pairs.}

@@ -46,8 +46,11 @@
   rotation <- eig$vectors[, keep, drop = FALSE]
   # Apply the orthonormal projection through sparse U rather than creating
   # a dense number-of-pairs by number-of-sites basis.
-  xp <- as.numeric(crossprod(rotation, as.numeric(crossprod(U, data$x)))) / sqrt(d)
-  yp <- as.numeric(crossprod(rotation, as.numeric(crossprod(U, data$y)))) / sqrt(d)
+  # R 4.3 needs the Matrix generic for the sparse incidence matrix.
+  ux <- as.numeric(Matrix::crossprod(U, data$x))
+  uy <- as.numeric(Matrix::crossprod(U, data$y))
+  xp <- as.numeric(crossprod(rotation, ux)) / sqrt(d)
+  yp <- as.numeric(crossprod(rotation, uy)) / sqrt(d)
   xr <- as.numeric(data$x - U %*% (rotation %*% (xp / sqrt(d))))
   yr <- as.numeric(data$y - U %*% (rotation %*% (yp / sqrt(d))))
   evaluate <- function(logit, detail = FALSE)

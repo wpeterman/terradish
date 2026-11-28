@@ -97,5 +97,7 @@ test_that("Gaussian profiles refuse failed final measurement convergence", {
     list(convergence = list(code = 0L), fit = list(subproblem = list(convergence = 2L)),
          loglik = fit$loglik)
   }, .package = "terradish")
-  expect_error(gaussian_scale_profile(fit, "x", n = 5), "Profile optimization failed")
+  err <- expect_error(gaussian_scale_profile(fit, "x", n = 5),
+    "Profile optimization failed.*measurement code 2", class = "terradish_unavailable")
+  expect_identical(err$reason, "profile_refit_failed")
 })

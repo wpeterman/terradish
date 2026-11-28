@@ -1,35 +1,18 @@
 .terradish_assessment_response <- function(formula, env)
 {
-  terms_obj <- terms(formula)
-  response <- attr(terms_obj, "response")
-  if (!response)
-    stop("`formula` must have a response matrix on the left-hand side",
-         call. = FALSE)
-
-  vars <- as.character(attr(terms_obj, "variables"))[-1L]
-  response_name <- vars[[response]]
-  if (!exists(response_name, envir = env, inherits = TRUE))
-    stop("Could not find response object `", response_name, "` for assessment",
-         call. = FALSE)
-
-  list(name = response_name,
-       value = get(response_name, envir = env, inherits = TRUE))
+  list(name = "terradish_assessment_response",
+       value = .terradish_response(formula, env))
 }
 
 .terradish_assessment_rhs_formula <- function(formula)
-{
-  terms_obj <- terms(formula)
-  vars <- as.character(attr(terms_obj, "variables"))[-1L]
-  if (length(vars) == 1L)
-    return(formula(~1))
-
-  reformulate(attr(terms_obj, "term.labels"))
-}
+  .terradish_rhs(formula)
 
 .terradish_assessment_profile <- function(formula, data, conductance_model,
                                           theta = NULL)
 {
   rhs_formula <- .terradish_assessment_rhs_formula(formula)
+  if (!length(attr(terms(rhs_formula), "term.labels"))) conductance_model <- loglinear_conductance
+  .validate_conductance_graph(conductance_model, data)
   model <- conductance_model(rhs_formula, data$x)
   default <- attr(model, "default", exact = TRUE)
   if (is.null(default))
@@ -42,7 +25,7 @@
     if (length(theta) != length(default))
       stop("`theta` must have one value per conductance parameter",
            call. = FALSE)
-    names(theta) <- names(.conductance_model_parameter_scale(model))
+    theta <- .theta_input(theta, model)
     .conductance_model_to_internal(theta, model)
   }
 
@@ -157,6 +140,8 @@
       solver_solves = NA_real_,
       solver_setup_time = NA_real_,
       solver_solve_time = NA_real_,
+      outer_convergence = NA_integer_,
+      nuisance_convergence = NA_integer_,
       status = paste("ERROR:", conditionMessage(fit)),
       stringsAsFactors = FALSE
     ))
@@ -181,6 +166,8 @@
     solver_solves = diagnostics$solver_solves,
     solver_setup_time = diagnostics$solver_setup_time,
     solver_solve_time = diagnostics$solver_solve_time,
+    outer_convergence = as.integer(fit$convergence$code),
+    nuisance_convergence = as.integer(fit$fit$subproblem$convergence),
     status = "OK",
     stringsAsFactors = FALSE
   )
@@ -207,7 +194,9 @@
                 line_search = "hager_zhang",
                 reason = "profile heuristic"))
 
-  ok <- fit_benchmark[fit_benchmark$status == "OK", , drop = FALSE]
+  usable <- fit_benchmark$status == "OK" &
+    fit_benchmark$nuisance_convergence %in% 0L & is.finite(fit_benchmark$loglik)
+  ok <- fit_benchmark[usable, , drop = FALSE]
   if (!nrow(ok))
     return(list(optimizer = fallback_optimizer,
                 line_search = "hager_zhang",
@@ -560,6 +549,8 @@ terradish_assess_settings <- function(formula,
 
   caller <- parent.frame()
   response <- .terradish_assessment_response(formula, caller)
+  formula <- stats::as.formula(call("~", as.name(response$name), formula[[3L]]),
+                               env = environment(formula))
   profile <- .terradish_assessment_profile(formula, data, conductance_model,
                                            theta = theta)
   notes <- character()

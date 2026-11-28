@@ -77,6 +77,19 @@
 #' \code{summary$mean_conductance_cor}, and model-selection rates when judging
 #' whether the non-linear conductance surface was recovered.
 #'
+#' A uniform candidate can contribute to likelihood selection. Its
+#' coefficient and surface recovery entries are unavailable. Read
+#' \code{likelihood_eligible} and \code{surface_recovery_available} in the
+#' replicate table before interpreting recovery rates. The scenario summary
+#' counts the eligible likelihoods and usable surface correlations.
+#'
+#' Parameter power and \code{coverage} use all attempted replicates.
+#' Failed fits and unavailable intervals contribute zero to those rates.
+#' \code{parameter_results$interval_available} identifies usable Wald
+#' intervals. The parameter summary reports their count in \code{n_intervals}
+#' and their coverage in \code{coverage_given_interval}. That coverage is
+#' missing when no interval is available.
+#'
 #' @return An object of class \code{"terradish_covariance_power"} containing:
 #' \describe{
 #'   \item{\code{results}}{One row per fitted model and simulated response.}
@@ -229,8 +242,10 @@ covariance_response_power <- function(theta,
     stop("`sample_sizes` cannot exceed the number of focal sites in `data`.",
          call. = FALSE)
 
-  true_model <- conductance_model(.covariance_power_rhs_formula(formula),
-                                  data$x)
+  rhs <- .covariance_power_rhs_formula(formula)
+  if (!length(attr(terms(rhs), "term.labels"))) conductance_model <- loglinear_conductance
+  .validate_conductance_graph(conductance_model, data)
+  true_model <- conductance_model(rhs, data$x)
   theta_info <- .covariance_power_theta(
     theta = theta,
     conductance_model = true_model,
@@ -315,7 +330,7 @@ covariance_response_power <- function(theta,
           {
             spec <- model_specs[[model_name]]
             fit_formula <- .covariance_power_response_formula(spec$formula)
-            fit_env <- new.env(parent = parent.frame())
+            fit_env <- new.env(parent = environment(fit_formula))
             fit_env$genetic_cov <- genetic_cov
             environment(fit_formula) <- fit_env
 
@@ -540,6 +555,7 @@ covariance_response_power <- function(theta,
 #' from \code{x$parameter_summary}.  Power there is the proportion of
 #' simulations in which the coefficient was both correctly signed and
 #' significant, so it is the quantity to compare against a target such as 0.8.
+#' Use \code{n_intervals} to interpret \code{coverage_given_interval}.
 #'
 #' @return \code{x}, invisibly.  Called for the printed output.
 #'
@@ -594,23 +610,12 @@ print.terradish_covariance_power <- function(x, ...)
   invisible(x)
 }
 
-.covariance_power_rhs_formula <- function(formula)
-{
-  terms_obj <- terms(formula)
-  labels <- attr(terms_obj, "term.labels")
-  if (!length(labels))
-    stop("`formula` must include at least one conductance covariate.",
-         call. = FALSE)
-  reformulate(labels)
-}
+.covariance_power_rhs_formula <- function(formula) .terradish_rhs(formula)
 
 .covariance_power_response_formula <- function(formula)
 {
-  terms_obj <- terms(formula)
-  labels <- attr(terms_obj, "term.labels")
-  if (!length(labels))
-    return(stats::as.formula("genetic_cov ~ 1"))
-  reformulate(labels, response = "genetic_cov")
+  rhs <- .terradish_rhs(formula)
+  stats::as.formula(call("~", quote(genetic_cov), rhs[[2L]]), env = environment(rhs))
 }
 
 .covariance_power_theta <- function(theta, conductance_model,
@@ -682,11 +687,12 @@ print.terradish_covariance_power <- function(x, ...)
                     "radish_conductance_model_factory")))
       stop("Each candidate `conductance_model` must be a conductance-model factory.",
            call. = FALSE)
-    model <- spec$conductance_model(
-      .covariance_power_rhs_formula(spec$formula), data$x)
-    external_model <- .externalize_conductance_model(model)
-    spec$parameter_names <- names(attr(external_model, "default",
-                                       exact = TRUE))
+    rhs <- .covariance_power_rhs_formula(spec$formula)
+    uniform <- !length(attr(terms(rhs), "term.labels"))
+    if (uniform) spec$conductance_model <- loglinear_conductance
+    .validate_conductance_graph(spec$conductance_model, data)
+    model <- spec$conductance_model(rhs, data$x)
+    spec$parameter_names <- if (uniform) character() else names(attr(model, "default"))
     spec
   })
   names(out) <- names(fit_models)
@@ -716,24 +722,17 @@ print.terradish_covariance_power <- function(x, ...)
 }
 
 .covariance_power_subset_graph <- function(data, index)
-{
-  subset_data <- data
-  subset_data$demes <- data$demes[index]
-  if (!is.null(data$rhs))
-    subset_data$rhs <- data$rhs[, index, drop = FALSE]
-  subset_data
-}
+  .terradish_subset_graph_focal(data, index)
 
 .covariance_power_se <- function(fit)
 {
   theta <- coef(fit)
   out <- rep(NA_real_, length(theta))
   names(out) <- names(theta)
-  vcov <- tryCatch(.safe_hessian_inverse(fit$fit$hessian),
-                   error = function(e) NULL)
+  vcov <- .terradish_conductance_vcov(fit)
   if (is.null(vcov))
     return(out)
-  se <- sqrt(pmax(diag(vcov), 0))
+  se <- sqrt(diag(vcov))
   names(se) <- names(theta)
   out[names(se)] <- se
   out
@@ -745,12 +744,15 @@ print.terradish_covariance_power <- function(x, ...)
                                          true_conductance,
                                          conductance_cor_threshold)
 {
+  uniform <- identical(fit$convergence$criterion, "no_conductance_parameters")
   ok <- identical(status, "OK") && inherits(fit, c("terradish", "radish")) &&
-    !is.null(fit$mle$theta) && .terradish_fit_converged(fit)
+    (length(coef(fit)) > 0L || uniform) && .terradish_fit_converged(fit)
   if (identical(status, "OK") && inherits(fit, c("terradish", "radish")) &&
       !.terradish_fit_converged(fit))
     status <- "NONCONVERGED: outer or final nuisance optimization failed or lacks diagnostics."
-  fitted_conductance <- if (ok)
+  if (identical(status, "OK") && !ok)
+    status <- "UNIDENTIFIED: no estimated conductance coefficients."
+  fitted_conductance <- if (ok && !uniform)
     tryCatch(fit$submodels$f(fit$mle$theta)$conductance,
              error = function(e) rep(NA_real_, length(true_conductance)))
   else
@@ -787,6 +789,8 @@ print.terradish_covariance_power <- function(x, ...)
     n_pairs = as.numeric(n_pairs),
     status = status,
     fit_ok = ok,
+    likelihood_eligible = ok && isTRUE(is.finite(fit$aic)),
+    surface_recovery_available = ok && !uniform && is.finite(conductance_cor),
     elapsed = elapsed,
     loglik = if (ok) fit$loglik else NA_real_,
     df = if (ok) fit$df else NA_real_,
@@ -798,9 +802,8 @@ print.terradish_covariance_power <- function(x, ...)
     selected_AICc = FALSE,
     conductance_cor = conductance_cor,
     conductance_spearman = conductance_spearman,
-    conductance_recovered = isTRUE(is.finite(conductance_cor) &&
-                                     conductance_cor >=
-                                       conductance_cor_threshold),
+    conductance_recovered = if (uniform) NA else
+      isTRUE(is.finite(conductance_cor) && conductance_cor >= conductance_cor_threshold),
     stringsAsFactors = FALSE
   )
 }
@@ -839,8 +842,9 @@ print.terradish_covariance_power <- function(x, ...)
   significant <- is.finite(p_value) && p_value < alpha
   correct_sign <- is.finite(estimate) && sign(estimate) == sign(true)
   recovered <- isTRUE(significant && correct_sign)
-  covers_true <- is.finite(lower) && is.finite(upper) &&
-    lower <= true && true <= upper
+  interval_available <- is.finite(se) && se > 0 &&
+    is.finite(lower) && is.finite(upper)
+  covers_true <- interval_available && lower <= true && true <= upper
 
   data.frame(
     scenario_id = fit_row$scenario_id,
@@ -861,6 +865,7 @@ print.terradish_covariance_power <- function(x, ...)
     significant = significant,
     correct_sign = correct_sign,
     recovered = recovered,
+    interval_available = interval_available,
     covers_true = covers_true,
     stringsAsFactors = FALSE
   )
@@ -881,7 +886,9 @@ print.terradish_covariance_power <- function(x, ...)
       model = x$model[[1]],
       n_replicates = nrow(x),
       fit_rate = mean(x$fit_ok),
-      conductance_power = mean(x$conductance_recovered),
+      n_likelihood_eligible = sum(x$likelihood_eligible),
+      n_surface_recovery_available = sum(x$surface_recovery_available),
+      conductance_power = .covariance_power_mean(x$conductance_recovered),
       mean_conductance_cor = .covariance_power_mean(x$conductance_cor),
       mean_conductance_spearman = .covariance_power_mean(
         x$conductance_spearman),
@@ -979,6 +986,9 @@ print.terradish_covariance_power <- function(x, ...)
       correct_sign_rate = mean(x$correct_sign),
       significant_rate = mean(x$significant),
       coverage = mean(x$covers_true),
+      n_intervals = sum(x$interval_available),
+      coverage_given_interval = .covariance_power_mean(
+        x$covers_true[x$interval_available]),
       mean_estimate = .covariance_power_mean(estimate),
       bias = .covariance_power_mean(estimate - true),
       rmse = sqrt(.covariance_power_mean((estimate - true)^2)),

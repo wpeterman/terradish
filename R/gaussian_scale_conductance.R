@@ -547,9 +547,6 @@
       stop("`graph_data` is required for Gaussian response-scale marginal plots",
            call. = FALSE)
     N <- nrow(base_state$model)
-    n_focal <- length(graph_data$demes)
-    W <- matrix(-4 / (n_focal * (n_focal - 1L)), n_focal, n_focal)
-    diag(W) <- 2 / n_focal
     Zn <- .graph_rhs(graph_data, N)
   }
 
@@ -615,7 +612,7 @@
       {
         eta_hat <- mean(eta)
         grad_beta <- colMeans(X)
-        se_i <- sqrt(max(drop(t(grad_beta) %*% vcov_beta %*% grad_beta), 0))
+        se_i <- sqrt(.marginal_variance(grad_beta, vcov_beta))
 
         estimates[i] <- exp(eta_hat)
         lower[i] <- exp(eta_hat - z * se_i)
@@ -628,43 +625,12 @@
           conductance,
           context = "gaussian_smoothed_loglinear_conductance()"
         )
-        df__dbeta_mat <- conductance * X
-
-        solver_state <- .terradish_solver_setup(
-          graph_data, conductance,
-          solver = "direct",
-          solver_reuse_state = solver_reuse_state
-        )
-        solve_result <- .terradish_solver_solve(solver_state, Zn)
-        G <- as.matrix(solve_result$solution)
-        tG <- t(G)
-        solver_reuse_state <- list(
-          type = "direct",
-          factor = solver_state$factor,
-          signature = solver_state$signature
-        )
-
-        E_eval <- graph_rhs_crossprod(graph_data$demes, N, G)
-        R_eval <- dist_from_cov(as.matrix(E_eval))
-        mean_R <- mean(R_eval[lower.tri(R_eval)])
-        estimates[i] <- response_components$offset +
-          response_components$beta * mean_R
-
-        W_dQnG <- W %*% tG
-        dl_dC <- backpropagate_laplacian_to_conductance(W_dQnG, tG, graph_data$adj)
-        grad_mean_R_beta <- c(crossprod(df__dbeta_mat, c(dl_dC)))
-        grad_phi <- response_components$grad_template
-        grad_phi["beta"] <- grad_phi["beta"] + mean_R
-
-        var_theta <- response_components$beta^2 *
-          max(drop(t(grad_mean_R_beta) %*% vcov_beta %*% grad_mean_R_beta), 0)
-        var_phi <- max(drop(t(grad_phi) %*% response_components$vcov_phi %*%
-                              grad_phi), 0)
-        pred_se <- sqrt(var_theta + var_phi +
-                          max(response_components$residual_var, 0))
-
-        lower[i] <- estimates[i] - z * pred_se
-        upper[i] <- estimates[i] + z * pred_se
+        point <- .marginal_response_point(conductance, conductance * X, graph_data,
+          Zn, response_components, vcov_beta, z, solver_reuse_state)
+        estimates[i] <- point$est
+        lower[i] <- point$lower
+        upper[i] <- point$upper
+        solver_reuse_state <- point$reuse
       }
     }
 
@@ -904,21 +870,29 @@ gaussian_smoothed_loglinear_conductance <- function(surface,
   force(sigma_conversion_factor)
 
   stack <- .as_spatraster(surface$stack)
-  active_cells <- cellFromXY(stack[[1]], surface$vertex_coordinates)
-  rowcol <- rowColFromCell(stack[[1]], active_cells)
+  active_cells <- cellFromXY(stack[[1L]], surface$vertex_coordinates)
+  rowcol <- rowColFromCell(stack[[1L]], active_cells)
+  scale_meta <- attr(stack, "terradish_scale", exact = TRUE)
+  training_crs <- terra::crs(stack)
+  training_geometry <- c(as.vector(ext(stack)), res(stack), nrow(stack), ncol(stack))
+  # terra external pointers cannot be restored from an ordinary RDS. Keep
+  # a portable copy for refitting and profiling after serialization.
+  surface$stack <- terra::wrap(stack)
+  rm(stack)
   reference_preps <- NULL
 
   factory <- function(formula, x)
   {
+    if (!identical(x, surface$x))
+      stop("Use this Gaussian factory with its original raster graph. ",
+           "Build a new factory for a different landscape.", call. = FALSE)
+    stack <- .as_spatraster(surface$stack)
+    attr(stack, "terradish_scale") <- scale_meta
+    current_surface <- surface
+    current_surface$stack <- stack
     spec <- .gaussian_scale_formula_spec(formula, names(stack))
     vars <- spec$raw_vars
     chosen_scale_vars <- .validate_gaussian_scale_vars(scale_vars, vars)
-
-    if (nrow(x) != nrow(surface$x))
-      stop("Gaussian scale-aware conductance currently requires the graph design matrix ",
-           "that belongs to its retained raster stack; direct marginal-association prediction grids ",
-           "are not yet supported",
-           call. = FALSE)
 
     if (any(vapply(vars, function(nm) is.factor(x[[nm]]), logical(1))))
       stop("Factor-valued raster layers are not supported by `gaussian_smoothed_loglinear_conductance()`. ",
@@ -932,13 +906,13 @@ gaussian_smoothed_loglinear_conductance <- function(surface,
     beta_names <- spec$term_labels
     sigma_names <- paste0("sigma.", chosen_scale_vars)
     sigma_bounds <- .gaussian_scale_sigma_bounds(
-      surface = surface,
+      surface = current_surface,
       scale_vars = chosen_scale_vars,
       sigma_lower = sigma_lower,
       sigma_upper = sigma_upper
     )
     sigma_conversion_values <- .gaussian_scale_conversion(
-      surface = surface,
+      surface = current_surface,
       scale_vars = chosen_scale_vars,
       sigma_conversion = sigma_conversion,
       sigma_conversion_factor = sigma_conversion_factor
@@ -948,7 +922,7 @@ gaussian_smoothed_loglinear_conductance <- function(surface,
       scale_vars = chosen_scale_vars,
       sigma_bounds = sigma_bounds,
       sigma_conversion = sigma_conversion_values,
-      surface = surface
+      surface = current_surface
     )
     parameter_scale <- .gaussian_scale_external_scale(
       beta_names = beta_names,
@@ -1218,7 +1192,26 @@ gaussian_smoothed_loglinear_conductance <- function(surface,
     stage_factory(formula, surface$x)
   }
   attr(factory, "default") <- NULL
+  attr(factory, "validate_surface") <- function(data) {
+    if (is.null(data$stack) || !identical(data$x, surface$x) ||
+        !identical(data$vertex_coordinates, surface$vertex_coordinates))
+      stop("The Gaussian factory requires its original raster graph. ",
+           "Build a new factory for a different landscape.", call. = FALSE)
+    stack <- .as_spatraster(data$stack)
+    geometry <- c(as.vector(ext(stack)), res(stack), nrow(stack), ncol(stack))
+    if (!identical(geometry, training_geometry) ||
+        !identical(terra::crs(stack), training_crs))
+      stop("The Gaussian factory's raster geometry or CRS differs from the fit graph.",
+           call. = FALSE)
+    invisible(TRUE)
+  }
   attr(factory, "predict_for_surface") <- function(formula, surface, reference_model) {
+    target_crs <- terra::crs(.as_spatraster(surface$stack))
+    if (!identical(target_crs, training_crs) &&
+        !(nzchar(target_crs) && nzchar(training_crs) &&
+          isTRUE(terra::same.crs(target_crs, training_crs))))
+      stop("Gaussian prediction requires the training raster CRS and map units.",
+           call. = FALSE)
     info <- attr(reference_model, "gaussian_scale_info", exact = TRUE)
     context <- attr(reference_model, "gaussian_scale_plot_context", exact = TRUE)
     stage_factory <- gaussian_smoothed_loglinear_conductance(surface,

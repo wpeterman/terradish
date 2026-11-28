@@ -233,10 +233,15 @@ mlpe_covariates <- function(x,
                                  scale = scale)
 
   Z <- .as_pairwise_covariate_matrix(pairwise_covariates)
+  reserved <- intersect(colnames(Z), c("alpha", "beta", "tau", "rho"))
+  if (length(reserved))
+    stop("Rename reserved MLPE covariate names: ", paste(reserved, collapse = ", "),
+         ".", call. = FALSE)
 
   g <- function(E, S, phi, nu = NULL, gradient = TRUE, hessian = TRUE,
                 partial = TRUE, nonnegative = TRUE, validate = FALSE)
   {
+    S <- .prepare_gaussian_response(S)
     symm <- function(X) (X + t(X))/2
 
     if (!(is.matrix(E) && is.matrix(S) && all(dim(E) == dim(S))))
@@ -424,6 +429,7 @@ mlpe_covariates <- function(x,
 
   attr(g, "pairwise_covariates") <- pairwise_covariates
   attr(g, "base_model") <- "mlpe"
+  attr(g, "site_ids") <- attr(pairwise_covariates, "site_names", exact = TRUE)
   attr(g, "subsetter") <- function(index)
     mlpe_covariates(.subset_pairwise_endpoint_covariates(pairwise_covariates, index),
                     rho_start = rho_start)
@@ -443,34 +449,41 @@ mlpe_covariates <- function(x,
     if (is.null(coords))
       stop("`coords` must be supplied when `x` is a raster")
     pts <- .coords_matrix(coords, x)
-    vals <- extract(x, pts)
-    if ("ID" %in% colnames(vals))
-      vals <- vals[, colnames(vals) != "ID", drop = FALSE]
-    as.matrix(vals)
+    vals <- as.matrix(extract(x, pts))
+    rownames(vals) <- rownames(pts)
+    vals
   }
-  else if (is.vector(x) && is.atomic(x))
+  else if (is.numeric(x) && is.null(dim(x)))
   {
-    matrix(as.numeric(x), ncol = 1)
+    matrix(x, ncol = 1L, dimnames = list(names(x), NULL))
   }
   else if (is.data.frame(x) || is.matrix(x))
   {
-    as.matrix(x)
+    out <- as.matrix(x)
+    if (is.data.frame(x) && .row_names_info(x, 1L) < 0L) rownames(out) <- NULL
+    out
   }
   else
-  {
-    stop("`x` must be a numeric vector, matrix, data.frame, or SpatRaster")
-  }
+    stop("Endpoint covariates must be a numeric vector, matrix, data frame, or SpatRaster.",
+         call. = FALSE)
 
-  if (!is.numeric(site_covariates))
-    stop("site-level covariates must be numeric")
-  if (anyNA(site_covariates))
-    stop("missing values are not supported in endpoint covariates")
+  if (!is.numeric(site_covariates) || !ncol(site_covariates))
+    stop("Site-level endpoint covariates must be numeric, with at least one column.", call. = FALSE)
+  if (any(!is.finite(site_covariates)))
+    stop("Site-level endpoint covariates must contain only finite values.", call. = FALSE)
 
   if (is.null(colnames(site_covariates)))
     colnames(site_covariates) <- paste0("var", seq_len(ncol(site_covariates)))
 
   if (isTRUE(scale))
-  site_covariates <- scale(site_covariates)
+  {
+    divisor <- apply(site_covariates, 2L, sd)
+    invalid <- !is.finite(divisor) | divisor <= 0
+    if (any(invalid))
+      stop("Cannot standardize constant or insufficient endpoint data for: ",
+           paste(colnames(site_covariates)[invalid], collapse = ", "), ".", call. = FALSE)
+    site_covariates <- scale(site_covariates, scale = divisor)
+  }
 
   as.matrix(site_covariates)
 }
@@ -518,7 +531,10 @@ mlpe_covariates <- function(x,
     }
   )
 
-  structure(pairwise,
+  if (any(!is.finite(pairwise)))
+    stop("The endpoint transform produced nonfinite pairwise covariates.", call. = FALSE)
+  site_ids <- .check_site_ids(rownames(site_covariates), n, "Endpoint site identifiers")
+  structure(pairwise, site_names = site_ids,
             site_covariates = site_covariates,
             transform = transform,
             class = unique(c("terradish_pairwise_covariates",
@@ -544,7 +560,8 @@ mlpe_covariates <- function(x,
       D[lower.tri(D)]
     }, numeric(length(index) * (length(index) - 1) / 2))
     out <- matrix(out, ncol = ncol(x), dimnames = list(NULL, colnames(x)))
-    return(structure(out, class = c("terradish_pairwise_covariates", "matrix", "array")))
+    return(structure(out, site_names = attr(x, "site_names", exact = TRUE)[index],
+      class = c("terradish_pairwise_covariates", "matrix", "array")))
   }
   .make_pairwise_endpoint_covariates(site_covariates[index, , drop = FALSE],
                                      transform = transform)
@@ -555,10 +572,13 @@ mlpe_covariates <- function(x,
   Z <- as.matrix(x)
   if (!is.numeric(Z))
     stop("pairwise endpoint covariates must be numeric")
-  if (anyNA(Z))
-    stop("missing values are not supported in pairwise endpoint covariates")
+  if (!ncol(Z) || any(!is.finite(Z)))
+    stop("Pairwise covariates must have at least one column and only finite values.",
+         call. = FALSE)
   if (is.null(colnames(Z)))
     colnames(Z) <- paste0("cov", seq_len(ncol(Z)))
+  if (anyNA(colnames(Z)) || any(!nzchar(colnames(Z))) || anyDuplicated(colnames(Z)))
+    stop("Pairwise covariate names must be unique and nonempty.", call. = FALSE)
   Z
 }
 

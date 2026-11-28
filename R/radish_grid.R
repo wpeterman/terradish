@@ -82,7 +82,7 @@
     coarse_surface <- conductance_surface(coarse_covariates,
                                           coords,
                                           directions = control$directions,
-                                          saveStack = TRUE)
+                                          saveStack = TRUE, site_ids = data$site_ids)
     list(
       factor = fact,
       surface = coarse_surface,
@@ -106,12 +106,11 @@
 # Internal worker helpers shared by serial and parallel paths.
 .terradish_grid_worker <- function(idx, state)
 {
-  worker_formula <- reformulate(state$term_labels)
+  worker_formula <- state$model_formula
   conductance_model_local <- if (!is.null(state$conductance_model_factory))
     state$conductance_model_factory(worker_formula, state$data$x)
   else
     state$conductance_model
-  phi_start <- NULL
   out <- vector("list", length(idx))
   for (j in seq_along(idx))
   {
@@ -121,28 +120,26 @@
                        g = state$measurement_model,
                        s = state$data,
                        S = state$S,
-                       theta = c(state$theta[i,]),
+                       theta = state$check_theta(c(state$theta[i, ]), state$bounds),
                        nu = state$nu,
                        gradient = FALSE,
                        hessian = FALSE,
                        partial = FALSE,
                        nonnegative = state$nonnegative)
-      if (!is.null(phi_start))
-        alg_args$phi <- phi_start
       obj <- do.call(state$radish_algorithm, alg_args)
-      phi_start <- obj$phi
       list(i = i,
            loglik = -obj$objective,
            phi = obj$phi,
+           nuisance = obj$subproblem$convergence,
            covariance = if (state$covariance) as.matrix(obj$covariance) else NULL)
-    }, error = function(e) list(i = i, error = paste(conditionMessage(e), " @ ", deparse(conditionCall(e)))))
+    }, error = function(e) list(i = i, error = conditionMessage(e)))
   }
   out
 }
 
 .terradish_distance_worker <- function(idx, state)
 {
-  worker_formula <- reformulate(state$term_labels)
+  worker_formula <- state$model_formula
   use_namespace_workers <- isTRUE(state$use_namespace_workers)
   conductance_model_factory <- state$conductance_model_factory
   if (!is.null(state$conductance_model_factory_name))
@@ -170,7 +167,7 @@
                                     g = state$leastsquares,
                                     s = state$data,
                                     S = diag(length(state$data$demes)),
-                                    theta = c(state$theta[i,]),
+                                    theta = state$check_theta(c(state$theta[i, ]), state$bounds),
                                     objective = FALSE,
                                     gradient = FALSE,
                                     hessian = FALSE,
@@ -178,7 +175,7 @@
                                     nonnegative = TRUE)
       cov_i <- as.matrix(obj$covariance)
       list(i = i, value = if (state$covariance) cov_i else state$dist_from_cov(cov_i))
-    }, error = function(e) list(i = i, error = paste(conditionMessage(e), " @ ", deparse(conditionCall(e)))))
+    }, error = function(e) list(i = i, error = conditionMessage(e)))
   }
   out
 }
@@ -240,8 +237,10 @@
 
 .validate_theta_grid <- function(theta, parameter_names)
 {
-  stopifnot(is.matrix(theta))
-  stopifnot(length(parameter_names) == ncol(theta))
+  if (!is.matrix(theta) || !is.numeric(theta) || !nrow(theta) ||
+      length(parameter_names) != ncol(theta))
+    stop("Supply a numeric theta matrix with one column per conductance parameter.",
+         call. = FALSE)
 
   theta_names <- colnames(theta)
   if (is.null(theta_names))
@@ -251,14 +250,69 @@
   }
 
   if (anyDuplicated(theta_names))
-    stop("`theta` column names must be unique")
-
-  missing_names <- setdiff(parameter_names, theta_names)
-  extra_names <- setdiff(theta_names, parameter_names)
-  if (length(missing_names) || length(extra_names))
-    stop("`theta` column names must match the conductance-model parameters")
-
+    stop("Theta column names must be unique.", call. = FALSE)
+  if (!setequal(parameter_names, theta_names))
+    stop("Theta column names must match the conductance-model parameters.", call. = FALSE)
   theta[, parameter_names, drop = FALSE]
+}
+
+.theta_input <- function(theta, model)
+{
+  if (!is.numeric(theta) || !is.null(dim(theta)) || any(!is.finite(theta)))
+    stop("Theta must be a finite numeric vector.", call. = FALSE)
+  grid <- matrix(theta, nrow = 1L, dimnames = list(NULL, names(theta)))
+  named <- .validate_theta_grid(grid, names(attr(model, "default")))
+  setNames(as.numeric(named), colnames(named))
+}
+
+.uniform_grid_theta <- function(theta)
+{
+  if (is.matrix(theta) && ncol(theta) == 0L)
+    theta <- matrix(0, nrow(theta), 1L)
+  if (!is.matrix(theta) || ncol(theta) != 1L ||
+      !is.numeric(theta) || anyNA(theta) || any(theta != 0))
+    stop("For uniform conductance (~1), specify one zero per grid row.",
+         call. = FALSE)
+  theta
+}
+
+.grid_theta_internal <- function(theta, model, theta_scale)
+{
+  if (theta_scale == "internal") return(theta)
+  sweep(theta, 2L, .conductance_model_parameter_scale(model), "/")
+}
+
+.grid_theta_row <- function(theta, bounds)
+{
+  if (any(!is.finite(theta))) stop("Theta values must be finite.", call. = FALSE)
+  if (any(theta < bounds$lower | theta > bounds$upper))
+    stop("Theta values must lie within the conductance-model bounds.", call. = FALSE)
+  theta
+}
+
+.grid_status <- function(results, n, profile = FALSE)
+{
+  status <- data.frame(status = rep("ok", n), reason = rep("", n))
+  if (profile) status$nuisance_convergence <- rep(NA_integer_, n)
+  for (res in results)
+  {
+    i <- res$i
+    if (!is.null(res$error))
+    {
+      status$status[i] <- "error"
+      status$reason[i] <- res$error
+    }
+    else if (profile)
+    {
+      status$nuisance_convergence[i] <- res$nuisance
+      if (!isTRUE(res$nuisance == 0L) || !is.finite(res$loglik))
+      {
+        status$status[i] <- "nonconverged"
+        status$reason[i] <- "Nuisance optimization did not produce a converged finite likelihood."
+      }
+    }
+  }
+  status
 }
 
 .terradish_grid_approximation <- function(data, S, approximation = "none",
@@ -268,13 +322,14 @@
   list(data = data, S = S, info = list(type = "none", used = FALSE))
 }
 
-.terradish_grid_parallel_chunk <- function(idx, theta, term_labels, data,
+.terradish_grid_parallel_chunk <- function(idx, theta, model_formula, data,
                                            conductance_model_factory_name = NULL,
                                            conductance_model_factory = NULL,
                                            measurement_model_name = NULL,
                                            measurement_model = NULL,
                                            S, nu, nonnegative, covariance,
-                                           use_namespace_workers)
+                                           use_namespace_workers, fitted_model = NULL,
+                                           check_theta, bounds)
 {
   resolve_fun <- function(fun, fun_name)
   {
@@ -286,7 +341,6 @@
     }
     fun
   }
-  formula <- reformulate(term_labels)
   conductance_model_factory <- resolve_fun(conductance_model_factory,
                                            conductance_model_factory_name)
   measurement_model <- resolve_fun(measurement_model,
@@ -295,8 +349,8 @@
     get("terradish_algorithm", envir = asNamespace("terradish"), inherits = FALSE)
   else
     get("terradish_algorithm", mode = "function", inherits = TRUE)
-  conductance_model_local <- conductance_model_factory(formula, data$x)
-  phi_start <- NULL
+  conductance_model_local <- if (is.null(fitted_model))
+    conductance_model_factory(model_formula, data$x) else fitted_model
   out <- vector("list", length(idx))
   for (j in seq_along(idx))
   {
@@ -306,31 +360,30 @@
                        g = measurement_model,
                        s = data,
                        S = S,
-                       theta = c(theta[i,]),
+                       theta = check_theta(c(theta[i, ]), bounds),
                        nu = nu,
                        gradient = FALSE,
                        hessian = FALSE,
                        partial = FALSE,
                        nonnegative = nonnegative)
-      if (!is.null(phi_start))
-        alg_args$phi <- phi_start
-      obj <- do.call(terradish_algorithm, alg_args)
-      phi_start <- obj$phi
+      obj <- do.call(radish_algorithm, alg_args)
       list(i = i,
            loglik = -obj$objective,
            phi = obj$phi,
+           nuisance = obj$subproblem$convergence,
            covariance = if (covariance) as.matrix(obj$covariance) else NULL)
-    }, error = function(e) list(i = i, error = paste(conditionMessage(e), " @ ", deparse(conditionCall(e)))))
+    }, error = function(e) list(i = i, error = conditionMessage(e)))
   }
   out
 }
 
-.terradish_grid_parallel_results <- function(theta, term_labels, data,
+.terradish_grid_parallel_results <- function(theta, model_formula, data,
                                              conductance_model_factory, measurement_model,
                                              S, nu, nonnegative, covariance,
                                              cores,
                                              use_namespace_workers,
-                                             worker_libpaths = .libPaths())
+                                             worker_libpaths = .libPaths(),
+                                             fitted_model = NULL, bounds)
 {
   idx <- seq_len(nrow(theta))
   splits <- split(idx, cut(idx, breaks = min(as.integer(cores), length(idx)), labels = FALSE))
@@ -359,10 +412,12 @@
   {
     worker_files <- c("R/backtracking.R", "R/hager_zhang.R", "R/newton_raphson.R",
                       "R/radish_conductance_model.R", "R/leastsquares.R",
-                      "R/mlpe.R", "R/mlpe_profile.R", "R/check_distance_response.R",
+                      "R/mlpe.R", "R/mlpe_profile.R",
                       "R/generalized_wishart.R", "R/wishart_covariance.R",
                       "R/wishart_profile.R",
-                      "R/radish_subproblem.R", "R/radish_algorithm.R")
+                                            "R/input_contracts.R", "R/aic_table.R",
+                      "R/check_distance_response.R", "R/radish_subproblem.R",
+                      "R/radish_algorithm.R")
     worker_wd <- getwd()
     clusterExport(cl, varlist = c("worker_files", "worker_wd"), envir = environment())
     clusterEvalQ(cl, {
@@ -376,7 +431,7 @@
   unlist(parLapply(
     cl, splits, .terradish_grid_parallel_chunk,
     theta = theta,
-    term_labels = term_labels,
+    model_formula = model_formula,
     data = data,
     conductance_model_factory_name = conductance_model_factory_name,
     conductance_model_factory = if (is.null(conductance_model_factory_name)) conductance_model_factory else NULL,
@@ -386,7 +441,10 @@
     nu = nu,
     nonnegative = nonnegative,
     covariance = covariance,
-    use_namespace_workers = use_namespace_workers
+    use_namespace_workers = use_namespace_workers,
+    fitted_model = fitted_model,
+    check_theta = .grid_theta_row,
+    bounds = bounds
   ), recursive = FALSE)
 }
 
@@ -395,7 +453,7 @@
                                            S, nu, nonnegative, covariance)
 {
   conductance_model_local <- conductance_model_factory(model_formula, data$x)
-  phi_start <- NULL
+  bounds <- .conductance_model_bounds(conductance_model_local)
   out <- vector("list", length(idx))
   for (j in seq_along(idx))
   {
@@ -405,38 +463,34 @@
                        g = measurement_model,
                        s = data,
                        S = S,
-                       theta = c(theta[i,]),
+                       theta = .grid_theta_row(c(theta[i, ]), bounds),
                        nu = nu,
                        gradient = FALSE,
                        hessian = FALSE,
                        partial = FALSE,
                        nonnegative = nonnegative)
-      if (!is.null(phi_start))
-        alg_args$phi <- phi_start
       obj <- do.call(terradish_algorithm, alg_args)
-      phi_start <- obj$phi
       list(i = i,
            loglik = -obj$objective,
            phi = obj$phi,
+           nuisance = obj$subproblem$convergence,
            covariance = if (covariance) as.matrix(obj$covariance) else NULL)
-    }, error = function(e) list(i = i, error = paste(conditionMessage(e), " @ ", deparse(conditionCall(e)))))
+    }, error = function(e) list(i = i, error = conditionMessage(e)))
   }
   out
 }
 
-.terradish_grid_impl <- function(theta, term_labels, data, S,
+.terradish_grid_impl <- function(theta, model_formula, data, S,
                                  conductance_model_factory, measurement_model,
                                  nu, nonnegative, covariance, cores,
                                  approximation = "none",
-                                 approximation_control = NULL)
+                                 approximation_control = NULL,
+                                 theta_scale = "external")
 {
-  model_formula <- reformulate(term_labels)
+  .validate_conductance_graph(conductance_model_factory, data)
   conductance_model <- conductance_model_factory(model_formula, data$x)
-  default <- attr(conductance_model, "default")
-  rm(conductance_model)
-
-  stopifnot(ncol(theta) == length(default))
-  theta <- .validate_theta_grid(theta, names(default))
+  theta <- .validate_theta_grid(theta, names(attr(conductance_model, "default")))
+  theta_internal <- .grid_theta_internal(theta, conductance_model, theta_scale)
 
   approx <- .terradish_grid_approximation(
     data = data,
@@ -448,9 +502,15 @@
   data_eval <- approx$data
   S_eval <- approx$S
 
-  phi_template <- measurement_model(S = S_eval, E = rWishart(1, nrow(S_eval), diag(nrow(S_eval)))[,,1])$phi
+  n <- nrow(S_eval)
+  # Only the shape of the nuisance vector is needed. A deterministic,
+  # positive definite matrix with varying pair distances supplies it.
+  E_template <- diag(n) + tcrossprod(seq_len(n) / n)
+  phi_template <- measurement_model(S = S_eval, E = E_template,
+                                    nonnegative = nonnegative)$phi
   ll <- rep(NA_real_, nrow(theta))
-  phi <- matrix(NA_real_, length(phi_template), nrow(theta))
+  phi <- matrix(NA_real_, length(phi_template), nrow(theta),
+                dimnames = list(names(phi_template), NULL))
   if (covariance)
     cv <- array(NA_real_, c(length(data_eval$demes), length(data_eval$demes), nrow(theta)))
 
@@ -459,7 +519,7 @@
   {
     results <- .terradish_grid_serial_results(
       idx = idx,
-      theta = theta,
+      theta = theta_internal,
       model_formula = model_formula,
       data = data_eval,
       conductance_model_factory = conductance_model_factory,
@@ -474,8 +534,8 @@
   {
     use_namespace_workers <- .use_namespace_workers()
     results <- .terradish_grid_parallel_results(
-      theta = theta,
-      term_labels = term_labels,
+      theta = theta_internal,
+      model_formula = model_formula,
       data = data_eval,
       conductance_model_factory = conductance_model_factory,
       measurement_model = measurement_model,
@@ -485,7 +545,10 @@
       covariance = covariance,
       cores = cores,
       use_namespace_workers = use_namespace_workers,
-      worker_libpaths = .libPaths()
+      worker_libpaths = .libPaths(),
+      fitted_model = if (isTRUE(attr(conductance_model_factory, "requires_fixed_graph")))
+        conductance_model else NULL,
+      bounds = .conductance_model_bounds(conductance_model)
     )
   }
 
@@ -498,18 +561,16 @@
     if (covariance)
       cv[, , res$i] <- res$covariance
   }
-  worker_errors <- unique(unlist(lapply(results, function(res) {
-    if (is.null(res$error)) NA_character_ else res$error
-  })))
-  worker_errors <- worker_errors[!is.na(worker_errors)]
-  if (length(worker_errors))
-    warning("Parallel worker errors: ", paste(worker_errors, collapse = "; "))
+  status <- .grid_status(results, nrow(theta), profile = TRUE)
+  if (any(status$status != "ok"))
+    warning("Some grid candidates failed. See the status table for reasons.", call. = FALSE)
 
-  df <- list(theta = data.frame(theta),
+  df <- list(theta = data.frame(theta, check.names = FALSE),
              loglik = ll,
              phi = phi,
-             covariance = if(!covariance) NULL else cv,
-             approximation = approx$info)
+             covariance = if (!covariance) NULL else cv,
+             approximation = approx$info,
+             status = status)
   class(df) <- c("terradish_grid", "radish_grid")
   df
 }
@@ -520,7 +581,12 @@
 #' a grid of parameter values (that is, the nuisance parameters are optimized at
 #' each point on the grid).
 #'
-#' @param theta A matrix of dimension (grid size) x (number of parameters)
+#' @param theta A numeric matrix with one row per candidate and one column
+#'   per conductance parameter. Named columns are matched to the model.
+#'   A uniform model (\code{~1}) takes a column of zeros or zero columns.
+#' @param theta_scale Units of \code{theta}. The default \code{"external"}
+#'   uses the units reported by \code{coef()}, including map units for
+#'   Gaussian sigma. Use \code{"internal"} for values in optimizer units.
 #' @param formula A formula with the name of a response matrix compatible with
 #'   the selected measurement model on the left-hand side, and covariates used
 #'   to create \code{data} on the right-hand side.
@@ -545,8 +611,15 @@
 #'   uses the full graph and focal set.
 #' @param approximation_control Reserved for compatibility; unused.
 #'
+#' @details Each candidate initializes its measurement optimizer independently.
+#'   Read \code{status} before using a score. \code{summary()} combines
+#'   the parameters, candidate outcomes, and available likelihoods.
+#'
 #' @return A list of class \code{c("terradish_grid", "radish_grid")}, with one
 #'   entry per row of \code{theta}:
+#'   \item{status}{One row per candidate, with an outcome and a reason
+#'     for any unavailable result. Profile grids also record final
+#'     nuisance convergence.}
 #'   \item{theta}{Data frame of the evaluated conductance coefficients (log
 #'     conductance per unit of each covariate).}
 #'   \item{loglik}{Numeric vector of profile log-likelihoods, with nuisance
@@ -611,43 +684,37 @@ terradish_grid <- function(theta,
                         covariance  = FALSE,
                         cores = 1L,
                         approximation = "none",
-                        approximation_control = NULL)
+                        approximation_control = NULL,
+                        theta_scale = c("external", "internal"))
 {
   stopifnot(is.matrix(theta))
   stopifnot(length(cores) == 1, is.numeric(cores), cores >= 1)
   if (!isTRUE(conductance))
     stop("`conductance = FALSE` is not currently supported.", call. = FALSE)
   approximation <- match.arg(approximation, "none")
-  conductance_model_factory <- conductance_model
-  trm <- terms(formula)
-  vars <- as.character(attr(trm, "variables"))[-1]
-  response <- attr(trm, "response")
-  S <- if (response) get(vars[response], parent.frame())
-       else stop("'formula' must have a response matrix on the left-hand side")
-  S <- .validate_measurement_response(measurement_model, S)
-  stopifnot(length(vars) > 1)
-
-  term_labels <- attr(trm, "term.labels")
-  force(theta)
-  force(term_labels)
-  force(data)
-  force(S)
-  force(conductance_model_factory)
-  force(measurement_model)
-  force(nu)
+  theta_scale <- match.arg(theta_scale)
+  S <- .terradish_response(formula, parent.frame())
+  S <- .validate_measurement_response(measurement_model, S, graph = data)
+  model_formula <- .terradish_rhs(formula)
+  if (!length(attr(terms(model_formula), "term.labels")))
+  {
+    theta <- .uniform_grid_theta(theta)
+    conductance_model <- loglinear_conductance
+  }
   .terradish_grid_impl(
     theta = theta,
-    term_labels = term_labels,
+    model_formula = model_formula,
     data = data,
     S = S,
-    conductance_model_factory = conductance_model_factory,
+    conductance_model_factory = conductance_model,
     measurement_model = measurement_model,
     nu = nu,
     nonnegative = nonnegative,
     covariance = covariance,
     cores = cores,
     approximation = approximation,
-    approximation_control = approximation_control
+    approximation_control = approximation_control,
+    theta_scale = theta_scale
   )
 }
 
@@ -684,7 +751,12 @@ radish_grid <- function(...)
 #' Calculates resistance distances associated with a parameterized conductance surface across
 #' a grid of parameter values.
 #'
-#' @param theta A matrix of dimension (grid size) x (number of parameters)
+#' @param theta A numeric matrix with one row per candidate and one column
+#'   per conductance parameter. Named columns are matched to the model.
+#'   A uniform model (\code{~1}) takes a column of zeros or zero columns.
+#' @param theta_scale Units of \code{theta}. The default \code{"external"}
+#'   uses the units reported by \code{coef()}, including map units for
+#'   Gaussian sigma. Use \code{"internal"} for values in optimizer units.
 #' @param formula A formula whose right-hand side names the covariates used
 #'   to create \code{data}. A left-hand side, if supplied, is not used, so a
 #'   one-sided formula such as \code{~ forestcover + altitude} is sufficient.
@@ -699,6 +771,9 @@ radish_grid <- function(...)
 #' @param cores Number of worker processes to use. \code{1} evaluates the grid serially.
 #'
 #' @return A list of class \code{c("terradish_grid", "radish_grid")}:
+#'   \item{status}{One row per candidate, with an outcome and a reason
+#'     for any unavailable result. Profile grids also record final
+#'     nuisance convergence.}
 #'   \item{theta}{Data frame of the evaluated conductance coefficients, one
 #'     row per grid point.}
 #'   \item{distance}{When \code{covariance = FALSE}, a focal-site by
@@ -746,47 +821,46 @@ terradish_distance <- function(theta,
                             conductance_model = loglinear_conductance, 
                             conductance = TRUE,
                             covariance  = FALSE,
-                            cores = 1L)
+                            cores = 1L,
+                            theta_scale = c("external", "internal"))
 {
   stopifnot(is.matrix(theta))
   stopifnot(length(cores) == 1, is.numeric(cores), cores >= 1)
   if (!isTRUE(conductance))
     stop("`conductance = FALSE` is not currently supported.", call. = FALSE)
+  theta_scale <- match.arg(theta_scale)
+  formula <- .terradish_rhs(formula)
+  if (!length(attr(terms(formula), "term.labels")))
+  {
+    theta <- .uniform_grid_theta(theta)
+    conductance_model <- loglinear_conductance
+  }
   conductance_model_factory <- conductance_model
-
-  # get response, remove lhs from formula
-  terms    <- terms(formula)
-  is_ibd   <- length(attr(terms, "factors")) == 0
-
-  stopifnot(!is_ibd) #IBD; nothing to do
-
-  formula  <- reformulate(attr(terms, "term.labels"))
-
-  # "conductance_model" (a factory) is then responsible for parsing formula,
-  # constructing design matrix, and returning actual "conductance_model"
+  .validate_conductance_graph(conductance_model_factory, data)
   conductance_model <- conductance_model_factory(formula, data$x)
-  default <- attr(conductance_model, "default")
-
-  stopifnot(ncol(theta) == length(default))
-
-  theta <- .validate_theta_grid(theta, names(default))
+  theta <- .validate_theta_grid(theta, names(attr(conductance_model, "default")))
+  theta_internal <- .grid_theta_internal(theta, conductance_model, theta_scale)
   force(theta)
   force(conductance_model)
   force(conductance_model_factory)
   force(data)
 
-  cv <- array(NA, c(length(data$demes), length(data$demes), nrow(theta)))
+  cv <- array(NA_real_, c(length(data$demes), length(data$demes), nrow(theta)),
+              dimnames = list(data$site_ids, data$site_ids, NULL))
 
-  worker_state <- list(theta = theta,
+  worker_state <- list(theta = theta_internal,
+                       check_theta = .grid_theta_row,
+                       bounds = .conductance_model_bounds(conductance_model),
                        conductance_model = conductance_model,
-                       conductance_model_factory = conductance_model_factory,
+                       conductance_model_factory = if (!isTRUE(attr(conductance_model_factory,
+                         "requires_fixed_graph"))) conductance_model_factory else NULL,
                        conductance_model_factory_name = .parallel_fun_name(
                          conductance_model_factory,
                          "loglinear_conductance"
                        ),
                        data = data,
                        covariance = covariance,
-                       term_labels = attr(terms(formula), "term.labels"),
+                       model_formula = formula,
                        radish_algorithm = terradish_algorithm,
                        leastsquares = leastsquares,
                        dist_from_cov = dist_from_cov)
@@ -817,7 +891,9 @@ terradish_distance <- function(theta,
     {
       worker_files <- c("R/backtracking.R", "R/hager_zhang.R", "R/newton_raphson.R",
                         "R/radish_conductance_model.R", "R/leastsquares.R",
-                        "R/radish_subproblem.R", "R/radish_algorithm.R")
+                                              "R/input_contracts.R", "R/aic_table.R",
+                      "R/check_distance_response.R", "R/radish_subproblem.R",
+                      "R/radish_algorithm.R")
       worker_wd <- getwd()
       clusterExport(cl, varlist = c("worker_files", "worker_wd"), envir = environment())
       clusterEvalQ(cl, {
@@ -838,7 +914,10 @@ terradish_distance <- function(theta,
     cv[, , res$i] <- res$value
   }
 
-  df <- list(theta = data.frame(theta))
+  status <- .grid_status(results, nrow(theta))
+  if (any(status$status != "ok"))
+    warning("Some distance candidates failed. See the status table for reasons.", call. = FALSE)
+  df <- list(theta = data.frame(theta, check.names = FALSE), status = status)
   if (covariance) df$covariance <- cv else df$distance <- cv
 
   class(df) <- c("terradish_grid", "radish_grid")
@@ -880,3 +959,24 @@ radish_distance <- function(...)
 .radish_grid_parallel_results <- .terradish_grid_parallel_results
 .radish_grid_serial_results <- .terradish_grid_serial_results
 .radish_grid_impl <- .terradish_grid_impl
+
+#' @rdname terradish_grid
+#' @param object A result from terradish_grid() or terradish_distance().
+#' @param x A grid result to print.
+#' @param ... Unused.
+#' @export
+summary.terradish_grid <- function(object, ...)
+{
+  out <- cbind(object$theta, object$status)
+  if (!is.null(object$loglik)) out$loglik <- object$loglik
+  out
+}
+
+#' @rdname terradish_grid
+#' @export
+print.terradish_grid <- function(x, ...)
+{
+  cat(if (is.null(x$loglik)) "Resistance evaluation grid\n" else "Profile likelihood grid\n")
+  print(summary(x), row.names = FALSE, ...)
+  invisible(x)
+}

@@ -324,7 +324,7 @@ generalized_wishart <- function(E, S, phi, nu, gradient = TRUE, hessian = TRUE, 
                                         generalized_wishart(E = E, 
                                              phi = phi, 
                                              nu = nu,
-                                             S = x)$gradient, 
+                                             S = .response_for_derivative_probe(x, "generalized_wishart_distance"))$gradient,
                                         S)[,lower.tri(S)]
 
     num_jacobian_E <- function(X) 
@@ -341,7 +341,7 @@ generalized_wishart <- function(E, S, phi, nu, gradient = TRUE, hessian = TRUE, 
                                          generalized_wishart(E = E, 
                                               phi = phi, 
                                               nu = nu,
-                                              S = x)$gradient_E, 
+                                              S = .response_for_derivative_probe(x, "generalized_wishart_distance"))$gradient_E,
                                          S), 
              nrow(X), ncol(X))
   }

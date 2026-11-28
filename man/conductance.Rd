@@ -78,9 +78,11 @@ support before conductance is evaluated. This constrains prediction to
 empirical covariate support among \code{x$demes} and can stabilize extreme
 tails when focal sampling is sparse.
 
-A no-structure fit leaves conductance coefficients unidentified and cannot
-produce a fitted conductance surface. Other nuisance-parameter boundaries
-do not by themselves prevent prediction.
+A uniform fit (\code{~1}) returns unit conductance and missing interval
+bounds. The \code{status} attribute explains the absence of estimated
+coefficients. A no-structure fit raises an informative condition because
+its conductance parameters are unidentified. Unusable curvature leaves
+the estimated surface available and records the reason in \code{status}.
 
 On a new graph, prediction reuses the fitted log-linear terms, spline knots
 and centers, or Gaussian smoothing parameters and post-smoothing scaling.

@@ -3,6 +3,37 @@
 # dist_from_biallelic) moved to the landgraph package and are re-exported via
 # R/reexports.R; the functions below still call them through terradish's namespace.
 
+# Draw on the positive-variance subspace when the scale is rank deficient.
+# This retains the zero-variance directions without adding a nugget.
+.wishart_draw_plan <- function(Sigma, nu)
+{
+  if (!is.numeric(nu) || length(nu) != 1L || !is.finite(nu) || nu <= 0)
+    stop("Wishart simulation requires finite, positive degrees of freedom.", call. = FALSE)
+  if (any(!is.finite(Sigma)))
+    stop("The Wishart simulation scale must be finite.", call. = FALSE)
+  Sigma <- (Sigma + t(Sigma)) / 2
+  eig <- eigen(Sigma, symmetric = TRUE)
+  tol <- 100 * .Machine$double.eps * nrow(Sigma) * max(abs(eig$values))
+  if (any(eig$values < -tol))
+    stop("The Wishart simulation scale must be positive semidefinite.", call. = FALSE)
+  positive <- eig$values > tol
+  rank <- sum(positive)
+  if (!rank || nu < rank)
+    stop("Wishart simulation needs positive variance and nu at least the rank of its scale matrix (",
+         rank, ").", call. = FALSE)
+  if (rank == nrow(Sigma))
+    list(sigma = Sigma, basis = NULL, nu = nu)
+  else
+    list(sigma = diag(eig$values[positive], nrow = rank),
+         basis = eig$vectors[, positive, drop = FALSE], nu = nu)
+}
+
+.wishart_draw <- function(plan)
+{
+  value <- rWishart(1L, df = plan$nu, Sigma = plan$sigma)[, , 1L] / plan$nu
+  if (is.null(plan$basis)) value else plan$basis %*% value %*% t(plan$basis)
+}
+
 #' Simulate genetic covariance matrices from a known conductance surface
 #'
 #' Simulates one or more covariance response matrices from a known
@@ -31,7 +62,8 @@
 #'   draws around \code{Sigma}. This is a model assumption, not a marker
 #'   count or an estimate of information from biological data. Examine a range
 #'   of plausible values. The simulation requires
-#'   \code{nu} to be at least the covariance-matrix dimension. See
+#'   \code{nu} to be at least the scale matrix's positive-variance rank.
+#'   Rank-deficient scales are simulated on that subspace. See
 #'   \code{\link{wishart_covariance}} for how \code{nu} propagates into
 #'   estimation (it scales standard errors and model-selection statistics but
 #'   not point estimates).
@@ -106,45 +138,34 @@ simulate_covariance_response <- function(theta,
   stopifnot(is.numeric(tau), length(tau) == 1L, is.finite(tau), tau >= 0)
   stopifnot(is.numeric(sigma), length(sigma) == 1L, is.finite(sigma), sigma >= 0)
   stopifnot(is.numeric(nu), length(nu) == 1L, is.finite(nu), nu > 0)
-  stopifnot(is.numeric(nsim), length(nsim) == 1L, nsim >= 1)
+  if (!is.numeric(nsim) || length(nsim) != 1L || !is.finite(nsim) ||
+      nsim < 1L || nsim > .Machine$integer.max || nsim != as.integer(nsim))
+    stop("nsim must be a positive integer.", call. = FALSE)
   stopifnot(length(cores) == 1L, is.numeric(cores), cores >= 1)
 
-  terms_obj <- terms(formula)
-  if (!length(attr(terms_obj, "term.labels")))
-    stop("`formula` must include at least one conductance covariate.", call. = FALSE)
-  model_formula <- reformulate(attr(terms_obj, "term.labels"))
-
-  conductance_model_obj <- conductance_model(model_formula, data$x)
-  default <- attr(conductance_model_obj, "default")
-
+  model_formula <- .terradish_rhs(formula)
   if (is.null(dim(theta)))
-    theta <- matrix(theta, nrow = 1L)
-  stopifnot(is.matrix(theta))
-  stopifnot(nrow(theta) == 1L)
-  stopifnot(ncol(theta) == length(default))
-  theta <- .validate_theta_grid(theta, names(default))
+    theta <- matrix(theta, nrow = 1L, dimnames = list(NULL, names(theta)))
+  if (!is.matrix(theta) || nrow(theta) != 1L)
+    stop("Supply one numeric vector or one row of conductance parameters.", call. = FALSE)
 
-  if (!is.null(seed))
-    set.seed(seed)
+  distances <- terradish_distance(
+    theta = theta, formula = model_formula, data = data,
+    conductance_model = conductance_model, covariance = TRUE, cores = cores)
+  if (distances$status$status[1L] != "ok")
+    stop("Cannot simulate the covariance response. ", distances$status$reason[1L],
+         call. = FALSE)
+  theta <- as.matrix(distances$theta)
+  E <- distances$covariance[, , 1L]
 
-  E <- terradish_distance(
-    theta = matrix(.conductance_model_to_internal(c(theta), conductance_model_obj),
-                   nrow = 1L, dimnames = dimnames(theta)),
-    formula = model_formula,
-    data = data,
-    conductance_model = conductance_model,
-    conductance = TRUE,
-    covariance = TRUE,
-    cores = as.integer(cores)
-  )$covariance[, , 1]
+  if (!is.null(seed)) set.seed(seed)
 
   Sigma <- tau * E + sigma * diag(nrow(E))
-  if (nu < nrow(Sigma))
-    stop("`nu` must be at least the covariance-matrix dimension for Wishart simulation.",
-         call. = FALSE)
-  covariance <- array(NA_real_, dim = c(nrow(E), ncol(E), as.integer(nsim)))
+  plan <- .wishart_draw_plan(Sigma, nu)
+  covariance <- array(NA_real_, dim = c(nrow(E), ncol(E), as.integer(nsim)),
+                      dimnames = list(rownames(E), colnames(E), NULL))
   for (i in seq_len(as.integer(nsim)))
-    covariance[, , i] <- rWishart(1, df = nu, Sigma = Sigma)[, , 1] / nu
+    covariance[, , i] <- .wishart_draw(plan)
 
   list(
     covariance = if (as.integer(nsim) == 1L) covariance[, , 1] else covariance,

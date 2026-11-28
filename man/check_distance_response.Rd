@@ -7,7 +7,7 @@
 check_distance_response(S, tol = 1e-07)
 }
 \arguments{
-\item{S}{Numeric square matrix. Entries are interpreted as the
+\item{S}{Numeric square matrix, numeric Matrix object, or dist object. Entries are interpreted as the
 \strong{squared-distance response} \eqn{D} that would be supplied to
 \code{generalized_wishart}, not as ordinary distances \eqn{d}. If you have
 ordinary distances, check \code{S^2} and supply that squared matrix to the

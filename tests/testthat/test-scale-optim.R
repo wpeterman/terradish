@@ -21,7 +21,7 @@ test_that("terradish_scale_optim evaluates a full grid of candidate scales", {
     postprocess = scale_covariates,
     measurement_model = leastsquares,
     optimizer = "bfgs",
-    control = NewtonRaphsonControl(maxit = 2, verbose = FALSE)
+    control = NewtonRaphsonControl(maxit = 80, verbose = FALSE)
   )
 
   expect_s3_class(opt, "terradish_scale_optim")
@@ -59,7 +59,7 @@ test_that("terra_radish_scale_optim alias supports coordinate search", {
       postprocess = scale_covariates,
       measurement_model = leastsquares,
       optimizer = "bfgs",
-      control = NewtonRaphsonControl(maxit = 2, verbose = FALSE),
+      control = NewtonRaphsonControl(maxit = 80, verbose = FALSE),
       verbose = FALSE
     ),
     "deprecated"

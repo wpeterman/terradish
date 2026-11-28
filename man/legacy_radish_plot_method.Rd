@@ -16,12 +16,13 @@
 A plot object that is returned visibly so base R auto-printing works as
 expected:
 \itemize{
-  \item \code{"fit"}: a \code{ggplot} object with observed-vs-fitted
-    pairwise distances or genetic covariance, according to the response model.
+  \item \code{"fit"} and \code{"resistance"} return a \code{ggplot} object
+    with the observed and expected values for the selected diagnostic.
   \item \code{"surface"}, \code{"marginal"}, \code{"marginal_response"},
     and \code{"sigma"}: either a single \code{ggplot} object (one panel) or
     a named list of \code{ggplot} objects (multiple panels), with one plot
-    per panel/covariate.
+    per panel or covariate. A \code{status} attribute explains missing
+    intervals or diagnostic curvature when available.
 }
 }
 \description{

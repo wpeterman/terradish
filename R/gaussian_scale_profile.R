@@ -24,16 +24,21 @@
 #'   The fitted estimate is also included if it is not already on the grid.
 #' @param level Confidence level between zero and one.
 #' @return A list with layer, estimate, level, interval, grid, and fit. The grid
-#'   contains scale values and profile log likelihoods. The returned fit stores
+#'   contains scale values, profile log likelihoods, and refit counts. The returned fit stores
 #'   the interval, so \code{confint(result$fit)} uses it at the matching level.
 #' @details The interval is the connected likelihood-ratio support region
 #'   containing the fitted estimate, using the one-degree-of-freedom chi-square
 #'   cutoff. Grid crossings are refined by root finding. Increase \code{n} to
 #'   check for additional support regions. Limits stop at the original bounds.
 #'   At a boundary the usual chi-square calibration is an approximation.
-#'   Failed optimizations stop the calculation instead of silently dropping
-#'   profile points. Both conductance and final measurement-parameter convergence
-#'   are required. This can be substantially slower than Wald intervals.
+#'   The profile reuses the fitted constraints and solver controls.
+#'   Profiles require the saved fitting settings. A portable raster copy
+#'   supports profiling a full fit after serialization.
+#'   A stalled refit can retry from its last coefficients or a nearby
+#'   converged profile point, using the same fitting controls. Both conductance
+#'   and final measurement-parameter convergence are required. If retries fail,
+#'   a \code{terradish_unavailable} condition gives the scale and fitting status.
+#'   Profiles can be substantially slower than Wald intervals.
 #' @seealso \code{\link{gaussian_scale_summary}},
 #'   \code{\link{gaussian_smoothed_loglinear_conductance}},
 #'   \code{\link{terradish_inference}}
@@ -83,38 +88,100 @@ gaussian_scale_profile <- function(fit, layer, n = 25, level = 0.95) {
   factory <- fit$submodels$f_factory
   graph <- get0("surface", envir = environment(factory), inherits = FALSE)
   if (is.null(graph)) stop("The original Gaussian graph is unavailable; refit before profiling.", call. = FALSE)
-  S <- fit$fit$response
-  if (is.null(S)) stop("The fit must retain its response matrix.", call. = FALSE)
+  if (inherits(graph$stack, "PackedSpatRaster"))
+  {
+    graph$stack <- .as_spatraster(graph$stack)
+    attr(graph$stack, "terradish_scale") <- get0(
+      "scale_meta", envir = environment(factory), inherits = FALSE)
+  }
+  S <- .terradish_require_response(fit, "Gaussian scale profiling")
+  settings <- fit$fit_settings
+  if (is.null(settings))
+    .terradish_unavailable("Gaussian scale profiling", "missing_fit_settings",
+      "This fit lacks the settings needed to reproduce its profile. Refit it with the current package.")
   parameter <- paste0("sigma.", layer)
   estimate <- unname(coef(fit)[parameter])
   if (!is.finite(estimate)) stop("The scale is not identified in this fit.", call. = FALSE)
-  values <- sort(unique(c(exp(seq(log(info$lower[layer]), log(info$upper[layer]),
-                                 length.out = n)), estimate)))
-  values <- pmin(pmax(values, info$lower[layer]), info$upper[layer])
-  formula <- reformulate(attr(terms(fit$formula), "term.labels"), response = "S")
+  lower_bound <- info$lower[[layer]]
+  upper_bound <- info$upper[[layer]]
+  if (lower_bound >= upper_bound)
+    .terradish_unavailable("Gaussian scale profiling", "fixed_scale",
+      "The selected smoothing scale is fixed by the fitted bounds.")
+  grid <- exp(seq(log(lower_bound), log(upper_bound), length.out = n))
+  values <- sort(unique(c(pmin(pmax(grid, lower_bound), upper_bound), estimate)))
+  formula <- stats::as.formula(call("~", quote(S), fit$formula[[2L]]),
+                              env = list2env(list(S = S), parent = environment(fit$formula)))
   cache <- new.env(parent = emptyenv())
-  profile_loglik <- function(value) {
-    if (value == estimate) return(fit$loglik)
-    key <- format(value, digits = 17)
-    if (!is.null(cache[[key]])) return(cache[[key]])
-    initial <- coef(fit)
+  cache_key <- function(value) sprintf("%.17g", value)
+  parent_theta <- coef(fit)
+  refit <- function(value, initial) {
     initial[parameter] <- value
-    candidate <- terradish(formula, data = graph,
-      conductance_model = .fixed_gaussian_factory(factory, parameter, value),
-      measurement_model = fit$submodels$g, nu = fit$comparison$nu,
-      theta = initial, optimizer = "newton", leverage = FALSE,
-      control = NewtonRaphsonControl(maxit = 200, ctol = 1e-6, ftol = 1e-8))
-    if (!isTRUE(candidate$convergence$code == 0) ||
-        !isTRUE(candidate$fit$subproblem$convergence == 0))
-      stop("Profile optimization failed at scale ", value, ".", call. = FALSE)
-    cache[[key]] <- candidate$loglik
-    candidate$loglik
+    candidate <- tryCatch(withCallingHandlers(
+      terradish(formula, data = graph,
+        conductance_model = .fixed_gaussian_factory(factory, parameter, value),
+        measurement_model = fit$submodels$g, nu = fit$comparison$nu,
+        theta = initial, optimizer = settings$optimizer, leverage = FALSE,
+        nonnegative = settings$nonnegative, control = settings$control,
+        measurement_control = settings$measurement_control, curvature = settings$curvature,
+        solver = settings$solver, solver_control = settings$solver_control,
+        cores = settings$cores),
+      warning = function(w) {
+        # The final outcome below reports optimization failure if retries fail.
+        if (startsWith(conditionMessage(w), "Optimizer stalled:"))
+          invokeRestart("muffleWarning")
+      }), error = identity)
+    if (inherits(candidate, "error"))
+      return(list(value = value, loglik = NA_real_, theta = NULL,
+                  status = conditionMessage(candidate), refits = 1L))
+    ok <- .terradish_fit_converged(candidate) && isTRUE(is.finite(candidate$loglik))
+    list(value = value, loglik = if (ok) candidate$loglik else NA_real_,
+      theta = if (inherits(candidate, "terradish")) coef(candidate),
+      status = paste("conductance code", candidate$convergence$code,
+        candidate$convergence$message, "and measurement code",
+        candidate$fit$subproblem$convergence),
+      refits = 1L)
+  }
+  first_refits <- function(value) {
+    result <- refit(value, parent_theta)
+    if (!is.finite(result$loglik) && length(result$theta) &&
+        all(is.finite(result$theta))) {
+      result <- refit(value, result$theta)
+      result$refits <- 2L
+    }
+    result
+  }
+  # Evaluate each grid point before using nearby converged fits as starts.
+  for (value in values)
+    cache[[cache_key(value)]] <- first_refits(value)
+  profile_loglik <- function(value) {
+    key <- cache_key(value)
+    result <- cache[[key]]
+    if (is.null(result)) result <- first_refits(value)
+    if (!is.finite(result$loglik)) {
+      nearby <- Filter(function(x) is.finite(x$loglik), as.list(cache))
+      distance <- vapply(nearby, function(x) abs(log(x$value / value)), numeric(1))
+      for (index in utils::head(order(distance), 2L)) {
+        trial <- refit(value, nearby[[index]]$theta)
+        trial$refits <- result$refits + 1L
+        result <- trial
+        if (is.finite(result$loglik)) break
+      }
+    }
+    if (!is.finite(result$loglik))
+      .terradish_unavailable("Gaussian scale profiling", "profile_refit_failed",
+        paste0("Profile optimization failed at scale ", format(value, digits = 12),
+          " after ", result$refits, " refit(s). Last result had ", result$status, "."))
+    cache[[key]] <- result
+    result$loglik
   }
   ll <- vapply(values, profile_loglik, numeric(1))
+  center <- match(estimate, values)
+  if (abs(ll[center] - fit$loglik) > 1e-5 * max(1, abs(fit$loglik)))
+    stop("The profile did not reproduce the fitted likelihood at its center. Refit before profiling.",
+         call. = FALSE)
   if (max(ll) > fit$loglik + 1e-5 * max(1, abs(fit$loglik)))
     stop("A profile point improves the fitted optimum; refit before interpreting its interval.", call. = FALSE)
   support <- 2 * (fit$loglik - ll) - stats::qchisq(level, 1)
-  center <- match(estimate, values)
   left <- center
   right <- center
   while (left > 1L && support[left - 1L] <= 0) left <- left - 1L
@@ -127,7 +194,9 @@ gaussian_scale_profile <- function(fit, layer, n = 25, level = 0.95) {
     stats::uniroot(cutoff, values[c(right, right + 1L)], tol = tolerance)$root
   profile <- list(layer = layer, estimate = estimate, level = level,
     interval = c(lower = lower, upper = upper),
-    grid = data.frame(sigma = values, logLik = ll))
+    grid = data.frame(sigma = values, logLik = ll,
+      refits = vapply(values, function(value) cache[[cache_key(value)]]$refits,
+                      integer(1))))
   fit$scale_profiles[[layer]] <- profile
   profile$fit <- fit
   profile

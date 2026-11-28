@@ -12,8 +12,9 @@ scale_to_0_1(x)
 \code{terra::wrap()}) are unwrapped automatically.}
 }
 \value{
-An object of the same class as \code{x} with values in
-  \code{[0, 1]} (non-\code{NA} entries only).
+An object like \code{x}. Finite numeric values are in
+  \code{[0, 1]}, and factor layers retain their categories. A packed
+  raster returns a SpatRaster.
 }
 \description{
 Rescales numeric values so the minimum non-missing value maps to 0 and
@@ -21,6 +22,9 @@ the maximum maps to 1.  \code{terra::SpatRaster} inputs are rescaled
 layer-by-layer using only the finite (non-\code{NA}) values.
 }
 \details{
+Factor-valued raster layers keep their category codes and labels.
+
+
 The transformation applied to each element is
 \eqn{(x - \min) / (\max - \min)}, computed over non-\code{NA} values.
 \code{NA} values are propagated unchanged.

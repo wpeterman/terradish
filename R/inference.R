@@ -35,6 +35,11 @@
 #' populations), the sample size that AICc and BIC use in
 #' \code{\link{aic_table}}. Pairwise observations are not counted, because
 #' pairs that share a site are not independent.
+#' When the observed information is singular, ill-conditioned, or indefinite,
+#' covariance and interval matrices retain their dimensions with missing
+#' entries and a \code{status} attribute. A fit that stopped before convergence
+#' can expose local curvature as a diagnostic with a status. The \code{summary()}
+#' reports outer and final measurement convergence together.
 #' @return \code{vcov()} returns the named covariance matrix of the
 #' conductance parameters, the inverse of the observed information, on the
 #' scale of \code{coef()}. \code{confint()} returns a matrix with one row per
@@ -51,12 +56,79 @@
 #' confint(fit)    # A model-based interval conditional on the supplied nu.
 #' exp(confint(fit))  # The same interval as a conductance multiplier.
 #' nobs(fit)       # Number of focal sites, the sample size for AICc and BIC.
-#' @importFrom stats nobs vcov confint
+#' @importFrom stats BIC nobs vcov confint
 NULL
 
 .no_structure_boundary <- function(fit) {
   if (is.null(fit$no_structure_boundary)) isTRUE(fit$boundary)
   else isTRUE(fit$no_structure_boundary)
+}
+
+# All reported Wald uncertainty uses observed information on the same
+# parameter scale. Keep estimates and explain unavailable uncertainty.
+.information_covariance <- function(H, parameters, omit = character())
+{
+  n <- length(parameters)
+  V <- matrix(NA_real_, n, n, dimnames = list(parameters, parameters))
+  if (!n) return(V)
+  free <- setdiff(seq_len(n), match(omit, parameters, nomatch = 0L))
+  if (!length(free)) return(V)
+  if (!is.matrix(H) || !identical(dim(H), c(n, n)))
+    return(.with_result_status(V, "missing_information", "The fit lacks the recorded information matrix."))
+  H <- H[free, free, drop = FALSE]
+  if (any(!is.finite(H)))
+    return(.with_result_status(V, "nonfinite_information", "The observed information has nonfinite entries."))
+  H <- (H + t(H)) / 2
+  values <- eigen(H, symmetric = TRUE, only.values = TRUE)$values
+  cutoff <- sqrt(.Machine$double.eps) * max(abs(values))
+  if (min(values) <= cutoff)
+    return(.with_result_status(V, "unusable_information",
+      "Wald uncertainty is unavailable because the observed information is singular, ill-conditioned, or indefinite."))
+  V[free, free] <- chol2inv(chol(H))
+  V
+}
+
+.terradish_conductance_vcov <- function(fit)
+{
+  theta <- coef(fit)
+  n <- length(theta)
+  if (!n)
+    return(.with_result_status(matrix(numeric(), 0L, 0L), "no_coefficients",
+      if (identical(fit$convergence$criterion, "no_conductance_parameters"))
+        "The uniform model has no estimated conductance coefficients."
+      else "Conductance coefficients are unidentified or unavailable."))
+  H <- if (!is.null(fit$mle$hessian)) -fit$mle$hessian else fit$fit$hessian
+  parameters <- names(theta)
+  if (is.null(parameters)) parameters <- as.character(seq_len(n))
+  V <- .information_covariance(H, parameters)
+  if (is.null(attr(V, "status", exact = TRUE)) &&
+      (isFALSE(fit$convergence$code == 0L) ||
+       isFALSE(fit$fit$subproblem$convergence == 0L)))
+    V <- .with_result_status(V, "nonconverged_fit",
+      "These local curvature values are diagnostic because fit convergence was not established.")
+  V
+}
+
+.confidence_level <- function(level, label)
+{
+  if (!is.numeric(level) || length(level) != 1L || !is.finite(level) ||
+      level <= 0 || level >= 1)
+    stop(label, " must be one number strictly between zero and one.", call. = FALSE)
+  invisible(level)
+}
+
+.nuisance_omitted <- function(fit)
+{
+  c(if (isTRUE(fit$fit$rho_boundary)) "rho",
+    if (isTRUE(fit$fit$residual_variance_zero_limit)) "sigma")
+}
+
+.wishart_kernel_parameters <- function(fit)
+{
+  family <- .terradish_fit_comparison_contract(fit)$likelihood_family
+  if (is.null(family) || !family %in% c("wishart_covariance", "generalized_wishart_distance"))
+    return(character())
+  grep("^lambda_", rownames(fit$fit$phi), value = TRUE)
 }
 
 .graph_fingerprint <- function(graph) {
@@ -66,6 +138,17 @@ NULL
                coordinates = graph$vertex_coordinates, x = graph$x), path,
           compress = FALSE, version = 2)
   unname(tools::md5sum(path))
+}
+
+.graph_domain_fingerprint <- function(graph)
+{
+  .cv_signature(list(adj = graph$adj, demes = graph$demes, sites = graph$site_ids,
+                     coordinates = graph$vertex_coordinates, crs = graph$crs))
+}
+
+.response_fingerprint <- function(S)
+{
+  .cv_signature(list(dim = dim(S), values = as.numeric(S)))
 }
 
 .measurement_columns <- function(model) {
@@ -89,39 +172,48 @@ NULL
 #' @rdname terradish_inference
 #' @export
 vcov.terradish <- function(object, ...) {
-  theta <- coef(object)
-  if (!length(theta)) return(matrix(numeric(), 0, 0))
-  H <- object$mle$hessian
-  if (is.null(H)) stop("The fit does not retain its conductance Hessian.", call. = FALSE)
-  V <- solve(-H)
-  dimnames(V) <- list(names(theta), names(theta))
-  V
+  .terradish_conductance_vcov(object)
 }
 
 #' @rdname terradish_inference
 #' @export
 nobs.terradish <- function(object, ...) {
   # focal sites (individuals or populations), not site pairs
-  object$dim[["focal"]]
+  n <- object$dim[["focal"]]
+  if (is.null(n))
+    .terradish_unavailable("nobs()", "missing_site_count", "The fit lacks its focal site count.")
+  n
 }
+
+#' @rdname terradish_inference
+#' @method nobs radish
+#' @export
+nobs.radish <- nobs.terradish
+
+#' @rdname terradish_inference
+#' @method vcov radish
+#' @export
+vcov.radish <- vcov.terradish
 
 #' @rdname terradish_inference
 #' @export
 confint.terradish <- function(object, parm, level = 0.95, ...) {
-  if (length(level) != 1L || !is.finite(level) || level <= 0 || level >= 1)
-    stop("`level` must be between zero and one.", call. = FALSE)
+  .confidence_level(level, "level")
   theta <- coef(object)
-  if (missing(parm)) parm <- names(theta)
-  if (is.numeric(parm)) parm <- names(theta)[parm]
-  if (anyNA(parm) || !all(parm %in% names(theta))) stop("Unknown parameter in `parm`.")
-  se <- sqrt(diag(vcov.terradish(object)))
+  V <- .terradish_conductance_vcov(object)
+  if (missing(parm)) parm <- rownames(V)
+  if (is.numeric(parm)) parm <- rownames(V)[parm]
+  if (anyNA(parm) || !all(parm %in% rownames(V)))
+    stop("Unknown parameter in parm.", call. = FALSE)
+  se <- sqrt(diag(V))
   z <- stats::qnorm((1 + level) / 2)
   out <- cbind(theta - z * se, theta + z * se)
+  rownames(out) <- rownames(V)
   colnames(out) <- paste0(format(100 * c((1 - level) / 2, (1 + level) / 2), trim = TRUE), " %")
   info <- object$gaussian_scale_info
   if (is.null(info) && !is.null(object$submodels$f_internal))
     info <- attr(object$submodels$f_internal, "gaussian_scale_info")
-  if (!is.null(info)) {
+  if (!is.null(info) && length(theta)) {
     sigma_names <- paste0("sigma.", info$scale_vars)
     out[sigma_names, 1] <- pmax(out[sigma_names, 1], info$lower[info$scale_vars])
     out[sigma_names, 2] <- pmin(out[sigma_names, 2], info$upper[info$scale_vars])
@@ -137,8 +229,14 @@ confint.terradish <- function(object, parm, level = 0.95, ...) {
   note <- attr(out, "note")
   out <- out[parm, , drop = FALSE]
   if (!is.null(note)) attr(out, "note") <- note
+  attr(out, "status") <- attr(V, "status", exact = TRUE)
   out
 }
+
+#' @rdname terradish_inference
+#' @method confint radish
+#' @export
+confint.radish <- confint.terradish
 
 #' Rescale the effective information in a Wishart fit
 #'
@@ -240,8 +338,9 @@ terradish_rescale_nu <- function(fit, nu) {
 terradish_ibe_ratio <- function(fit) {
   phi <- fit$fit$phi[, 1]
   family <- .terradish_fit_comparison_contract(fit)$likelihood_family
-  lambda <- grep("^lambda_", names(phi), value = TRUE)
-  gamma <- if (!length(lambda)) intersect(colnames(fit$comparison$measurement_columns), names(phi)) else character()
+  lambda <- .wishart_kernel_parameters(fit)
+  gamma <- if (identical(family, "gaussian_distance"))
+    intersect(colnames(fit$comparison$measurement_columns), names(phi)) else character()
   environmental <- c(lambda, gamma)
   out <- data.frame(covariate = environmental, ratio = rep(NA_real_, length(environmental)),
     SE = rep(NA_real_, length(environmental)), lower = rep(NA_real_, length(environmental)),
@@ -254,15 +353,16 @@ terradish_ibe_ratio <- function(fit) {
     return(out)
   }
   V <- fit$fit$phi_vcov_joint
-  if (is.null(V)) stop("This fit lacks joint nuisance covariance; refit with the current package.", call. = FALSE)
+  if (is.null(V))
+    return(.with_result_status(out, "missing_information",
+      "This fit lacks joint nuisance covariance. Refit with the current package."))
   for (i in seq_along(environmental)) {
     nm <- environmental[i]
     out$ratio[i] <- phi[nm] / phi[denominator]
-    derivative <- setNames(rep(0, length(phi)), names(phi))
-    derivative[nm] <- 1 / phi[denominator]
-    derivative[denominator] <- -phi[nm] / phi[denominator]^2
-    variance <- as.numeric(crossprod(derivative, V %*% derivative))
-    out$SE[i] <- if (variance >= 0) sqrt(variance) else NA_real_
+    derivative <- c(1 / phi[denominator], -phi[nm] / phi[denominator]^2)
+    block <- V[c(nm, denominator), c(nm, denominator), drop = FALSE]
+    variance <- as.numeric(crossprod(derivative, block %*% derivative))
+    if (is.finite(variance) && variance >= 0) out$SE[i] <- sqrt(variance)
     out$lower[i] <- out$ratio[i] - qnorm(.975) * out$SE[i]
     out$upper[i] <- out$ratio[i] + qnorm(.975) * out$SE[i]
     if (nm %in% lambda && phi[nm] == 0) {
@@ -270,5 +370,8 @@ terradish_ibe_ratio <- function(fit) {
       out$upper[i] <- qnorm(.95) * out$SE[i]
     }
   }
+  if (anyNA(out$SE))
+    out <- .with_result_status(out, "unusable_information",
+      "Joint information does not give finite uncertainty for every environmental ratio.")
   out
 }

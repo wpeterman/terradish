@@ -35,6 +35,12 @@ reevaluate the conductance or measurement model, including conductance-
 surface prediction and most plot types, require the retained model closures
 and will stop with an informative error if those closures were dropped.
 
+Fitted values remain available when just the observed response is dropped.
+Residuals, fit diagnostics, and residual permutations then need a fit that
+retains the response. Parametric simulation, Gaussian scale summaries and
+sigma plots use retained estimates. New fits keep a response fingerprint
+for comparing models after removing the observed matrix.
+
 Slimming is irreversible. Retain the original fit, model formula, graph, and
 response when later prediction, simulation, or refitting may be needed.
 }

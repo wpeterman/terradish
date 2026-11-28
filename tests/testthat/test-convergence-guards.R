@@ -2,7 +2,8 @@ test_that("AIC requires both convergence records, including for slim fits", {
   make_fit <- function(ll) list(formula = ~x, dim = c(focal = 8),
     loglik = ll, aic = -2 * ll + 4, df = 2,
     convergence = list(code = 0L),
-    fit = list(subproblem = list(convergence = 0L)),
+    fit = list(response = diag(8), subproblem = list(convergence = 0L)),
+    comparison = list(graph_domain = "test-domain"),
     submodels = list(g = mlpe))
   good <- make_fit(-10)
   for (part in c("outer", "nuisance", "missing_outer", "missing_nuisance")) {

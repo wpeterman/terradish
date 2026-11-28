@@ -159,6 +159,7 @@
 
 mlpe <- function(E, S, phi, nu = NULL, gradient = TRUE, hessian = TRUE, partial = TRUE, nonnegative = TRUE, validate = FALSE)
 {
+  S <- .prepare_gaussian_response(S)
   symm <- function(X) (X + t(X))/2
 
   if (missing(phi)) #return starting values and boundaries for optimization of phi
@@ -336,7 +337,7 @@ mlpe <- function(E, S, phi, nu = NULL, gradient = TRUE, hessian = TRUE, partial 
     num_partial_S <- .numderiv_jacobian(function(x) 
                                         mlpe(E = E, 
                                              phi = phi, 
-                                             S = x)$gradient, 
+                                             S = .response_for_derivative_probe(x, "gaussian_distance"))$gradient,
                                         S)[,lower.tri(S)]
 
     num_jacobian_E <- function(X) 
@@ -351,7 +352,7 @@ mlpe <- function(E, S, phi, nu = NULL, gradient = TRUE, hessian = TRUE, partial 
       matrix(c(X) %*% .numderiv_jacobian(function(x) 
                                          mlpe(E = E, 
                                               phi = phi, 
-                                              S = x)$gradient_E, 
+                                              S = .response_for_derivative_probe(x, "gaussian_distance"))$gradient_E,
                                          S), 
              nrow(X), ncol(X))
   }

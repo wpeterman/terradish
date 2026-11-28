@@ -126,10 +126,10 @@ test_that("plot methods handle covariance responses and smooth conductance", {
   fit_plot <- plot(fit, type = "fit")
   expect_s3_class(fit_plot, "ggplot")
   expect_equal(nrow(fit_plot$data), sum(lower.tri(genetic_cov, diag = TRUE)))
-  expect_equal(fit_plot$labels$x, "Genetic covariance (fitted)")
-  expect_equal(fit_plot$labels$y, "Genetic covariance (observed)")
+  expect_equal(fit_plot$labels$x, "Genetic contrast covariance (fitted)")
+  expect_equal(fit_plot$labels$y, "Genetic contrast covariance (observed)")
   expect_equal(fit_plot$data$fitted,
-               fitted(fit, type = "response")[lower.tri(genetic_cov, diag = TRUE)])
+               .center_response(fitted(fit, type = "response"))[lower.tri(genetic_cov, diag = TRUE)])
 
   surface_plot <- plot(fit, type = "surface", data = surface)
   expect_true(inherits(surface_plot, "ggplot") || is.list(surface_plot))
@@ -159,7 +159,7 @@ test_that("plot methods handle covariance responses and smooth conductance", {
   marginal_response_first <- if (inherits(marginal_response_plot, "ggplot")) marginal_response_plot else marginal_response_plot[[1]]
   marginal_response_data <- if (inherits(marginal_response_plot, "ggplot")) marginal_response_plot$data else do.call(rbind, lapply(marginal_response_plot, function(p) p$data))
   expect_equal(marginal_response_first$labels$y,
-               "Predicted genetic covariance")
+               "Predicted genetic contrast covariance")
   expect_true("altitude (original scale)" %in%
                 unique(as.character(marginal_response_data$covariate)))
   expect_true(all(is.finite(marginal_response_data$est)))
@@ -179,7 +179,7 @@ test_that("simulate_covariance_response validates and preserves Wishart nu", {
       formula = ~ altitude + forestcover,
       data = surface, tau = 0.7, sigma = 0.05, nu = 5.5, seed = 1
     ),
-    "at least the covariance-matrix dimension"
+    "at least the rank"
   )
 
   sim <- simulate_covariance_response(

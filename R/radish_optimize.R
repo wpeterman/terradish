@@ -102,18 +102,14 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
   tryCatch(solve(x), error = function(e) ginv(x))
 }
 
-.conditional_phi_table <- function(phi, phi_hessian, conf.level = 0.95)
+.conditional_phi_table <- function(phi, phi_hessian, conf.level = 0.95, omit = character())
 {
-  if (is.null(phi) || is.null(phi_hessian))
-    return(NULL)
-
-  if (!is.numeric(conf.level) || length(conf.level) != 1L ||
-      is.na(conf.level) || conf.level <= 0 || conf.level >= 1)
-    stop("`conf.level` must be a single number between 0 and 1")
-
+  if (is.null(phi)) return(NULL)
+  .confidence_level(conf.level, "conf.level")
   phi <- c(phi)
-  vcov <- .safe_hessian_inverse(phi_hessian)
-  se <- sqrt(pmax(diag(vcov), 0))
+  if (is.null(names(phi))) names(phi) <- as.character(seq_along(phi))
+  vcov <- .information_covariance(phi_hessian, names(phi), omit = omit)
+  se <- sqrt(diag(vcov))
   z <- qnorm((1 + conf.level) / 2)
   pct <- format(100 * conf.level, trim = TRUE, scientific = FALSE)
 
@@ -126,7 +122,7 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
                        paste0("Upper ", pct, "%"))
   rownames(table) <- names(phi)
 
-  list(table = table, vcov = vcov)
+  list(table = table, vcov = vcov, status = attr(vcov, "status", exact = TRUE))
 }
 
 .terradish_amg_control_defaults <- function()
@@ -292,10 +288,7 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
   control <- .normalize_landmark_control(approximation_control, n_focal)
   idx <- .landmark_indices(data, n_focal, control)
 
-  subset_data <- data
-  subset_data$demes <- data$demes[idx]
-  if (!is.null(data$rhs))
-    subset_data$rhs <- data$rhs[, idx, drop = FALSE]
+  subset_data <- .terradish_subset_graph_focal(data, idx)
 
   list(
     data = subset_data,
@@ -483,9 +476,11 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
 #' and a function linking the graph kernel to an observed genetic distance or
 #' covariance matrix (a "measurement model").
 #'
-#' @param formula A formula with an observed genetic distance or covariance
-#'   matrix on the left-hand side and conductance covariates from \code{data} on
-#'   the right-hand side.
+#' @param formula A formula with a genetic response on the left and raster
+#'   predictors on the right. The response can be a square numeric matrix,
+#'   a numeric Matrix object, or a \code{dist} object on the chosen
+#'   measurement scale. Site labels, when supplied, must agree in order
+#'   across the response, graph, and labeled environmental covariates.
 #' @param data An object of class \code{terradish_graph} (see
 #'   \code{\link{conductance_surface}})
 #' @param conductance_model A function of class
@@ -502,17 +497,17 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
 #'   Ignored by non-Wishart measurement models.
 #' @param theta Optional starting values for the conductance parameters, on
 #'   the scale reported by \code{coef()} (log conductance per unit of each
-#'   covariate; map units for Gaussian \code{sigma.<layer>} terms) and in the
-#'   order of the model terms. The default \code{NULL} uses the conductance
+#'   covariate and map units for Gaussian \code{sigma.<layer>} terms). Names
+#'   determine the order when supplied. The default \code{NULL} uses the conductance
 #'   model's default start, which is zero for every log-linear coefficient.
 #' @param leverage Logical. Compute leverage (influence) arrays? When
 #'   \code{TRUE}, the fit stores \code{leverage$S}, a focal-site by focal-site
 #'   by parameter array giving the first-order change in each conductance
 #'   estimate per unit change in each entry of the response matrix, and
 #'   \code{leverage$X}, the corresponding array for the spatial covariates
-#'   (the change in each estimate per unit change in a covariate value at a
-#'   graph vertex). Large absolute values flag observations or cells that
-#'   drive an estimate. Unavailable for Gaussian scale-aware models.
+#'   (the change in each estimate per unit change in a design column at a
+#'   graph vertex). Dummy and spline columns use the fitted design scale.
+#'   Check \code{leverage$status} for the reason when either array is absent.
 #' @param nonnegative Force regression-like \code{measurement_model} to have nonnegative slope?
 #' @param conductance Retained for backward compatibility. Only
 #'   \code{conductance = TRUE} is currently implemented.
@@ -762,6 +757,8 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
 #'   \code{AIC()}, \code{anova()}, or \code{\link{aic_table}} for comparison
 #'   (see \code{\link{terradish_methods}}). The list elements are:
 #'   \item{call, formula}{The matched call and the model formula.}
+#'   \item{fit_settings}{Controls and constraints used for optimization.
+#'     Gaussian profiling uses these settings to reproduce the fitted model.}
 #'   \item{dim}{Named vector with the number of graph vertices (raster cells),
 #'     focal sites, and graph edges.}
 #'   \item{convergence}{List describing the conductance optimization:
@@ -958,18 +955,12 @@ terradish <- function(formula,
   curvature <- match.arg(curvature)
   approximation <- match.arg(approximation)
 
-  # get response, remove lhs from formula
-  terms    <- terms(formula)
-  vars     <- as.character(attr(terms, "variables"))[-1]
-  response <- attr(terms, "response")
-  S        <- if(response) eval(attr(terms, "variables")[[response + 1L]], parent.frame())
-              else stop("'formula' must have a response matrix on the left-hand side")
+  S <- .terradish_response(formula, parent.frame())
   if (identical(attr(S, "diagonal", exact = TRUE), "within"))
     warning("This response uses diagonal = 'within', whose diagonal is on another scale. Reconstruct it with diagonal = 'gower' before interpreting covariance fits.", call. = FALSE)
-  S        <- .validate_measurement_response(measurement_model, S)
-  is_ibd   <- length(vars) == 1
-  formula  <- if (!is_ibd) reformulate(attr(terms, "term.labels"))
-              else formula(~1)
+  S <- .validate_measurement_response(measurement_model, S, graph = data)
+  formula <- .terradish_rhs(formula)
+  is_ibd <- length(attr(terms(formula), "term.labels")) == 0L
 
   # "conductance_model" (a factory) is then responsible for parsing formula,
   # constructing design matrix, and returning actual "conductance_model"
@@ -984,6 +975,8 @@ terradish <- function(formula,
                                              "requires_fixed_graph", FALSE)) &&
       is.null(rebuild_conductance_model_for_surface))
     stop("`approximation = \"coarse_raster\"` is not currently supported for this conductance model")
+  if (is_ibd) conductance_model_factory <- loglinear_conductance
+  .validate_conductance_graph(conductance_model_factory, data)
   conductance_model <- conductance_model_factory(formula, data$x)
   if (isTRUE(attr(conductance_model, "smooth_loglinear", exact = TRUE)))
     conductance_model_factory <- attr(conductance_model, "plot_factory", exact = TRUE)
@@ -1000,9 +993,8 @@ terradish <- function(formula,
     theta <- default
   else
   {
-    stopifnot(length(theta) == length(default))
-    names(theta) <- names(.conductance_model_parameter_scale(conductance_model))
-    theta <- .conductance_model_to_internal(theta, conductance_model)
+    theta <- .conductance_model_to_internal(.theta_input(theta, conductance_model),
+                                           conductance_model)
   }
   if (any(theta < bounds$lower | theta > bounds$upper))
     stop("Starting values in `theta` must lie within the conductance-model bounds",
@@ -1023,6 +1015,8 @@ terradish <- function(formula,
   }
   fcalls    <- new("FunctionCall", count = 0L)
   diagnostics <- .terradish_new_diagnostics()
+  fit_control <- control
+  fit_control$diagnostics <- NULL
   control$diagnostics <- diagnostics
   worker_pool <- if (as.integer(cores) > 1L && .use_namespace_workers())
     .terradish_new_worker_pool(cores)
@@ -1034,11 +1028,12 @@ terradish <- function(formula,
                          eval_S,
                          phi_state,
                          solver_state,
-                         eval_conductance_model = conductance_model)
+                         eval_conductance_model = conductance_model,
+                         eval_measurement_model = measurement_model)
   {
     # Landmark subsetting drops matrix attributes, so validate and mark each
     # stage once before the optimizer evaluates it repeatedly.
-    eval_S <- .validate_measurement_response(measurement_model, eval_S)
+    eval_S <- .validate_measurement_response(eval_measurement_model, eval_S, graph = eval_data)
     function(par, gradient, hessian)
     {
       fcalls$count <- fcalls$count + 1L
@@ -1049,7 +1044,7 @@ terradish <- function(formula,
         final = FALSE
       )
       fit <- terradish_algorithm(f = eval_conductance_model,
-                              g = measurement_model,
+                              g = eval_measurement_model,
                               s = eval_data,
                               S = eval_S,
                               nu = nu,
@@ -1170,9 +1165,19 @@ terradish <- function(formula,
       approx_solver_state$warm_start <- NULL
       approx_solver_state$reuse_state <- NULL
 
+      subsetter <- attr(measurement_model, "subsetter", exact = TRUE)
+      if (!is.function(subsetter) &&
+          !any(vapply(list(leastsquares, mlpe, wishart_covariance, generalized_wishart),
+                       identical, logical(1), measurement_model)))
+        .terradish_unavailable("Landmark warm start", "missing_measurement_subsetter",
+          "A custom measurement model needs a subsetter for landmark warm starts.")
+      landmark_model <- .terradish_measurement_model(measurement_model,
+                                                      subset = landmark_problem$index)
       approx_problem <- .run_terradish_optimizer(
         theta = theta,
-        optfn = make_optfn(landmark_problem$data, landmark_problem$S, approx_phi_state, approx_solver_state),
+        optfn = make_optfn(landmark_problem$data, landmark_problem$S,
+                           approx_phi_state, approx_solver_state,
+                           eval_measurement_model = landmark_model),
         optimizer = optimizer,
         control = control,
         lower = bounds$lower,
@@ -1317,7 +1322,9 @@ terradish <- function(formula,
   fit$solver_warm_start <- NULL
   fit$solver_reuse_state <- NULL
 
-  fit$response <- S
+  fit$response <- .response_without_check(S)
+  fit$site_ids <- data$site_ids
+  if (is.null(fit$site_ids)) fit$site_ids <- .matrix_site_ids(S, "Response")
   fit$gradient_internal <- fit$gradient
   fit$hessian_internal <- fit$hessian
   fit$gradient <- .conductance_model_gradient_to_external(fit$gradient, conductance_model)
@@ -1347,7 +1354,13 @@ terradish <- function(formula,
     leverage_X <- array(NA, dim = dim(fit$partial_X))
     for (k in seq_along(theta_external))
       leverage_X[,,k] <- -fit$partial_X[,,k] %*% ihess
+    dimnames(leverage_S) <- list(fit$site_ids, fit$site_ids, names(theta_external))
+    dimnames(leverage_X) <- list(NULL, names(theta_external), names(theta_external))
   }
+  leverage_reason <- if (!isTRUE(requested_leverage)) "Leverage was not requested."
+    else if (!conductance_supports_partial) "The conductance factory does not supply the required predictor derivatives."
+    else if (no_coef) "The fit has no estimated conductance coefficients."
+    else NULL
   num_leverage_S <- NULL
   num_leverage_X <- NULL
 
@@ -1375,6 +1388,11 @@ terradish <- function(formula,
                 criterion = if (is_ibd) "no_conductance_parameters" else exact_problem$criterion,
                 boundary = fit$boundary || (!is_ibd && exact_problem$boundary),
                 restarted = FALSE),
+              fit_settings   = list(nonnegative = nonnegative, optimizer = optimizer,
+                                    control = fit_control,
+                                    measurement_control = measurement_control,
+                                    solver = solver, solver_control = solver_control,
+                                    curvature = curvature, cores = cores),
               submodels      = list("f" = conductance_model_user,
                                     "f_internal" = conductance_model,
                                     "f_factory" = conductance_model_factory,
@@ -1395,6 +1413,7 @@ terradish <- function(formula,
                 nu = nu
               ),
               leverage       = list("S" = if(!leverage) NULL else leverage_S,
+                                    "status" = list(response = leverage_reason, predictor = leverage_reason),
                                     "X" = if(!leverage) NULL else leverage_X,
                                     "validate" = if(!validate || !leverage) NULL 
                                                  else list("S" = num_leverage_S,
@@ -1402,9 +1421,12 @@ terradish <- function(formula,
               )
   class(out) <- c("terradish", "radish")
   out$comparison$graph <- .graph_fingerprint(data)
+  out$comparison$graph_domain <- .graph_domain_fingerprint(data)
+  out$comparison$observations_id <- .response_fingerprint(out$fit$response)
   out$comparison$measurement_columns <- .measurement_columns(measurement_model)
   if (.no_structure_boundary(fit) && !started_at_default && !is_ibd) {
-    restart_formula <- reformulate(attr(terms(formula), "term.labels"), response = "S")
+    restart_formula <- stats::as.formula(call("~", quote(S), formula[[2L]]),
+      env = list2env(list(S = S), parent = environment(formula)))
     retry <- terradish(restart_formula, data = data,
       conductance_model = conductance_model_factory, measurement_model = measurement_model,
       theta = NULL, nu = nu, control = control, optimizer = optimizer,
@@ -1464,10 +1486,12 @@ radish <- function(...)
 #' @param nsim Number of simulated response matrices to generate.
 #' @param seed Optional random seed used by \code{simulate()}.
 #' @param k Penalty multiplier supplied to \code{AIC()}.
-#' @param method Simulation method. \code{"permutation"} is the only
-#'   method: it adds the residual matrix, with sites permuted jointly in
-#'   rows and columns, to the fitted response. Any other value stops with an
-#'   error.
+#' @param method Simulation method. \code{"permutation"} permutes both site
+#'   dimensions of the residual matrix together and adds the fitted mean.
+#'   \code{"parametric"} draws under the fitted Gaussian or Wishart likelihood.
+#'   Wishart draws use the modeled contrast space and the fit's effective
+#'   degrees of freedom. The variance of a parametric distance draw includes
+#'   MLPE shared-site correlation when the model estimates it.
 #' @param conf.level Confidence level for nuisance-parameter confidence
 #'   intervals reported by \code{summary()}.  These intervals are conditional on
 #'   the fitted conductance surface. \code{confint()} calls the same quantity
@@ -1535,7 +1559,9 @@ radish <- function(...)
 #'     weights at zero), \code{convergence}, \code{boundary} and
 #'     \code{no_structure_boundary}, \code{loglik}, \code{df}, \code{aic},
 #'     \code{gradnorm}, \code{fcalls}, \code{iters}, \code{diagnostics},
-#'     \code{call}, and \code{dim}. \code{ibe_ratio} holds the output of
+#'     \code{call}, and \code{dim}. \code{nuisance_convergence} records the
+#'     final measurement optimization code. \code{inference} explains
+#'     unavailable or diagnostic Wald uncertainty. \code{ibe_ratio} holds the output of
 #'     \code{\link{terradish_ibe_ratio}} (zero rows without environmental
 #'     terms). Gaussian scale fits add \code{sigma_table}, with one row per
 #'     smoothing scale: the estimate and standard error in map units, the
@@ -1549,7 +1575,9 @@ radish <- function(...)
 #'     \code{type}.
 #'   \item \code{simulate()} returns a numeric response matrix for
 #'     \code{nsim = 1}, or a three-dimensional array with simulations along
-#'     the third dimension otherwise.
+#'     the third dimension otherwise. Permutations carry an
+#'     \code{admissibility} table with a reason for any draw outside the
+#'     likelihood support.
 #'   \item \code{anova()} returns a matrix of class \code{anova}, comparing
 #'     two nested fits by log-likelihood, parameter count, likelihood-ratio
 #'     statistic, and its reference-distribution p-value.
@@ -1559,14 +1587,17 @@ radish <- function(...)
 #'   \item \code{AIC()} returns \eqn{-2\ell + kK}, where \eqn{K} is the number
 #'     of estimated parameters; the default \code{k = 2} gives Akaike's
 #'     Information Criterion. Smaller values favor a fit when response and
-#'     likelihood are comparable.
+#'     likelihood are comparable. \code{BIC()} uses the log of the number
+#'     of focal sites as its penalty. With multiple models both functions
+#'     return a data frame and verify a common response, likelihood, and graph
+#'     domain. Nonconverged candidates have missing criteria in that table.
 #'   \item \code{residuals()} returns a numeric matrix of observed minus
 #'     fitted responses, centered on both site dimensions for
 #'     covariance-response models.
 #' }
 #'
 #' @seealso \code{\link{terradish}} for fitting, \code{\link{conductance}} for
-#'   the fitted surface as a raster, \code{\link{plot.terradish}} for the five
+#'   the fitted surface as a raster, \code{\link{plot.terradish}} for the six
 #'   diagnostic plot types, \code{\link{aic_table}} for ranking a model set,
 #'   and \code{\link{mlpe_response_change}} for putting an MLPE covariate
 #'   association on the response scale.  See
@@ -1694,6 +1725,8 @@ print.radish <- function(x, digits = max(3L, getOption("digits") - 3L), ...)
   if (!is.null(x$convergence))
     cat("Convergence:", x$convergence$message, "| projected gradient:",
         format(x$convergence$max_abs_projected_gradient, digits = 3), "\n")
+  if (!is.null(x$fit$subproblem$convergence))
+    cat("Final measurement optimization code:", x$fit$subproblem$convergence, "\n")
   invisible(x)
 }
 
@@ -1703,36 +1736,24 @@ print.radish <- function(x, digits = max(3L, getOption("digits") - 3L), ...)
 summary.radish <- function(object, conf.level = 0.95, ...)
 {
   x <- object
-  tol <- sqrt(.Machine$double.eps) #for checking singularity
-
+  .confidence_level(conf.level, "conf.level")
   no_coef <- .no_structure_boundary(x$fit) || is.null(x$mle$theta)
+  vcov <- .terradish_conductance_vcov(x)
   if (!no_coef)
   {
-    ztable <- matrix(0, length(x$mle$theta), 4)
-    colnames(ztable)      <- c("Estimate", "Std. Error", "z value", "Pr(>|z|)")
-    rownames(ztable)      <- names(x$mle$theta)
-    ztable[,"Estimate"]   <- x$mle$theta
-    ztable[,"Std. Error"] <- sqrt(diag(solve(x$fit$hessian)))
-    ztable[,"z value"]    <- ztable[,"Estimate"]/ztable[,"Std. Error"]
-    ztable[,"Pr(>|z|)"]   <- pmin(2*(1 - pnorm(abs(ztable[,"z value"]))), 1)
-
-    ehess <- eigen(x$fit$hessian)
-
-    if (any(ehess$values < 0))
-      warning("Hessian matrix has negative eigenvalues: possibly a saddle point")
-    if (any(abs(ehess$values) < tol * max(abs(ehess$values))))
-      warning("Hessian matrix is singular or nearly singular: model is probably non-identifiable")
-
-    vcov <- ehess$vectors %*% diag(1/ehess$values, nrow = nrow(x$fit$hessian)) %*% t(ehess$vectors)
-    vcor <- cov2cor(vcov)
-    rownames(vcor) <- colnames(vcor) <- 
-      rownames(vcov) <- colnames(vcov) <- 
-        rownames(ztable)
+    se <- sqrt(diag(vcov))
+    z <- x$mle$theta / se
+    ztable <- cbind("Estimate" = x$mle$theta, "Std. Error" = se,
+                    "z value" = z, "Pr(>|z|)" = 2 * pnorm(abs(z), lower.tail = FALSE))
+    vcor <- if (all(is.finite(vcov))) cov2cor(vcov) else vcov
   }
 
   out <- list(boundary      = x$fit$boundary,
               no_structure_boundary = .no_structure_boundary(x$fit),
               convergence   = x$convergence,
+              nuisance_convergence = x$fit$subproblem$convergence,
+              inference     = list(conductance = attr(vcov, "status", exact = TRUE),
+                                   converged = .terradish_fit_converged(x)),
               phi           = x$fit$phi[,1],
               phi_table     = NULL,
               phi_vcov      = NULL,
@@ -1751,12 +1772,15 @@ summary.radish <- function(object, conf.level = 0.95, ...)
               )
 
   phi_summary <- .conditional_phi_table(x$fit$phi[,1], x$fit$phi_hessian,
-                                        conf.level = conf.level)
+                                        conf.level = conf.level,
+                                        omit = .nuisance_omitted(x))
   if (!is.null(phi_summary))
   {
     out$phi_table <- phi_summary$table
     out$phi_vcov <- phi_summary$vcov
-    at_lambda <- grepl("^lambda_", rownames(out$phi_table)) & out$phi_table[, 1] == 0
+    out$inference$nuisance <- phi_summary$status
+    at_lambda <- rownames(out$phi_table) %in% .wishart_kernel_parameters(x) &
+      out$phi_table[, 1] == 0
     out$phi_at_bound <- setNames(at_lambda, rownames(out$phi_table))
     if (isTRUE(x$fit$residual_variance_zero_limit) && "sigma" %in% rownames(out$phi_table)) {
       out$phi_table["sigma", 2:4] <- NA_real_
@@ -1812,7 +1836,12 @@ print.summary.radish <- function(x, digits = max(3L, getOption("digits") - 3L), 
   if (!is.null(x$convergence))
     cat("Convergence:", x$convergence$message, "| projected gradient:",
         format(x$convergence$max_abs_projected_gradient, digits = 3), "\n")
+  if (!is.null(x$nuisance_convergence))
+    cat("Final measurement optimization code:", x$nuisance_convergence, "\n")
   cat("Norm of gradient at MLE:", x$gradnorm, "\n\n")
+  for (block in c("conductance", "nuisance"))
+    if (!is.null(x$inference[[block]]))
+      cat(x$inference[[block]]$reason, "\n")
   if (!is.null(x$sigma_table)) {
     cat("Gaussian scales (map units; no Wald test against zero):\n")
     print(x$sigma_table, row.names = FALSE)
@@ -1872,7 +1901,7 @@ coef.radish <- function(object, ...)
   if (!is.null(object$mle$theta))
     return(object$mle$theta)
   else
-    return(c())
+    return(numeric())
 }
 
 #' @rdname legacy_radish_methods
@@ -1881,12 +1910,19 @@ coef.radish <- function(object, ...)
 fitted.radish <- function(object, type = c("response", "distance", "covariance"), ...)
 {
   type <- match.arg(type)
-  if (type == "response")
-    as.matrix(object$fit$fitted)
-  else if (type == "distance")
-    dist_from_cov(as.matrix(object$fit$covariance))
-  else if (type == "covariance")
-    as.matrix(object$fit$covariance)
+  raw <- if (type == "response") object$fit$fitted else object$fit$covariance
+  if (is.null(raw))
+    .terradish_unavailable("fitted()", "missing_fitted_values", "The fit lacks the requested fitted matrix.")
+  value <- as.matrix(raw)
+  if (type == "distance") value <- dist_from_cov(value)
+  if (type == "response" && identical(.terradish_fit_comparison_contract(object)$likelihood_family,
+                                      "gaussian_distance"))
+    diag(value) <- 0
+  ids <- object$fit$site_ids
+  if (is.null(ids) && !is.null(object$fit$response))
+    ids <- .matrix_site_ids(object$fit$response, "Response")
+  if (!is.null(ids)) dimnames(value) <- list(ids, ids)
+  value
 }
 
 #' @rdname legacy_radish_methods
@@ -1894,26 +1930,83 @@ fitted.radish <- function(object, type = c("response", "distance", "covariance")
 #' @export
 simulate.radish <- function(object, nsim = 1, seed = NULL, method = "permutation", ...)
 {
-  if (!is.null(seed))
-    set.seed(seed)
-  # Residual permutation is the only implemented method. Anything else,
-  # including the formerly listed "parametric", is rejected by name.
-  if (!is.character(method) || length(method) != 1L ||
-      !identical(method, "permutation"))
-    stop("`method` must be \"permutation\", the only simulation method ",
-         "that is implemented.", call. = FALSE)
+  if (!is.numeric(nsim) || length(nsim) != 1L || !is.finite(nsim) ||
+      nsim < 1L || nsim > .Machine$integer.max || nsim != as.integer(nsim))
+    stop("nsim must be a positive integer.", call. = FALSE)
+  if (!is.character(method) || length(method) != 1L || is.na(method) ||
+      !method %in% c("permutation", "parametric"))
+    stop("Choose one simulation method: permutation or parametric.", call. = FALSE)
+  if (method == "permutation")
+    .terradish_require_response(object, "Residual permutation")
+  family <- .terradish_fit_comparison_contract(object)$likelihood_family
+  if (is.null(family))
+    .terradish_unavailable("simulate()", "unknown_measurement_family",
+      "The fit does not identify a supported measurement family for simulation.")
+  mean_response <- fitted(object)
+  n <- nrow(mean_response)
+  ids <- rownames(mean_response)
+  sims <- array(NA_real_, c(n, n, nsim), dimnames = list(ids, ids, NULL))
+  if (!is.null(seed)) set.seed(seed)
+
   if (method == "permutation")
   {
-    fit <- fitted(object)
-    resid  <- residuals(object)
-    sims   <- array(NA, c(nrow(resid), ncol(resid), nsim))
+    residual <- residuals(object)
+    diagnostics <- data.frame(simulation = seq_len(nsim), admissible = TRUE, reason = "")
     for (i in seq_len(nsim))
     {
-      ind <- sample.int(nrow(resid))
-      sims[,,i] <- fit + resid[ind,ind]
+      index <- sample.int(n)
+      value <- mean_response + residual[index, index]
+      sims[, , i] <- value
+      check <- tryCatch({
+        if (family == "wishart_covariance") .prepare_covariance_response(value)
+        if (family == "generalized_wishart_distance") .prepare_gw_response(value)
+        NULL
+      }, error = identity)
+      if (inherits(check, "error"))
+      {
+        diagnostics$admissible[i] <- FALSE
+        diagnostics$reason[i] <- conditionMessage(check)
+      }
+    }
+    if (any(!diagnostics$admissible))
+      warning("Some permuted responses are outside the likelihood support. See the admissibility attribute.",
+              call. = FALSE)
+    if (nsim == 1L) sims <- sims[, , 1L]
+    attr(sims, "admissibility") <- diagnostics
+    return(sims)
+  }
+
+  if (family == "gaussian_distance")
+  {
+    phi <- object$fit$phi[, 1L]
+    sd <- exp(-phi[["tau"]] / 2)
+    rho <- if ("rho" %in% names(phi)) plogis(phi[["rho"]]) / 2 else 0
+    pairs <- which(lower.tri(mean_response), arr.ind = TRUE)
+    for (i in seq_len(nsim))
+    {
+      site <- rnorm(n)
+      residual <- sd * (sqrt(1 - 2 * rho) * rnorm(nrow(pairs)) +
+        sqrt(rho) * (site[pairs[, 1L]] + site[pairs[, 2L]]))
+      value <- matrix(0, n, n)
+      value[pairs] <- mean_response[pairs] + residual
+      sims[, , i] <- value + t(value)
     }
   }
-  if (nsim == 1) sims[,,1] else sims
+  else
+  {
+    L <- qr.Q(qr(stats::contr.helmert(n)))
+    C <- crossprod(L, mean_response %*% L)
+    distance <- family == "generalized_wishart_distance"
+    if (distance) C <- -.5 * C
+    nu <- .terradish_fit_comparison_contract(object)$nu
+    plan <- .wishart_draw_plan(C, nu)
+    for (i in seq_len(nsim))
+    {
+      value <- L %*% .wishart_draw(plan) %*% t(L)
+      sims[, , i] <- if (distance) dist_from_cov(value) else value
+    }
+  }
+  if (nsim == 1L) sims[, , 1L] else sims
 }
 
 #' @rdname legacy_radish_methods
@@ -1922,6 +2015,8 @@ simulate.radish <- function(object, nsim = 1, seed = NULL, method = "permutation
 anova.radish <- function(object, ..., alternative = NULL)
 {
   dots <- list(...)
+  if (length(dots) + as.integer(!is.null(alternative)) != 1L)
+    stop("Supply exactly two fitted models for the likelihood-ratio test.", call. = FALSE)
   if (is.null(alternative))
     alternative <- if (length(dots)) dots[[1]] else
       stop("Supply a second fitted model.", call. = FALSE)
@@ -1936,8 +2031,6 @@ anova.radish <- function(object, ..., alternative = NULL)
   contracts <- .terradish_assert_comparable_fits(
     list(object, alternative), purpose = "likelihood-ratio test"
   )
-  if (is.null(contracts[[1]]$response) || is.null(contracts[[2]]$response))
-    stop("Both fits must retain their response matrix for a nesting check.", call. = FALSE)
   if (is.null(contracts[[1]]$graph) || is.null(contracts[[2]]$graph) ||
       !identical(contracts[[1]]$graph, contracts[[2]]$graph))
     stop("Likelihood-ratio tests require the same graph and focal sites.", call. = FALSE)
@@ -1990,8 +2083,8 @@ anova.radish <- function(object, ..., alternative = NULL)
          call. = FALSE)
   P     <- pchisq(Chisq, Df, lower.tail = FALSE)
   reference <- paste0("chi-square (", Df, " df)")
-  added_lambda <- setdiff(grep("^lambda_", rownames(full$fit$phi), value = TRUE),
-                           grep("^lambda_", rownames(reduced$fit$phi), value = TRUE))
+  added_lambda <- setdiff(.wishart_kernel_parameters(full),
+                           .wishart_kernel_parameters(reduced))
   if (length(added_lambda)) {
     warning("The null kernel coefficients lie on their zero bounds.", call. = FALSE)
     if (length(added_lambda) != Df)
@@ -2047,7 +2140,40 @@ logLik.radish <- function(object, ...)
 #' @export
 AIC.radish <- function(object, ..., k = 2)
 {
-  -2 * object$loglik + k * object$df
+  fits <- list(object, ...)
+  if (length(fits) == 1L) return(-2 * object$loglik + k * object$df)
+  labels <- vapply(match.call(expand.dots = TRUE)[-1L], deparse1, character(1))
+  .information_criterion(fits, labels, "AIC", k)
+}
+
+#' @rdname legacy_radish_methods
+#' @method BIC radish
+#' @export
+BIC.radish <- function(object, ...)
+{
+  fits <- list(object, ...)
+  k <- log(nobs.terradish(object))
+  if (length(fits) == 1L) return(-2 * object$loglik + k * object$df)
+  labels <- vapply(match.call(expand.dots = TRUE)[-1L], deparse1, character(1))
+  .information_criterion(fits, labels, "BIC", k)
+}
+
+.information_criterion <- function(fits, labels, criterion, k)
+{
+  if (!all(vapply(fits, inherits, logical(1), c("terradish", "radish"))))
+    stop("Compare terradish fits with a common likelihood and response.", call. = FALSE)
+  .terradish_assert_comparable_fits(fits, purpose = "information criterion")
+  df <- vapply(fits, function(x) x$df, numeric(1))
+  value <- vapply(fits, function(x) -2 * x$loglik, numeric(1)) + k * df
+  eligible <- vapply(fits, .terradish_fit_converged, logical(1)) & is.finite(value)
+  if (any(!eligible))
+  {
+    value[!eligible] <- NA_real_
+    warning("Information criteria are unavailable for nonconverged candidates.", call. = FALSE)
+  }
+  out <- data.frame(df = df, value = value, row.names = make.unique(labels[seq_along(fits)]))
+  names(out)[2L] <- criterion
+  out
 }
 
 #' @rdname legacy_radish_methods
@@ -2055,13 +2181,17 @@ AIC.radish <- function(object, ..., k = 2)
 #' @export
 residuals.radish <- function(object, ...)
 {
+  response <- .terradish_require_response(object, "residuals()")
   fit <- fitted(object)
-  residual <- object$fit$response - fit
-  if (identical(.terradish_fit_comparison_contract(object)$likelihood_family,
-                "wishart_covariance")) {
+  residual <- response - fit
+  family <- .terradish_fit_comparison_contract(object)$likelihood_family
+  if (identical(family, "wishart_covariance")) {
     H <- diag(nrow(residual)) - matrix(1 / nrow(residual), nrow(residual), nrow(residual))
     residual <- H %*% residual %*% H
   }
+  if (isTRUE(family %in% c("gaussian_distance", "generalized_wishart_distance")))
+    diag(residual) <- 0
+  dimnames(residual) <- dimnames(fit)
   residual
 }
 
@@ -2109,6 +2239,11 @@ logLik.terradish <- logLik.radish
 #' @method AIC terradish
 #' @export
 AIC.terradish <- AIC.radish
+
+#' @rdname terradish_methods
+#' @method BIC terradish
+#' @export
+BIC.terradish <- BIC.radish
 
 #' @rdname terradish_methods
 #' @method residuals terradish

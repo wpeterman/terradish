@@ -28,7 +28,10 @@ or \code{\link{cov_from_biallelic}}.  Must have the same dimensions as
 \code{E} and should be positive (semi-)definite.}
 
 \item{phi}{Named numeric vector of nuisance parameters \code{(tau, sigma)}.
-Omit to obtain least-squares starting values.}
+Omit to obtain least-squares starting values.
+On centered site contrasts the response must be positive semidefinite
+within numerical tolerance. Rank-deficient responses are allowed
+when the fitted covariance scale remains estimable.}
 
 \item{nu}{One finite positive number describing effective Wishart information.
 You must supply it; the fit does not estimate it. It is not the marker

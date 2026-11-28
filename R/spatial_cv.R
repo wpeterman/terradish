@@ -1,5 +1,6 @@
 .terradish_fold_coordinates <- function(pts, projected, require_projected = TRUE)
 {
+  if (inherits(pts, "PackedSpatVector")) pts <- unwrap(pts)
   if (inherits(pts, "SpatVector"))
   {
     if (is.null(projected) && isTRUE(require_projected))
@@ -9,7 +10,7 @@
              call. = FALSE)
       projected <- !terra::is.lonlat(pts)
     }
-    coords <- terra::crds(pts)
+    coords <- .coords_matrix(pts, pts)
   }
   else
   {
@@ -22,7 +23,7 @@
   if (isTRUE(require_projected) && !isTRUE(projected))
     stop("Spatial folds require projected planar coordinates. Project `pts` before clustering.",
          call. = FALSE)
-  if (!is.numeric(coords) || ncol(coords) < 2L || anyNA(coords[, 1:2, drop = FALSE]))
+  if (!is.numeric(coords) || ncol(coords) < 2L || any(!is.finite(coords[, 1:2, drop = FALSE])))
     stop("`pts` must provide two finite coordinate columns.", call. = FALSE)
   coords[, 1:2, drop = FALSE]
 }
@@ -116,6 +117,7 @@ terradish_folds <- function(pts, k = 5L,
 {
   out <- data
   out$demes <- data$demes[index]
+  out$site_ids <- data$site_ids[index]
   if (!is.null(data$rhs))
     out$rhs <- data$rhs[, index, drop = FALSE]
   out
@@ -126,18 +128,16 @@ terradish_folds <- function(pts, k = 5L,
   trm <- terms(formula)
   if (attr(trm, "response") != 1L)
     stop("Each formula must have a response matrix on the left-hand side.", call. = FALSE)
-  rhs <- attr(trm, "term.labels")
-  out <- if (length(rhs)) reformulate(rhs, response = "gd_mat") else gd_mat ~ 1
-  environment(out) <- environment()
-  out
+  stats::as.formula(call("~", quote(gd_mat), formula[[3L]]),
+                    env = environment(formula))
 }
 
 .terradish_cv_score <- function(theta, formula, data, response,
                                 conductance_model, measurement_model,
                                 nu, nonnegative, measurement_control, phi = NULL)
 {
-  term_labels <- attr(terms(formula), "term.labels")
-  model_formula <- if (length(term_labels)) reformulate(term_labels) else ~1
+  model_formula <- .terradish_rhs(formula)
+  .validate_conductance_graph(conductance_model, data)
   f <- conductance_model(model_formula, data$x)
   fixed <- !is.null(phi)
   if (fixed) {
@@ -225,6 +225,20 @@ terradish_folds <- function(pts, k = 5L,
   unname(tools::md5sum(path))
 }
 
+.write_cv_checkpoint <- function(value, path)
+{
+  directory <- dirname(path)
+  if (!dir.exists(directory)) dir.create(directory, recursive = TRUE)
+  tmp <- tempfile("terradish-cv-", tmpdir = directory)
+  on.exit(unlink(tmp), add = TRUE)
+  saveRDS(value, tmp)
+  # A same-directory rename replaces the checkpoint as a complete file.
+  # Keep the previous checkpoint if the filesystem rejects replacement.
+  if (!suppressWarnings(file.rename(tmp, path)))
+    stop("Could not replace the CV checkpoint. The previous file is intact.",
+         call. = FALSE)
+}
+
 #' Spatial cross-validation of conductance formulas on a fixed graph
 #'
 #' Fits one or more conductance formulas to each training fold while retaining
@@ -264,6 +278,12 @@ terradish_folds <- function(pts, k = 5L,
 #'   inspected or resumed.
 #' @param resume Logical. If \code{TRUE} and \code{checkpoint} exists, continue
 #'   a compatible run without reevaluating completed formula-fold combinations.
+#'   A checkpoint binds graph data, site order, response, folds, models,
+#'   and fitting controls. Use a new file or \code{resume = FALSE} when
+#'   those inputs change.
+#' @param retry_failed Logical. When resuming a compatible checkpoint, set
+#'   to \code{TRUE} to reevaluate rows with a failed held-out score or
+#'   baseline. Successful rows are reused.
 #' @param cores Number of workers used inside each model fit. Fold evaluation is
 #'   serial to avoid nested parallel clusters.
 #' @param measurement_control Optional \code{\link{NewtonRaphsonControl}} object
@@ -317,6 +337,10 @@ terradish_folds <- function(pts, k = 5L,
 #' likelihood, folds, graph, and effective degrees of freedom. They are not a
 #' common scoring rule for comparing MLPE, generalized-Wishart distance, and
 #' covariance-Wishart models.
+#'
+#' Fold differences and their standard errors describe the observed
+#' resampling results. Folds within and across repetitions reuse sites,
+#' so the reported one-standard-error flag is descriptive.
 #'
 #' @return An object of class \code{"terradish_cv_folds"}. Its \code{folds}
 #'   element records the site assignments, \code{results} contains one row per
@@ -392,7 +416,8 @@ terradish_cv_folds <- function(data, formulas, folds, model = "mlpe", nu = NULL,
                                keep_fits = c("none", "slim", "full"),
                                checkpoint = NULL, resume = TRUE, cores = 1L,
                                measurement_control = NULL,
-                               nuisance = c("reprofile", "fixed"), ...)
+                               nuisance = c("reprofile", "fixed"),
+                               retry_failed = FALSE, ...)
 {
   # Raise the unused-covariate warning once for this call, not once per
   # internal refit (see .unused_covariate_state).
@@ -402,6 +427,8 @@ terradish_cv_folds <- function(data, formulas, folds, model = "mlpe", nu = NULL,
     stop("`data` must be a terradish graph.", call. = FALSE)
   keep_fits <- match.arg(keep_fits)
   nuisance <- match.arg(nuisance)
+  if (!is.logical(retry_failed) || length(retry_failed) != 1L || is.na(retry_failed))
+    stop("retry_failed must be TRUE or FALSE.", call. = FALSE)
   if (inherits(formulas, "formula"))
     formulas <- list(model = formulas)
   if (!is.list(formulas) || !length(formulas) ||
@@ -430,14 +457,12 @@ terradish_cv_folds <- function(data, formulas, folds, model = "mlpe", nu = NULL,
     data.frame(repetition = i, fold = as.character(levels))
   }))
 
-  response_expr <- attr(terms(formulas[[1L]]), "variables")[[2L]]
-  gd_full <- as.matrix(eval(response_expr, envir = parent.frame(),
-                            enclos = environment(formulas[[1L]])))
-  if (!identical(dim(gd_full), rep(length(data$demes), 2)))
-    stop("The response matrix dimensions must match the number of focal sites.",
-         call. = FALSE)
+  gd_full <- .terradish_response(formulas[[1L]], parent.frame())
   factories <- .cv_named_models(conductance_model, names(formulas), "conductance_model")
   models <- lapply(.cv_named_models(model, names(formulas), "model"), .terradish_measurement_model)
+  for (measurement in models)
+    gd_full <- .validate_measurement_response(measurement, gd_full, graph = data)
+  gd_full <- .response_without_check(gd_full)
   if (nuisance == "reprofile" && !all(vapply(models, identical, logical(1), models[[1]])))
     stop("Reprofiled scores require one measurement model per call; use `nuisance = \"fixed\"` for measurement-model comparisons.", call. = FALSE)
   model_name <- vapply(models, function(g) {
@@ -459,26 +484,24 @@ terradish_cv_folds <- function(data, formulas, folds, model = "mlpe", nu = NULL,
 
   formula_labels <- vapply(formulas, function(x) paste(deparse(x), collapse = ""),
                            character(1))
-  baseline_variable <- all.vars(delete.response(terms(formulas[[1L]])))[1]
-  if (is.na(baseline_variable)) baseline_variable <- colnames(data$x)[1]
-  baseline_formula <- reformulate(baseline_variable, response = "gd_mat")
-  signature <- .cv_signature(list(response = gd_full,
-    graph = c(vertices = nrow(data$x), edges = ncol(data$adj)), focal = data$demes,
-    covariates = colnames(data$x), sums = .cv_covariate_fingerprint(data$x), formulas = formula_labels,
+  baseline_formula <- gd_mat ~ 1
+  signature <- .cv_signature(list(
+    response = gd_full, graph = .graph_domain_fingerprint(data),
+    covariates = .cv_prediction_metadata(data$x), formulas = formula_labels,
     conductance = lapply(seq_along(factories), function(i) {
       factory <- factories[[i]]
-      rhs <- attr(terms(formulas[[i]]), "term.labels")
-      fitted_model <- factory(if (length(rhs)) reformulate(rhs) else ~1, data$x)
+      rhs <- .terradish_rhs(formulas[[i]])
+      if (!length(attr(terms(rhs), "term.labels"))) factory <- loglinear_conductance
+      .validate_conductance_graph(factory, data)
+      fitted_model <- factory(rhs, data$x)
       list(factory = .cv_function_identity(factory), model = .cv_function_identity(fitted_model))
-    }), measurement = lapply(models, .cv_function_identity), nu = nu, folds = repeats))
-  # Distinguish explicit optimizer calls without changing prior signatures
-  # for calls that leave the training optimizer unspecified.
-  if (!is.null(dots$optimizer))
-    signature <- .cv_signature(list(signature = signature,
-                                   requested_optimizer = dots$optimizer))
+    }),
+    measurement = lapply(models, .cv_function_identity), nu = nu, folds = repeats,
+    fit_arguments = dots, cores = cores,
+    default_contrasts = getOption("contrasts")
+  ))
   checkpoint_meta <- list(
-    # Old score-only checkpoints cannot establish final training convergence.
-    convergence_contract = "outer_and_final_nuisance_v1",
+    convergence_contract = "outer_and_final_nuisance_v2",
     signature = signature,
     folds = repeats,
     formulas = formula_labels,
@@ -498,11 +521,14 @@ terradish_cv_folds <- function(data, formulas, folds, model = "mlpe", nu = NULL,
         !identical(saved$metadata, checkpoint_meta))
       stop("The existing checkpoint is not compatible with this cross-validation run.",
            call. = FALSE)
-    rows <- split(saved$results, seq_len(nrow(saved$results)))
-    fits <- saved$fits
-    if (is.null(fits))
-      fits <- list()
-    completed <- paste(saved$results$model, saved$results$repetition, saved$results$fold, sep = "::")
+    previous <- saved$results
+    if (retry_failed)
+      previous <- previous[is.finite(previous$loglik) & !nzchar(previous$error) &
+                             !nzchar(previous$baseline_error), , drop = FALSE]
+    rows <- split(previous, seq_len(nrow(previous)))
+    completed <- if (nrow(previous))
+      paste(previous$model, previous$repetition, previous$fold, sep = "::") else character()
+    if (length(saved$fits)) fits <- saved$fits[intersect(names(saved$fits), completed)]
   }
   row_i <- length(rows)
   for (model_i in seq_along(formulas))
@@ -606,19 +632,8 @@ terradish_cv_folds <- function(data, formulas, folds, model = "mlpe", nu = NULL,
       }
 
       if (!is.null(checkpoint))
-      {
-        checkpoint_dir <- dirname(checkpoint)
-        if (!dir.exists(checkpoint_dir))
-          dir.create(checkpoint_dir, recursive = TRUE)
-        tmp <- paste0(checkpoint, ".tmp")
-        saveRDS(list(metadata = checkpoint_meta,
-                     results = do.call(rbind, rows),
-                     fits = fits), tmp)
-        if (file.exists(checkpoint))
-          unlink(checkpoint)
-        if (!file.rename(tmp, checkpoint))
-          stop("Could not replace the cross-validation checkpoint.", call. = FALSE)
-      }
+        .write_cv_checkpoint(list(metadata = checkpoint_meta, results = do.call(rbind, rows),
+                                  fits = fits), checkpoint)
     }
   }
 

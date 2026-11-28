@@ -70,6 +70,9 @@ attribute.
 Name the layers before scaling. The stored centers and scales are keyed by
 layer name, so renaming a raster after scaling leaves stale names in the
 \code{"terradish_scale"} attribute and breaks back-transformation.
+
+Factor-valued layers keep their category codes and labels. Scaling
+statistics and any reference scaling apply to numeric layers.
 }
 \examples{
 library(terra)

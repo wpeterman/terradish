@@ -48,25 +48,26 @@ pairwise_covariates <- function(...) {
     if (inherits(x, c("terradish_pairwise_covariates", "radish_pairwise_covariates"))) {
       out <- .as_pairwise_covariate_matrix(x)
       n <- .pairwise_site_count(nrow(out))
+      labels <- .check_site_ids(attr(x, "site_names", exact = TRUE), n, "Pairwise site labels")
     } else {
       if (!nzchar(name)) stop("Name each supplied square matrix or dist object.", call. = FALSE)
       if (!is.matrix(x) && !inherits(x, "dist"))
         stop("Inputs must be classed pairwise covariates, square matrices, or dist objects.", call. = FALSE)
+      unlabelled <- inherits(x, "dist") && is.null(attr(x, "Labels", exact = TRUE))
       x <- as.matrix(x)
+      if (unlabelled) dimnames(x) <- NULL
       if (!is.numeric(x) || nrow(x) < 2L || nrow(x) != ncol(x) ||
           any(!is.finite(x)) || !isTRUE(all.equal(x, t(x), check.attributes = FALSE)) ||
           any(abs(diag(x)) > 1e-10))
         stop("Pairwise matrices must be finite, square, symmetric, and have a zero diagonal.", call. = FALSE)
       n <- nrow(x)
-      labels <- rownames(x)
-      if (!is.null(labels) && !is.null(colnames(x)) && !identical(labels, colnames(x)))
-        stop("Row and column site labels must agree.", call. = FALSE)
-      if (!is.null(labels)) {
-        if (!is.null(site_names) && !identical(labels, site_names))
-          stop("Site labels or their order differ across inputs.", call. = FALSE)
-        site_names <- labels
-      }
+      labels <- .matrix_site_ids(x, "Pairwise")
       out <- matrix(x[lower.tri(x)], ncol = 1L)
+    }
+    if (!is.null(labels)) {
+      if (!is.null(site_names) && !identical(site_names, labels))
+        stop("Site labels or their order differ across inputs.", call. = FALSE)
+      site_names <- labels
     }
     if (!is.null(n_sites) && n != n_sites)
       stop("All inputs must describe the same number of sites.", call. = FALSE)

@@ -345,6 +345,12 @@ variables, smoothing scales, or spline sizes on all the data and then
 scoring them on the same blocks inflates the scores, so make those choices
 inside each training set.
 
+AIC tables list all candidates. Read `converged` before interpreting weights,
+which use fits that converged in both optimizations. A checkpoint also stores
+the fitting controls. Use a new filename or `resume = FALSE` after changing
+those controls. Set `retry_failed = TRUE` to retry failed rows under the same
+settings.
+
 ## Quick reference: a complete candidate comparison
 
 ```{r quick-reference, eval = FALSE}

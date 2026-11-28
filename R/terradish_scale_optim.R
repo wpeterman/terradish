@@ -2,6 +2,14 @@
 {
   if (is.null(x))
     return(NULL)
+  if (!is.numeric(x) || any(!is.finite(x)))
+    stop(arg, " must contain only finite numeric values.", call. = FALSE)
+  if (length(x) > 1L && !is.null(names(x)))
+  {
+    if (anyDuplicated(names(x)) || !setequal(names, names(x)))
+      stop(arg, " names must match the raster layers.", call. = FALSE)
+    x <- x[names]
+  }
   x <- as.numeric(x)
   if (length(x) == 1L)
     x <- rep(x, length(names))
@@ -24,10 +32,9 @@
   scale_grid <- scale_grid[names]
   lapply(scale_grid, function(x)
   {
-    x <- sort(unique(as.numeric(x)))
-    if (!length(x) || anyNA(x))
-      stop("Each `scale_grid` entry must contain at least one finite numeric value")
-    x
+    if (!is.numeric(x) || !length(x) || any(!is.finite(x)))
+      stop("Each scale grid entry must contain finite numeric values.", call. = FALSE)
+    sort(unique(x))
   })
 }
 
@@ -84,41 +91,29 @@
 .update_surface_covariates <- function(surface, covariates)
 {
   covariates <- .as_spatraster(covariates)
-  if (!all(names(covariates) == surface$covariates))
-    stop("Scaled raster layer names must match `data$covariates`")
+  if (!identical(names(covariates), surface$covariates))
+    stop("Scaled raster layer names must match the fitted graph.", call. = FALSE)
+  if (!isTRUE(terra::compareGeom(surface$stack, covariates, stopOnError = FALSE)))
+    stop("Scale candidates must keep the original raster geometry.", call. = FALSE)
 
-  xy <- surface$vertex_coordinates
-  if (is.null(xy))
-    stop("Surface does not retain `vertex_coordinates`, so covariates cannot be updated in place")
-
-  cells <- cellFromXY(covariates[[1]], xy)
-  if (anyNA(cells))
-    stop("Scaled raster no longer matches the original graph extent")
-
+  cells <- cellFromXY(covariates[[1L]], surface$vertex_coordinates)
   spdat <- values(covariates, dataframe = FALSE)
   x <- spdat[cells, , drop = FALSE]
-  if (anyNA(x))
-    stop("Scaled raster changed the missing-data pattern on active graph cells")
+  if (any(!is.finite(x)))
+    stop("The candidate has missing or nonfinite values on active graph cells.", call. = FALSE)
+  x <- .decode_raster_factors(as.data.frame(x), covariates)
 
-  is_factor <- vapply(seq_len(nlyr(covariates)),
-                      function(i) is.factor(covariates[[i]]),
-                      logical(1))
-  x <- as.data.frame(x)
-  if (any(is_factor))
-  {
-    factors <- names(covariates)[is_factor]
-    for (i in factors)
-    {
-      lev <- .factor_levels(covariates[[i]])
-      x[, i] <- factor(lev$labels[match(x[, i], lev$ids)])
-    }
-  }
+  # Keep the original domain when smoothing fills previously masked cells.
+  mask <- rep(NA_real_, ncell(covariates))
+  mask[cells] <- 1
+  template <- terra::setValues(terra::rast(covariates[[1L]]), mask)
+  prepared <- terra::mask(covariates, template)
+  names(prepared) <- surface$covariates
+  attr(prepared, "terradish_scale") <- attr(covariates, "terradish_scale", exact = TRUE)
 
   out <- surface
   out$x <- x
-  out$covariates <- colnames(x)
-  if (!is.null(surface$stack))
-    out$stack <- covariates
+  out$stack <- prepared
   out
 }
 
@@ -144,37 +139,24 @@
   if (exists(key, envir = cache_env, inherits = FALSE))
     return(get(key, envir = cache_env, inherits = FALSE))
 
-  scaled_covariates <- .scale_covariate_stack(covariates, scales, scale_fun, scale_args)
-  if (!is.null(postprocess))
-    scaled_covariates <- postprocess(scaled_covariates)
+  evaluated <- tryCatch({
+    scaled <- .scale_covariate_stack(covariates, scales, scale_fun, scale_args)
+    if (!is.null(postprocess)) scaled <- postprocess(scaled)
+    surface <- .update_surface_covariates(eval_env$base_surface, scaled)
+    env <- list2env(setNames(list(response_value), response_name), parent = environment(formula))
+    candidate_formula <- formula
+    environment(candidate_formula) <- env
+    fit <- suppressWarnings(do.call(terradish, c(list(
+      formula = candidate_formula, data = surface,
+      conductance_model = conductance_model, measurement_model = measurement_model,
+      theta = theta), terradish_args)))
+    list(fit = fit, surface = surface)
+  }, error = identity)
 
-  surface <- tryCatch(
-    .update_surface_covariates(eval_env$base_surface, scaled_covariates),
-    error = function(e) NULL
-  )
-  if (is.null(surface))
-    surface <- conductance_surface(scaled_covariates, coords,
-                                   directions = directions, saveStack = TRUE)
-
-  fit <- tryCatch(
-    suppressWarnings(
-      local({
-        assign(response_name, response_value, envir = environment())
-        do.call(
-          terradish,
-          c(list(
-            formula = formula,
-            data = surface,
-            conductance_model = conductance_model,
-            measurement_model = measurement_model,
-            theta = theta
-          ), terradish_args)
-        )
-      })
-    ),
-    error = function(e) e
-  )
-
+  fit <- if (inherits(evaluated, "error")) evaluated else evaluated$fit
+  surface <- if (!inherits(evaluated, "error")) evaluated$surface
+  eligible <- !inherits(fit, "error") && .terradish_fit_converged(fit) &&
+    is.finite(fit$loglik)
   result <- if (inherits(fit, "error"))
   {
     list(
@@ -198,10 +180,12 @@
                     logLik = -fit$loglik)
     list(
       scales = scales,
-      score = score,
-      fit = fit,
+      score = if (eligible) score else Inf,
+      fit = if (eligible) fit else NULL,
       surface = surface,
-      status = "OK",
+      status = if (eligible) "OK" else "NONCONVERGED: outer or final nuisance optimization failed",
+      outer_convergence = fit$convergence$code,
+      nuisance_convergence = fit$fit$subproblem$convergence,
       aic = fit$aic,
       loglik = fit$loglik
     )
@@ -221,6 +205,10 @@
     objective = vapply(results, `[[`, numeric(1), "score"),
     aic = vapply(results, `[[`, numeric(1), "aic"),
     loglik = vapply(results, `[[`, numeric(1), "loglik"),
+    outer_convergence = vapply(results, function(x) if (is.null(x$outer_convergence))
+      NA_integer_ else as.integer(x$outer_convergence), integer(1)),
+    nuisance_convergence = vapply(results, function(x) if (is.null(x$nuisance_convergence))
+      NA_integer_ else as.integer(x$nuisance_convergence), integer(1)),
     status = vapply(results, `[[`, character(1), "status"),
     stringsAsFactors = FALSE
   )
@@ -298,6 +286,13 @@
 #' evaluates every combination in \code{scale_grid}. In both modes, failed
 #' terradish fits receive an infinite outer objective and are retained in the
 #' returned evaluation table.
+#'
+#' Scale candidates retain the original graph geometry and its active cells.
+#' The built-in smoothers require numeric raster layers. A custom smoother
+#' must also keep the graph geometry and supply values for every active cell.
+#' Candidates qualify for selection after both the final measurement and
+#' conductance optimizations converge. Read the evaluation table if the
+#' search returns no fit.
 #'
 #' @return An object of class \code{"terradish_scale_optim"}, a list with:
 #' \item{par}{The selected scale for each raster layer, in the units
@@ -397,17 +392,10 @@ terradish_scale_optim <- function(formula,
   covariates <- .as_spatraster(covariates)
   search <- match.arg(search)
   objective <- match.arg(objective)
-  terms_obj <- terms(formula)
-  response_idx <- attr(terms_obj, "response")
-  if (!response_idx)
-    stop("`formula` must have a response matrix on the left-hand side")
-  response_name <- all.vars(formula[[2]])
-  if (length(response_name) != 1L)
-    stop("The left-hand side of `formula` must be a single matrix object")
-  response_env <- environment(formula)
-  if (is.null(response_env))
-    response_env <- parent.frame()
-  response_value <- get(response_name, envir = response_env, inherits = TRUE)
+  response_value <- .terradish_response(formula, parent.frame())
+  response_name <- "terradish_scale_response"
+  formula <- stats::as.formula(call("~", as.name(response_name), formula[[3L]]),
+                               env = environment(formula))
   scale_names <- names(covariates)
   if (is.null(scale_names))
     stop("`covariates` must have named raster layers")
@@ -446,6 +434,8 @@ terradish_scale_optim <- function(formula,
   }
 
   resolved_scale_fun <- .resolve_scale_fun(scale_fun, scale_args)
+  if (resolved_scale_fun$source != "user")
+    .validate_multiscale_covariates(covariates, caller = "Built-in scale search")
   terradish_args <- list(...)
   conductance_model <- if (is.null(terradish_args$conductance_model))
     loglinear_conductance
@@ -526,8 +516,10 @@ terradish_scale_optim <- function(formula,
       previous <- current
       for (j in seq_along(current))
       {
-        fn_j <- function(x)
-          evaluate_candidate(replace(current, j, x))$score
+        fn_j <- function(x) {
+          value <- evaluate_candidate(replace(current, j, x))$score
+          if (is.finite(value)) value else .Machine$double.xmax^.25
+        }
         opt_j <- optimize(fn_j,
                                  interval = c(lower[[j]], upper[[j]]))
         current[[j]] <- opt_j$minimum
@@ -547,7 +539,7 @@ terradish_scale_optim <- function(formula,
   evaluations <- unique(.scale_evaluations_table(history$results))
   out <- list(
     call = match.call(),
-    par = best$scales,
+    par = if (is.finite(best$score)) best$scales else setNames(rep(NA_real_, length(scale_names)), scale_names),
     value = best$score,
     fit = best$fit,
     surface = best$surface,
@@ -556,7 +548,10 @@ terradish_scale_optim <- function(formula,
     objective = objective,
     scale_fun = resolved_scale_fun$source,
     iterations = iter,
-    convergence = if (isTRUE(converged)) 0L else 1L
+    convergence = if (!is.finite(best$score)) 2L else if (isTRUE(converged)) 0L else 1L,
+    status = if (!is.finite(best$score)) "No scale candidate produced a converged fit."
+      else if (converged) "Search completed with an eligible fit."
+      else "The search stopped at its iteration limit. The selected fit converged."
   )
   class(out) <- "terradish_scale_optim"
   out
@@ -583,4 +578,24 @@ terra_radish_scale_optim <- function(...)
 {
   .terradish_deprecate("terra_radish_scale_optim", "terradish_scale_optim")
   .terradish_forward_call(match.call(), "terradish_scale_optim")
+}
+
+#' @rdname terradish_scale_optim
+#' @param object A result returned by terradish_scale_optim().
+#' @param x A scale search result to print.
+#' @export
+summary.terradish_scale_optim <- function(object, ...)
+{
+  list(status = object$status, convergence = object$convergence,
+       scales = object$par, value = object$value, evaluations = object$evaluations)
+}
+
+#' @rdname terradish_scale_optim
+#' @export
+print.terradish_scale_optim <- function(x, ...)
+{
+  cat("Raster scale search. ", x$status, "\n", sep = "")
+  if (!is.null(x$fit)) print(x$par)
+  print(x$evaluations, row.names = FALSE, ...)
+  invisible(x)
 }

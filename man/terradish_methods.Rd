@@ -11,6 +11,7 @@
 \alias{anova.terradish}
 \alias{logLik.terradish}
 \alias{AIC.terradish}
+\alias{BIC.terradish}
 \alias{residuals.terradish}
 \title{Print, summarize, compare, and extract from a fitted model}
 \usage{
@@ -36,6 +37,8 @@
 \method{logLik}{terradish}(object, ...)
 
 \method{AIC}{terradish}(object, ..., k = 2)
+
+\method{BIC}{terradish}(object, ...)
 
 \method{residuals}{terradish}(object, ...)
 }
@@ -68,10 +71,12 @@ focal-site block of the generalized inverse of the graph Laplacian).}
 
 \item{seed}{Optional random seed used by \code{simulate()}.}
 
-\item{method}{Simulation method. \code{"permutation"} is the only
-method: it adds the residual matrix, with sites permuted jointly in
-rows and columns, to the fitted response. Any other value stops with an
-error.}
+\item{method}{Simulation method. \code{"permutation"} permutes both site
+dimensions of the residual matrix together and adds the fitted mean.
+\code{"parametric"} draws under the fitted Gaussian or Wishart likelihood.
+Wishart draws use the modeled contrast space and the fit's effective
+degrees of freedom. The variance of a parametric distance draw includes
+MLPE shared-site correlation when the model estimates it.}
 
 \item{k}{Penalty multiplier supplied to \code{AIC()}.}
 }
@@ -89,7 +94,9 @@ error.}
     weights at zero), \code{convergence}, \code{boundary} and
     \code{no_structure_boundary}, \code{loglik}, \code{df}, \code{aic},
     \code{gradnorm}, \code{fcalls}, \code{iters}, \code{diagnostics},
-    \code{call}, and \code{dim}. \code{ibe_ratio} holds the output of
+    \code{call}, and \code{dim}. \code{nuisance_convergence} records the
+    final measurement optimization code. \code{inference} explains
+    unavailable or diagnostic Wald uncertainty. \code{ibe_ratio} holds the output of
     \code{\link{terradish_ibe_ratio}} (zero rows without environmental
     terms). Gaussian scale fits add \code{sigma_table}, with one row per
     smoothing scale: the estimate and standard error in map units, the
@@ -103,7 +110,9 @@ error.}
     \code{type}.
   \item \code{simulate()} returns a numeric response matrix for
     \code{nsim = 1}, or a three-dimensional array with simulations along
-    the third dimension otherwise.
+    the third dimension otherwise. Permutations carry an
+    \code{admissibility} table with a reason for any draw outside the
+    likelihood support.
   \item \code{anova()} returns a matrix of class \code{anova}, comparing
     two nested fits by log-likelihood, parameter count, likelihood-ratio
     statistic, and its reference-distribution p-value.
@@ -113,7 +122,10 @@ error.}
   \item \code{AIC()} returns \eqn{-2\ell + kK}, where \eqn{K} is the number
     of estimated parameters; the default \code{k = 2} gives Akaike's
     Information Criterion. Smaller values favor a fit when response and
-    likelihood are comparable.
+    likelihood are comparable. \code{BIC()} uses the log of the number
+    of focal sites as its penalty. With multiple models both functions
+    return a data frame and verify a common response, likelihood, and graph
+    domain. Nonconverged candidates have missing criteria in that table.
   \item \code{residuals()} returns a numeric matrix of observed minus
     fitted responses, centered on both site dimensions for
     covariance-response models.
@@ -211,7 +223,7 @@ anova(fit, fit_int)
 }
 \seealso{
 \code{\link{terradish}} for fitting, \code{\link{conductance}} for
-  the fitted surface as a raster, \code{\link{plot.terradish}} for the five
+  the fitted surface as a raster, \code{\link{plot.terradish}} for the six
   diagnostic plot types, \code{\link{aic_table}} for ranking a model set,
   and \code{\link{mlpe_response_change}} for putting an MLPE covariate
   association on the response scale.  See

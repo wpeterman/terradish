@@ -2,6 +2,8 @@
 % Please edit documentation in R/radish_grid.R
 \name{terradish_grid}
 \alias{terradish_grid}
+\alias{summary.terradish_grid}
+\alias{print.terradish_grid}
 \title{Profile likelihood on a grid of conductance parameters}
 \usage{
 terradish_grid(
@@ -16,11 +18,18 @@ terradish_grid(
   covariance = FALSE,
   cores = 1L,
   approximation = "none",
-  approximation_control = NULL
+  approximation_control = NULL,
+  theta_scale = c("external", "internal")
 )
+
+\method{summary}{terradish_grid}(object, ...)
+
+\method{print}{terradish_grid}(x, ...)
 }
 \arguments{
-\item{theta}{A matrix of dimension (grid size) x (number of parameters)}
+\item{theta}{A numeric matrix with one row per candidate and one column
+per conductance parameter. Named columns are matched to the model.
+A uniform model (\code{~1}) takes a column of zeros or zero columns.}
 
 \item{formula}{A formula with the name of a response matrix compatible with
 the selected measurement model on the left-hand side, and covariates used
@@ -55,10 +64,23 @@ not the marker count. Report sensitivity to plausible values; see
 uses the full graph and focal set.}
 
 \item{approximation_control}{Reserved for compatibility; unused.}
+
+\item{theta_scale}{Units of \code{theta}. The default \code{"external"}
+uses the units reported by \code{coef()}, including map units for
+Gaussian sigma. Use \code{"internal"} for values in optimizer units.}
+
+\item{object}{A result from terradish_grid() or terradish_distance().}
+
+\item{...}{Unused.}
+
+\item{x}{A grid result to print.}
 }
 \value{
 A list of class \code{c("terradish_grid", "radish_grid")}, with one
   entry per row of \code{theta}:
+  \item{status}{One row per candidate, with an outcome and a reason
+    for any unavailable result. Profile grids also record final
+    nuisance convergence.}
   \item{theta}{Data frame of the evaluated conductance coefficients (log
     conductance per unit of each covariate).}
   \item{loglik}{Numeric vector of profile log-likelihoods, with nuisance
@@ -77,6 +99,11 @@ A list of class \code{c("terradish_grid", "radish_grid")}, with one
 Calculates the profile likelihood of a parameterized conductance surface across
 a grid of parameter values (that is, the nuisance parameters are optimized at
 each point on the grid).
+}
+\details{
+Each candidate initializes its measurement optimizer independently.
+  Read \code{status} before using a score. \code{summary()} combines
+  the parameters, candidate outcomes, and available likelihoods.
 }
 \examples{
 \donttest{

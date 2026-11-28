@@ -190,16 +190,9 @@ wishart_covariates <- function(x,
 
   attr(g, "base_model") <- model
   attr(g, "kernel_covariates") <- kernels
-  attr(g, "subsetter") <- function(index) {
-    distances <- attr(kernels, "distances")
-    block <- distances[index, index, , drop = FALSE]
-    values <- vapply(seq_len(dim(block)[3]), function(k)
-      block[, , k][lower.tri(block[, , k])], numeric(length(index) * (length(index) - 1) / 2))
-    values <- matrix(values, ncol = dim(block)[3])
-    colnames(values) <- dimnames(block)[[3]]
-    class(values) <- c("terradish_pairwise_covariates", "matrix", "array")
-    wishart_covariates(values, model = model)
-  }
+  attr(g, "site_ids") <- attr(pairs, "site_names", exact = TRUE)
+  attr(g, "subsetter") <- function(index)
+    wishart_covariates(.subset_pairwise_endpoint_covariates(pairs, index), model = model)
   class(g) <- unique(c("terradish_wishart_covariate_model",
                        "terradish_measurement_model",
                        "radish_measurement_model",
@@ -283,7 +276,7 @@ wishart_covariates <- function(x,
   if (!isTRUE(covariance))
     S <- .prepare_gw_response(S)
   else
-    S <- .symmetrize_matrix(S)
+    S <- .prepare_covariance_response(S)
 
   kernel_names <- dimnames(kernels)[[3]]
   if (is.null(kernel_names))

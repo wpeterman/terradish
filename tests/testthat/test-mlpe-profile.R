@@ -3,6 +3,15 @@ mlpe_mode_fixture <- function() {
   list(E = b$E, S = dist_from_cov(b$S))
 }
 
+test_that("the sparse MLPE profile evaluates the measurement objective", {
+  b <- mlpe_mode_fixture()
+  start <- .mlpe_profile_start(b$E, b$S, nonnegative = TRUE)
+  expect_true(all(is.finite(start$phi)))
+  measured <- mlpe(b$E, b$S, phi = start$phi, gradient = FALSE,
+                   hessian = FALSE, partial = FALSE)
+  expect_equal(start$objective, unname(measured$objective), tolerance = 1e-10)
+})
+
 test_that("MLPE profiling and derivatives are invariant to resistance units", {
   b <- mlpe_mode_fixture()
   fit <- function(E, phi = NULL) radish_subproblem(mlpe, E, b$S,

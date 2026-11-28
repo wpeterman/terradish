@@ -55,7 +55,10 @@
               dots)
     if (!is.null(theta))
       args$theta <- theta
-    eval_env <- list2env(list(gd_mat = response_matrix), parent = parent.frame())
+    eval_env <- new.env(parent = parent.frame())
+    response_env <- list2env(list(gd_mat = response_matrix),
+                              parent = environment(formula))
+    environment(args$formula) <- response_env
     call <- as.call(c(list(as.name("terradish")), args))
     tryCatch(eval(call, envir = eval_env), error = identity)
   }

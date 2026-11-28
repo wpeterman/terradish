@@ -68,6 +68,11 @@ rankings, such as \code{mlpe} versus \code{generalized_wishart}, are invalid.
 The function checks response values, model family, fitted dimensions,
 recorded \code{nu}, and retained graph signatures. Older fits without
 signatures require the user to verify the graph domain.
+
+Models need a verifiable common graph domain, ordered focal sites,
+response, likelihood family, and effective Wishart information. New fits
+retain a fingerprint for comparison after slimming. Candidates that
+fail either optimization are shown with missing deltas and weights.
 }
 \section{Worked example}{
 

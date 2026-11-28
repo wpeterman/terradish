@@ -19,6 +19,7 @@ terradish_cv_folds(
   cores = 1L,
   measurement_control = NULL,
   nuisance = c("reprofile", "fixed"),
+  retry_failed = FALSE,
   ...
 )
 
@@ -62,7 +63,10 @@ atomically after every successful or failed fit so a long run can be
 inspected or resumed.}
 
 \item{resume}{Logical. If \code{TRUE} and \code{checkpoint} exists, continue
-a compatible run without reevaluating completed formula-fold combinations.}
+a compatible run without reevaluating completed formula-fold combinations.
+A checkpoint binds graph data, site order, response, folds, models,
+and fitting controls. Use a new file or \code{resume = FALSE} when
+those inputs change.}
 
 \item{cores}{Number of workers used inside each model fit. Fold evaluation is
 serial to avoid nested parallel clusters.}
@@ -73,6 +77,10 @@ for profiling nuisance parameters.}
 \item{nuisance}{\code{"reprofile"} (default) estimates measurement parameters
 separately on each held-out block. \code{"fixed"} holds every measurement
 parameter, including environmental coefficients, at its training estimate.}
+
+\item{retry_failed}{Logical. When resuming a compatible checkpoint, set
+to \code{TRUE} to reevaluate rows with a failed held-out score or
+baseline. Successful rows are reused.}
 
 \item{...}{Additional arguments passed to \code{\link{terradish}}. An
 explicit \code{optimizer} is used for each training fit. Otherwise the
@@ -165,6 +173,10 @@ only among models using the same response representation, measurement
 likelihood, folds, graph, and effective degrees of freedom. They are not a
 common scoring rule for comparing MLPE, generalized-Wishart distance, and
 covariance-Wishart models.
+
+Fold differences and their standard errors describe the observed
+resampling results. Folds within and across repetitions reuse sites,
+so the reported one-standard-error flag is descriptive.
 }
 \section{Worked examples}{
 

@@ -20,6 +20,8 @@ An object of class \code{c("terradish", "radish")}, a list. Most
   \code{AIC()}, \code{anova()}, or \code{\link{aic_table}} for comparison
   (see \code{\link{terradish_methods}}). The list elements are:
   \item{call, formula}{The matched call and the model formula.}
+  \item{fit_settings}{Controls and constraints used for optimization.
+    Gaussian profiling uses these settings to reproduce the fitted model.}
   \item{dim}{Named vector with the number of graph vertices (raster cells),
     focal sites, and graph edges.}
   \item{convergence}{List describing the conductance optimization:

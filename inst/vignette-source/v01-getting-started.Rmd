@@ -440,15 +440,14 @@ describes each plot type.
 
 The package also draws the observed-versus-fitted check and interval maps:
 
-```{r package-fit, fig.height = 4, fig.cap = "Built-in diagnostic: observed versus fitted covariance for every pond pair and every pond variance."}
+```{r package-fit, fig.height = 4, fig.cap = "Observed and fitted genetic contrast covariance."}
 plot(fit_forest, type = "fit")
 ```
 
-**How to read the plot.** This covariance-scale version of the distance
-plot separates pond variances (the diagonal of `S`) from between-pond
-covariances, so judge agreement within each cluster. Fitted values are on
-the horizontal axis, and the blue line is a least-squares fit of observed
-on fitted values, not the 1:1 line.
+**How to read the plot.** The fit uses covariance after centering both
+site dimensions. Each point is an entry in that centered matrix. The
+blue line marks equality. Set `covariance_view = "full"` to inspect the
+uncentered entries.
 
 ```{r interval-maps, fig.height = 4, fig.cap = c("Lower 95% bound of fitted conductance, on the same logarithmic color scale as the estimate.", "Upper 95% bound of fitted conductance, on the same logarithmic color scale as the estimate.")}
 for (p in maps[-1]) print(p + map_colors)

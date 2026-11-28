@@ -29,9 +29,11 @@ terradish(
 )
 }
 \arguments{
-\item{formula}{A formula with an observed genetic distance or covariance
-matrix on the left-hand side and conductance covariates from \code{data} on
-the right-hand side.}
+\item{formula}{A formula with a genetic response on the left and raster
+predictors on the right. The response can be a square numeric matrix,
+a numeric Matrix object, or a \code{dist} object on the chosen
+measurement scale. Site labels, when supplied, must agree in order
+across the response, graph, and labeled environmental covariates.}
 
 \item{data}{An object of class \code{terradish_graph} (see
 \code{\link{conductance_surface}})}
@@ -53,8 +55,8 @@ Ignored by non-Wishart measurement models.}
 
 \item{theta}{Optional starting values for the conductance parameters, on
 the scale reported by \code{coef()} (log conductance per unit of each
-covariate; map units for Gaussian \code{sigma.<layer>} terms) and in the
-order of the model terms. The default \code{NULL} uses the conductance
+covariate and map units for Gaussian \code{sigma.<layer>} terms). Names
+determine the order when supplied. The default \code{NULL} uses the conductance
 model's default start, which is zero for every log-linear coefficient.}
 
 \item{leverage}{Logical. Compute leverage (influence) arrays? When
@@ -62,9 +64,9 @@ model's default start, which is zero for every log-linear coefficient.}
 by parameter array giving the first-order change in each conductance
 estimate per unit change in each entry of the response matrix, and
 \code{leverage$X}, the corresponding array for the spatial covariates
-(the change in each estimate per unit change in a covariate value at a
-graph vertex). Large absolute values flag observations or cells that
-drive an estimate. Unavailable for Gaussian scale-aware models.}
+(the change in each estimate per unit change in a design column at a
+graph vertex). Dummy and spline columns use the fitted design scale.
+Check \code{leverage$status} for the reason when either array is absent.}
 
 \item{nonnegative}{Force regression-like \code{measurement_model} to have nonnegative slope?}
 
@@ -217,6 +219,8 @@ An object of class \code{c("terradish", "radish")}, a list. Most
   \code{AIC()}, \code{anova()}, or \code{\link{aic_table}} for comparison
   (see \code{\link{terradish_methods}}). The list elements are:
   \item{call, formula}{The matched call and the model formula.}
+  \item{fit_settings}{Controls and constraints used for optimization.
+    Gaussian profiling uses these settings to reproduce the fitted model.}
   \item{dim}{Named vector with the number of graph vertices (raster cells),
     focal sites, and graph edges.}
   \item{convergence}{List describing the conductance optimization:

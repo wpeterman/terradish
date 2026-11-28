@@ -11,11 +11,14 @@ terradish_distance(
   conductance_model = loglinear_conductance,
   conductance = TRUE,
   covariance = FALSE,
-  cores = 1L
+  cores = 1L,
+  theta_scale = c("external", "internal")
 )
 }
 \arguments{
-\item{theta}{A matrix of dimension (grid size) x (number of parameters)}
+\item{theta}{A numeric matrix with one row per candidate and one column
+per conductance parameter. Named columns are matched to the model.
+A uniform model (\code{~1}) takes a column of zeros or zero columns.}
 
 \item{formula}{A formula whose right-hand side names the covariates used
 to create \code{data}. A left-hand side, if supplied, is not used, so a
@@ -34,9 +37,16 @@ one-sided formula such as \code{~ forestcover + altitude} is sufficient.}
 \item{covariance}{If \code{TRUE}, instead of a matrix of resistance distances, return the associated submatrix of the generalized inverse of graph Laplacian}
 
 \item{cores}{Number of worker processes to use. \code{1} evaluates the grid serially.}
+
+\item{theta_scale}{Units of \code{theta}. The default \code{"external"}
+uses the units reported by \code{coef()}, including map units for
+Gaussian sigma. Use \code{"internal"} for values in optimizer units.}
 }
 \value{
 A list of class \code{c("terradish_grid", "radish_grid")}:
+  \item{status}{One row per candidate, with an outcome and a reason
+    for any unavailable result. Profile grids also record final
+    nuisance convergence.}
   \item{theta}{Data frame of the evaluated conductance coefficients, one
     row per grid point.}
   \item{distance}{When \code{covariance = FALSE}, a focal-site by

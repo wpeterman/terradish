@@ -39,6 +39,11 @@
 #' recorded \code{nu}, and retained graph signatures. Older fits without
 #' signatures require the user to verify the graph domain.
 #'
+#' Models need a verifiable common graph domain, ordered focal sites,
+#' response, likelihood family, and effective Wishart information. New fits
+#' retain a fingerprint for comparison after slimming. Candidates that
+#' fail either optimization are shown with missing deltas and weights.
+#'
 #' @return A data frame with one row per model, sorted from best to worst:
 #'   \code{model} (the label), \code{K} (number of estimated parameters,
 #'   conductance plus nuisance), the criterion (\code{AIC}, \code{AICc}, or
@@ -101,18 +106,32 @@ aic_table <- function(mod_list, AICc = FALSE, BIC = FALSE, mod_names = NULL, ver
   mod_AIC <- vapply(mod_list, function(x) x$aic, numeric(1))
   mod_df <- vapply(mod_list, function(x) x$df, numeric(1))
 
+  converged <- vapply(mod_list, .terradish_fit_converged, logical(1))
+  deltas <- function(value) {
+    eligible <- converged & is.finite(value)
+    delta <- weight <- rep(NA_real_, length(value))
+    if (any(eligible))
+    {
+      delta[eligible] <- value[eligible] - min(value[eligible])
+      wt <- exp(-0.5 * delta[eligible])
+      weight[eligible] <- wt / sum(wt)
+    }
+    list(delta = delta, weight = weight)
+  }
+
   if (!isTRUE(AICc) && !isTRUE(BIC))
   {
-    delta <- mod_AIC - min(mod_AIC)
-    wt <- exp(-0.5 * delta)
+    rank <- deltas(mod_AIC)
+    delta <- rank$delta
+    wt <- rank$weight
     tab <- data.frame(model = mod_names,
                       K = mod_df,
                       AIC = mod_AIC,
                       Delta_AIC = delta,
-                      AIC_wt = wt / sum(wt),
+                      AIC_wt = wt,
                       .fit_index = seq_along(mod_list),
                       row.names = NULL)
-    tab <- tab[order(tab$AIC), , drop = FALSE]
+    tab <- tab[order(is.na(tab$Delta_AIC), tab$AIC), , drop = FALSE]
     tab$Cum.wt <- cumsum(tab$AIC_wt)
     tab$loglik <- mod_loglik[tab$.fit_index]
 
@@ -128,17 +147,18 @@ aic_table <- function(mod_list, AICc = FALSE, BIC = FALSE, mod_names = NULL, ver
       stop("AICc is undefined when the number of focal sites is not greater than K + 1.",
            call. = FALSE)
     mod_AICc <- -2 * mod_loglik + 2 * mod_df * (mod_n / (mod_n - mod_df - 1))
-    delta <- mod_AICc - min(mod_AICc)
-    wt <- exp(-0.5 * delta)
+    rank <- deltas(mod_AICc)
+    delta <- rank$delta
+    wt <- rank$weight
     tab <- data.frame(model = mod_names,
                       K = mod_df,
                       AIC = mod_AIC,
                       AICc = mod_AICc,
                       Delta_AICc = delta,
-                      AICc_wt = wt / sum(wt),
+                      AICc_wt = wt,
                       .fit_index = seq_along(mod_list),
                       row.names = NULL)
-    tab <- tab[order(tab$AICc), , drop = FALSE]
+    tab <- tab[order(is.na(tab$Delta_AICc), tab$AICc), , drop = FALSE]
     tab$Cum.wt <- cumsum(tab$AICc_wt)
     tab$loglik <- mod_loglik[tab$.fit_index]
 
@@ -150,25 +170,25 @@ aic_table <- function(mod_list, AICc = FALSE, BIC = FALSE, mod_names = NULL, ver
     # observations are not independent and are not counted
     mod_n <- vapply(mod_list, function(x) x$dim[["focal"]], numeric(1))
     mod_BIC <- -2 * mod_loglik + mod_df * log(mod_n)
-    delta <- mod_BIC - min(mod_BIC)
-    wt <- exp(-0.5 * delta)
+    rank <- deltas(mod_BIC)
+    delta <- rank$delta
+    wt <- rank$weight
     tab <- data.frame(model = mod_names,
                       K = mod_df,
                       AIC = mod_AIC,
                       BIC = mod_BIC,
                       Delta_BIC = delta,
-                      BIC_wt = wt / sum(wt),
+                      BIC_wt = wt,
                       .fit_index = seq_along(mod_list),
                       row.names = NULL)
-    tab <- tab[order(tab$BIC), , drop = FALSE]
+    tab <- tab[order(is.na(tab$Delta_BIC), tab$BIC), , drop = FALSE]
     tab$Cum.wt <- cumsum(tab$BIC_wt)
     tab$loglik <- mod_loglik[tab$.fit_index]
 
     tab[, 3:8] <- round(tab[, 3:8], digits = 4)
   }
 
-  tab$converged <- vapply(mod_list, .terradish_fit_converged,
-                          logical(1))[tab$.fit_index]
+  tab$converged <- converged[tab$.fit_index]
   tab$boundary <- vapply(mod_list, function(fit)
     isTRUE(fit$convergence$boundary) || isTRUE(fit$fit$boundary), logical(1))[tab$.fit_index]
   tab$.fit_index <- NULL
@@ -339,12 +359,35 @@ aic_table <- function(mod_list, AICc = FALSE, BIC = FALSE, mod_names = NULL, ver
          "generalized-Wishart distance, and covariance-Wishart fits by ", purpose, ".",
          call. = FALSE)
 
-  responses <- lapply(contracts, `[[`, "response")
-  have_responses <- !vapply(responses, is.null, logical(1))
-  if (all(have_responses) &&
-      !all(vapply(responses[-1L], identical, logical(1), responses[[1L]])))
-    stop("Models must use the same response matrix for a valid ", purpose, ".",
-         call. = FALSE)
+  response_id <- vapply(contracts, function(x) {
+    if (!is.null(x$observations_id)) return(x$observations_id)
+    if (!is.null(x$response)) return(.response_fingerprint(x$response))
+    NA_character_
+  }, character(1))
+  if (anyNA(response_id) || length(unique(response_id)) != 1L)
+    stop("Models must use the same response matrix, with verifiable identity, for a valid ",
+         purpose, ".", call. = FALSE)
+
+  site_ids <- Filter(Negate(is.null), lapply(fits, function(fit) fit$fit$site_ids))
+  if (length(site_ids) > 1L &&
+      !all(vapply(site_ids, identical, logical(1), site_ids[[1L]])))
+    stop("Models must use the same focal site labels in the same order.", call. = FALSE)
+  if (purpose == "information criterion")
+  {
+    domains <- vapply(contracts, function(x) if (is.null(x$graph_domain))
+      NA_character_ else x$graph_domain, character(1))
+    same <- !anyNA(domains) && length(unique(domains)) == 1L
+    if (anyNA(domains))
+    {
+      # Older fits saved the full graph fingerprint instead of the domain.
+      graphs <- lapply(contracts, function(x) x$graph)
+      same <- !any(vapply(graphs, is.null, logical(1))) &&
+        all(vapply(graphs, identical, logical(1), graphs[[1L]]))
+    }
+    if (!same)
+      stop("Information criteria require verifiable common graph domain and focal sites. ",
+           "Refit older objects with the current package.", call. = FALSE)
+  }
 
   is_wishart <- grepl("wishart", families, fixed = TRUE)
   if (any(is_wishart, na.rm = TRUE))
@@ -352,8 +395,7 @@ aic_table <- function(mod_list, AICc = FALSE, BIC = FALSE, mod_names = NULL, ver
     nu <- vapply(contracts, function(x) {
       if (is.null(x$nu) || length(x$nu) != 1L) NA_real_ else as.numeric(x$nu)
     }, numeric(1))
-    known_nu <- unique(nu[is.finite(nu)])
-    if (length(known_nu) > 1L)
+    if (any(!is.finite(nu) | nu <= 0) || length(unique(nu)) != 1L)
       stop("Wishart models must use the same effective degrees of freedom (`nu`) for a valid ",
            purpose, ".", call. = FALSE)
   }

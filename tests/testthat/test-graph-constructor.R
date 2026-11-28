@@ -22,7 +22,8 @@ test_that("the reduced graph Laplacian matches the sparse projection", {
 
   # Recover the matrix represented by the constructor's permuted LDL factor.
   parts <- Matrix::expand(g$choleski)
-  reconstructed <- crossprod(parts$P, tcrossprod(parts$L) %*% parts$P)
+  reconstructed <- Matrix::crossprod(parts$P,
+    Matrix::tcrossprod(parts$L) %*% parts$P)
   expect_equal(as.matrix(reconstructed), as.matrix(old), tolerance = 1e-12)
   expect_equal(as.matrix(reconstructed), as.matrix(principal), tolerance = 1e-12)
 

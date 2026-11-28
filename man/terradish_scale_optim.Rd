@@ -2,6 +2,8 @@
 % Please edit documentation in R/terradish_scale_optim.R
 \name{terradish_scale_optim}
 \alias{terradish_scale_optim}
+\alias{summary.terradish_scale_optim}
+\alias{print.terradish_scale_optim}
 \title{Search raster smoothing scales by refitting the model}
 \usage{
 terradish_scale_optim(
@@ -25,6 +27,10 @@ terradish_scale_optim(
   verbose = FALSE,
   ...
 )
+
+\method{summary}{terradish_scale_optim}(object, ...)
+
+\method{print}{terradish_scale_optim}(x, ...)
 }
 \arguments{
 \item{formula}{A terradish model formula.}
@@ -83,6 +89,10 @@ each outer evaluation.}
 \item{verbose}{Print outer-optimization progress?}
 
 \item{...}{Additional arguments passed to \code{\link{terradish}}.}
+
+\item{object}{A result returned by terradish_scale_optim().}
+
+\item{x}{A scale search result to print.}
 }
 \value{
 An object of class \code{"terradish_scale_optim"}, a list with:
@@ -138,6 +148,13 @@ Coordinate search updates one raster scale at a time using
 evaluates every combination in \code{scale_grid}. In both modes, failed
 terradish fits receive an infinite outer objective and are retained in the
 returned evaluation table.
+
+Scale candidates retain the original graph geometry and its active cells.
+The built-in smoothers require numeric raster layers. A custom smoother
+must also keep the graph geometry and supply values for every active cell.
+Candidates qualify for selection after both the final measurement and
+conductance optimizations converge. Read the evaluation table if the
+search returns no fit.
 }
 \examples{
 \donttest{

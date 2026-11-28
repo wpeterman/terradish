@@ -69,6 +69,22 @@ jobs:
             check/*.Rcheck/tests/*.Rout*
           if-no-files-found: ignore
 
+      - name: Check measurement and plotting compatibility
+        if: matrix.config.os == 'ubuntu-latest' && matrix.config.r == 'release'
+        shell: Rscript {0}
+        run: |
+          pkgload::load_all(".")
+          source("dev/method-audit/compatibility.R")
+          run_matrix("compatibility-results.tsv")
+
+      - name: Upload compatibility results
+        if: always() && matrix.config.os == 'ubuntu-latest' && matrix.config.r == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: method-compatibility
+          path: compatibility-results.tsv
+          if-no-files-found: ignore
+
       - name: Rebuild full executable vignette sources
         if: matrix.config.os == 'ubuntu-latest' && matrix.config.r == 'release'
         run: |

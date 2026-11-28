@@ -6,7 +6,7 @@
 \usage{
 \method{plot}{terradish}(
   x,
-  type = c("marginal_response", "fit", "surface", "marginal", "sigma"),
+  type = c("marginal_response", "fit", "surface", "marginal", "sigma", "resistance"),
   data = NULL,
   covariates = NULL,
   marginal_covariates = NULL,
@@ -18,21 +18,21 @@
   support = c("none", "focal"),
   support_probs = c(0, 1),
   clamp_covariates = NULL,
+  covariance_view = c("contrast", "full"),
   ...
 )
 }
 \arguments{
 \item{x}{A fitted \code{terradish} object.}
 
-\item{type}{One of \code{"marginal_response"} (default), \code{"fit"},
-\code{"surface"}, \code{"marginal"}, or \code{"sigma"}.}
+\item{type}{Plot type. The default is \code{"marginal_response"} when you
+supply \code{data}. With neither argument, the method reports its switch
+to \code{"fit"} in a message. See Details for the six choices.}
 
-\item{data}{The \code{terradish_graph} used when fitting \code{x}. Required
-for \code{type = "surface"}, \code{type = "marginal"}, and
-\code{type = "marginal_response"}; these types stop with an error when
-they are requested explicitly and \code{data} is missing. When both
-\code{type} and \code{data} are omitted, the \code{"fit"} plot is drawn
-with a message.}
+\item{data}{The fitted \code{terradish_graph} for marginal response and
+Gaussian marginal plots. Surface and ordinary conductance plots can use
+a compatible projection graph. Fit, resistance, and sigma diagnostics
+work without a graph.}
 
 \item{covariates}{Optional \code{SpatRaster} of covariates on their
 \strong{original (unscaled)} scale. When supplied for
@@ -47,9 +47,8 @@ names such as \code{"altitude"}; displayed panel labels are also accepted.}
 
 \item{conductance_model}{Optional conductance model factory used when fitting
 \code{x}. When omitted, \code{plot()} first tries to reuse the fitted
-conductance model stored in \code{x}; if that is unavailable, it falls back
-to \code{\link{loglinear_conductance}}. Gaussian scale-aware fits reuse the
-fitted conductance model automatically.}
+factory and fitted design in \code{x}. Gaussian plots use the stored
+smoothed covariate context.}
 
 \item{distance_per_map_unit}{Optional positive scalar used by
 \code{type = "sigma"} to convert map units into a user-facing distance
@@ -82,7 +81,11 @@ trimming, values like \code{c(0.01, 0.99)} are often useful.}
 when \code{support = "focal"}. Defaults to all numeric covariates used by
 each plot type.}
 
-\item{...}{For \code{type = "fit"}, the base-style arguments
+\item{covariance_view}{For covariance-response fit and marginal-response
+plots, \code{"contrast"} (default) centers both site dimensions.
+\code{"full"} uses the full fitted and observed covariance entries.}
+
+\item{...}{For \code{type = "fit"} or \code{"resistance"}, the base-style arguments
 \code{xlab}, \code{ylab}, \code{main}, \code{pch}, \code{cex}, and
 \code{col}; anything else is passed to the point layer
 (\code{ggplot2::geom_point()}). Ignored for the other types.}
@@ -91,63 +94,39 @@ each plot type.}
 A plot object that is returned visibly so base R auto-printing works as
 expected:
 \itemize{
-  \item \code{"fit"}: a \code{ggplot} object with observed-vs-fitted
-    pairwise distances or genetic covariance, according to the response model.
+  \item \code{"fit"} and \code{"resistance"} return a \code{ggplot} object
+    with the observed and expected values for the selected diagnostic.
   \item \code{"surface"}, \code{"marginal"}, \code{"marginal_response"},
     and \code{"sigma"}: either a single \code{ggplot} object (one panel) or
     a named list of \code{ggplot} objects (multiple panels), with one plot
-    per panel/covariate.
+    per panel or covariate. A \code{status} attribute explains missing
+    intervals or diagnostic curvature when available.
 }
 }
 \description{
-Five plot types for objects returned by \code{\link{terradish}}. The
-default type, \code{"marginal_response"}, and the \code{"surface"} and
-\code{"marginal"} types need the graph, so call
-\code{plot(fit, data = surface)}. \code{plot(fit)} alone, with neither
-\code{type} nor \code{data}, shows the \code{"fit"} plot instead and says
-so in a message. A type that needs the graph and is requested explicitly
-without \code{data} stops with an error. Only \code{type = "fit"} and
-\code{type = "sigma"} work without \code{data}.
+Plot diagnostics, conductance, response means, and smoothing kernels.
 \describe{
-  \item{\code{"fit"}}{Observed vs. fitted response values. Distance-response
-    models are shown as pairwise genetic distance against fitted resistance
-    distance; covariance-response models such as
-    \code{\link{wishart_covariance}} are shown as observed genetic covariance
-    against fitted genetic covariance.}
-  \item{\code{"surface"}}{Fitted conductance surface with asymptotic confidence
-    interval bounds, displayed in three side-by-side panels.}
-  \item{\code{"marginal"}}{Marginal association of each raster covariate with
-    conductance, varying one covariate at a time while averaging over the
-    observed values of all other model covariates, with a pointwise
-    confidence band (95\% by default; see \code{quantile}) via the delta
-    method. For Gaussian scale-aware
-    conductance models, these curves are conditional on the fitted
-    \code{sigma} values and are shown on the smoothed covariate scale. For
-    spline-expanded conductance models from
-    \code{\link{smooth_loglinear_conductance}}, panels are shown against the
-    original covariate named inside each \code{s()} term rather than against
-    the individual basis columns.}
-  \item{\code{"marginal_response"}}{Approximate response-scale marginal
-    associations obtained by mapping the marginal conductance curve through the
-    fitted measurement-model mean and adding predictive bands that combine
-    \code{theta} uncertainty, conditional \code{phi} uncertainty, and the
-    residual variance implied by \code{tau} for distance-response models.
-    Covariance-response fits from \code{\link{wishart_covariance}} are shown
-    as the average fitted genetic covariance over the modeled lower triangle.
-    For Gaussian scale-aware conductance models, the predictive bands are
-    likewise conditional on the fitted \code{sigma} values. Each curve sets
-    one covariate to a common value in every cell. In a model with a
-    single covariate this makes conductance uniform, so the curve is the
-    \code{"marginal"} conductance curve inverted and rescaled; the plot is
-    most informative when other covariates still vary across the
-    landscape.}
-  \item{\code{"sigma"}}{For Gaussian scale-aware conductance models, plots
-    the fitted Gaussian kernel against distance for each \code{sigma} term,
-    with a dashed line at the fitted distance containing 90\% of
-    the one-dimensional kernel mass and a shaded interval from the Wald
-    confidence interval of that kernel-mass distance. These distances
-    summarize the fitted smoothing kernel and are not movement or dispersal
-    distances.}
+  \item{\code{"fit"}}{Observed and fitted genetic responses on the modeled
+    scale. The diagonal line marks equality. Covariance plots show centered
+    site contrasts by default.}
+  \item{\code{"resistance"}}{Observed genetic distance against fitted
+    resistance distance for a distance-response model. This diagnostic
+    compares the response with the conductance-implied geometry.}
+  \item{\code{"surface"}}{Estimated conductance and its pointwise limits.
+    When curvature is unavailable, the estimate appears with the reason
+    the interval could not be drawn.}
+  \item{\code{"marginal"}}{Vary each numeric predictor over a range or each
+    categorical predictor across levels. The other raster values remain
+    at their observed values. Log-link models average log conductance over
+    cells and exponentiate, giving the geometric mean.}
+  \item{\code{"marginal_response"}}{Evaluate the fitted response mean after
+    setting one predictor to a common value across cells. The mean uses
+    the fitted measurement coefficients and environmental terms, averaging
+    over modeled pairs or covariance entries. The bands quantify uncertainty
+    in that mean. Gaussian curves hold smoothing scales fixed.}
+  \item{\code{"sigma"}}{Draw each fitted Gaussian kernel and the distance
+    containing 90\% of its one-dimensional mass, with a confidence interval
+    when available. These distances describe smoothing.}
 }
 }
 \details{
@@ -155,6 +134,11 @@ For \code{type = "surface"}, \code{"marginal"}, and
 \code{"marginal_response"}, optional support-constrained evaluation can be
 requested with \code{support = "focal"} to clamp selected covariates to
 empirical focal-site support before prediction.
+
+Fit and resistance plots require the original response. Slim fits
+  retain enough information for the sigma plot. Marginal plots require the
+  fitted model closures. Unavailable operations raise a
+  \code{terradish_unavailable} condition with an operation and a reason.
 }
 \section{Worked examples}{
 
@@ -183,10 +167,10 @@ fit <- terradish(Fst ~ altitude + forestcover, surface,
                  measurement_model = mlpe)
 
 # The default type needs the graph: approximate response-scale marginal
-# associations with predictive bands.
+# associations with intervals for the mean response.
 plot(fit, data = surface)
 
-# Observed vs. fitted pairwise genetic distances (no graph needed).
+# Observed and fitted genetic distances on the measurement-model scale.
 # plot(fit) with no other arguments draws this plot and says so.
 plot(fit, type = "fit")
 

@@ -57,7 +57,8 @@ test_that("default model labels append [mlpe:n] when pairwise covariates are pre
     aic = 30,
     df = 2,
     convergence = list(code = 0L),
-    fit = list(subproblem = list(convergence = 0L)),
+    fit = list(response = diag(6), subproblem = list(convergence = 0L)),
+    comparison = list(graph_domain = "test-domain"),
     submodels = list(g = mlpe)
   )
   fit_joint <- list(
@@ -67,7 +68,8 @@ test_that("default model labels append [mlpe:n] when pairwise covariates are pre
     aic = 28,
     df = 3,
     convergence = list(code = 0L),
-    fit = list(subproblem = list(convergence = 0L)),
+    fit = list(response = diag(6), subproblem = list(convergence = 0L)),
+    comparison = list(graph_domain = "test-domain"),
     submodels = list(g = g_joint)
   )
 
@@ -92,7 +94,8 @@ test_that("aic_table rejects incomparable likelihoods, responses, and nu", {
       convergence = list(code = 0L),
       fit = list(response = response, subproblem = list(convergence = 0L)),
       submodels = list(g = model),
-      comparison = terradish:::.terradish_comparison_contract(model, nu, response)
+      comparison = c(terradish:::.terradish_comparison_contract(model, nu, response),
+                     list(graph_domain = "test-domain"))
     )
   }
 
@@ -134,7 +137,8 @@ test_that("aic_table keeps log-likelihoods aligned when model labels repeat", {
       convergence = list(code = 0L),
       fit = list(response = response, subproblem = list(convergence = 0L)),
       submodels = list(g = mlpe),
-      comparison = terradish:::.terradish_comparison_contract(mlpe)
+      comparison = c(terradish:::.terradish_comparison_contract(mlpe),
+                     list(graph_domain = "test-domain"))
     )
   }
 

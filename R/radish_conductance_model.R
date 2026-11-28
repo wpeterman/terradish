@@ -47,13 +47,11 @@ assemble_model_matrix <- function(formula, spdat, check_rank = TRUE)
   stopifnot(is.data.frame(spdat))
 
   # check if formula is consistent with data, remove response, add intercept
-  formula_covariates <- attr(delete.response(terms(formula)), "factors")
+  formula <- .terradish_rhs(formula)
+  formula_covariates <- attr(terms(formula, data = spdat), "factors")
   if (length(formula_covariates) > 0)
   {
-    # Use all.vars() so that in-line transformations such as I(x^2) or
-    # interactions x:z do not appear as required column names; only the
-    # underlying raw variables need to be present in the data frame.
-    stopifnot(all.vars(formula) %in% colnames(spdat))
+    # Keep the formula environment so transformations can use fitted constants.
     formula <- reformulate(colnames(formula_covariates), env = environment(formula))
 
     # if any layers are not in formula, remove them
@@ -216,7 +214,7 @@ assemble_model_matrix <- function(formula, spdat, check_rank = TRUE)
   if (length(param_labels))
   {
     param_formula <- reformulate(param_labels, env = environment(formula))
-    param_vars <- all.vars(param_formula)
+    param_vars <- intersect(all.vars(param_formula), names(x))
     if (is.null(param_spec)) {
       param_x <- assemble_model_matrix(param_formula, x[, param_vars, drop = FALSE],
                                        check_rank = fitting_basis)

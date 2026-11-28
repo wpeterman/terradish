@@ -232,6 +232,7 @@ summary(fit_snp_mlpe_env)
 #> Number of function calls: 12
 #> Number of optimization steps: 5
 #> Convergence: converged | projected gradient: 4.08e-10
+#> Final measurement optimization code: 0
 #> Norm of gradient at MLE: 4.084646e-10
 #>
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):

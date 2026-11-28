@@ -1,53 +1,28 @@
 #' Plot a fitted model: fit, surface, marginal curves, and smoothing kernels
 #'
-#' Five plot types for objects returned by \code{\link{terradish}}. The
-#' default type, \code{"marginal_response"}, and the \code{"surface"} and
-#' \code{"marginal"} types need the graph, so call
-#' \code{plot(fit, data = surface)}. \code{plot(fit)} alone, with neither
-#' \code{type} nor \code{data}, shows the \code{"fit"} plot instead and says
-#' so in a message. A type that needs the graph and is requested explicitly
-#' without \code{data} stops with an error. Only \code{type = "fit"} and
-#' \code{type = "sigma"} work without \code{data}.
+#' Plot diagnostics, conductance, response means, and smoothing kernels.
 #' \describe{
-#'   \item{\code{"fit"}}{Observed vs. fitted response values. Distance-response
-#'     models are shown as pairwise genetic distance against fitted resistance
-#'     distance; covariance-response models such as
-#'     \code{\link{wishart_covariance}} are shown as observed genetic covariance
-#'     against fitted genetic covariance.}
-#'   \item{\code{"surface"}}{Fitted conductance surface with asymptotic confidence
-#'     interval bounds, displayed in three side-by-side panels.}
-#'   \item{\code{"marginal"}}{Marginal association of each raster covariate with
-#'     conductance, varying one covariate at a time while averaging over the
-#'     observed values of all other model covariates, with a pointwise
-#'     confidence band (95\% by default; see \code{quantile}) via the delta
-#'     method. For Gaussian scale-aware
-#'     conductance models, these curves are conditional on the fitted
-#'     \code{sigma} values and are shown on the smoothed covariate scale. For
-#'     spline-expanded conductance models from
-#'     \code{\link{smooth_loglinear_conductance}}, panels are shown against the
-#'     original covariate named inside each \code{s()} term rather than against
-#'     the individual basis columns.}
-#'   \item{\code{"marginal_response"}}{Approximate response-scale marginal
-#'     associations obtained by mapping the marginal conductance curve through the
-#'     fitted measurement-model mean and adding predictive bands that combine
-#'     \code{theta} uncertainty, conditional \code{phi} uncertainty, and the
-#'     residual variance implied by \code{tau} for distance-response models.
-#'     Covariance-response fits from \code{\link{wishart_covariance}} are shown
-#'     as the average fitted genetic covariance over the modeled lower triangle.
-#'     For Gaussian scale-aware conductance models, the predictive bands are
-#'     likewise conditional on the fitted \code{sigma} values. Each curve sets
-#'     one covariate to a common value in every cell. In a model with a
-#'     single covariate this makes conductance uniform, so the curve is the
-#'     \code{"marginal"} conductance curve inverted and rescaled; the plot is
-#'     most informative when other covariates still vary across the
-#'     landscape.}
-#'   \item{\code{"sigma"}}{For Gaussian scale-aware conductance models, plots
-#'     the fitted Gaussian kernel against distance for each \code{sigma} term,
-#'     with a dashed line at the fitted distance containing 90\% of
-#'     the one-dimensional kernel mass and a shaded interval from the Wald
-#'     confidence interval of that kernel-mass distance. These distances
-#'     summarize the fitted smoothing kernel and are not movement or dispersal
-#'     distances.}
+#'   \item{\code{"fit"}}{Observed and fitted genetic responses on the modeled
+#'     scale. The diagonal line marks equality. Covariance plots show centered
+#'     site contrasts by default.}
+#'   \item{\code{"resistance"}}{Observed genetic distance against fitted
+#'     resistance distance for a distance-response model. This diagnostic
+#'     compares the response with the conductance-implied geometry.}
+#'   \item{\code{"surface"}}{Estimated conductance and its pointwise limits.
+#'     When curvature is unavailable, the estimate appears with the reason
+#'     the interval could not be drawn.}
+#'   \item{\code{"marginal"}}{Vary each numeric predictor over a range or each
+#'     categorical predictor across levels. The other raster values remain
+#'     at their observed values. Log-link models average log conductance over
+#'     cells and exponentiate, giving the geometric mean.}
+#'   \item{\code{"marginal_response"}}{Evaluate the fitted response mean after
+#'     setting one predictor to a common value across cells. The mean uses
+#'     the fitted measurement coefficients and environmental terms, averaging
+#'     over modeled pairs or covariance entries. The bands quantify uncertainty
+#'     in that mean. Gaussian curves hold smoothing scales fixed.}
+#'   \item{\code{"sigma"}}{Draw each fitted Gaussian kernel and the distance
+#'     containing 90\% of its one-dimensional mass, with a confidence interval
+#'     when available. These distances describe smoothing.}
 #' }
 #'
 #' For \code{type = "surface"}, \code{"marginal"}, and
@@ -56,14 +31,16 @@
 #' empirical focal-site support before prediction.
 #'
 #' @param x A fitted \code{terradish} object.
-#' @param type One of \code{"marginal_response"} (default), \code{"fit"},
-#'   \code{"surface"}, \code{"marginal"}, or \code{"sigma"}.
-#' @param data The \code{terradish_graph} used when fitting \code{x}. Required
-#'   for \code{type = "surface"}, \code{type = "marginal"}, and
-#'   \code{type = "marginal_response"}; these types stop with an error when
-#'   they are requested explicitly and \code{data} is missing. When both
-#'   \code{type} and \code{data} are omitted, the \code{"fit"} plot is drawn
-#'   with a message.
+#' @param type Plot type. The default is \code{"marginal_response"} when you
+#'   supply \code{data}. With neither argument, the method reports its switch
+#'   to \code{"fit"} in a message. See Details for the six choices.
+#' @param data The fitted \code{terradish_graph} for marginal response and
+#'   Gaussian marginal plots. Surface and ordinary conductance plots can use
+#'   a compatible projection graph. Fit, resistance, and sigma diagnostics
+#'   work without a graph.
+#' @param covariance_view For covariance-response fit and marginal-response
+#'   plots, \code{"contrast"} (default) centers both site dimensions.
+#'   \code{"full"} uses the full fitted and observed covariance entries.
 #' @param covariates Optional \code{SpatRaster} of covariates on their
 #'   \strong{original (unscaled)} scale. When supplied for
 #'   \code{type = "marginal"}, the x-axis of each panel is back-transformed to
@@ -75,9 +52,8 @@
 #'   names such as \code{"altitude"}; displayed panel labels are also accepted.
 #' @param conductance_model Optional conductance model factory used when fitting
 #'   \code{x}. When omitted, \code{plot()} first tries to reuse the fitted
-#'   conductance model stored in \code{x}; if that is unavailable, it falls back
-#'   to \code{\link{loglinear_conductance}}. Gaussian scale-aware fits reuse the
-#'   fitted conductance model automatically.
+#'   factory and fitted design in \code{x}. Gaussian plots use the stored
+#'   smoothed covariate context.
 #' @param distance_per_map_unit Optional positive scalar used by
 #'   \code{type = "sigma"} to convert map units into a user-facing distance
 #'   unit such as kilometers.
@@ -102,7 +78,7 @@
 #' @param clamp_covariates Optional character vector of covariate names to clamp
 #'   when \code{support = "focal"}. Defaults to all numeric covariates used by
 #'   each plot type.
-#' @param ... For \code{type = "fit"}, the base-style arguments
+#' @param ... For \code{type = "fit"} or \code{"resistance"}, the base-style arguments
 #'   \code{xlab}, \code{ylab}, \code{main}, \code{pch}, \code{cex}, and
 #'   \code{col}; anything else is passed to the point layer
 #'   (\code{ggplot2::geom_point()}). Ignored for the other types.
@@ -111,13 +87,18 @@
 #' A plot object that is returned visibly so base R auto-printing works as
 #' expected:
 #' \itemize{
-#'   \item \code{"fit"}: a \code{ggplot} object with observed-vs-fitted
-#'     pairwise distances or genetic covariance, according to the response model.
+#'   \item \code{"fit"} and \code{"resistance"} return a \code{ggplot} object
+#'     with the observed and expected values for the selected diagnostic.
 #'   \item \code{"surface"}, \code{"marginal"}, \code{"marginal_response"},
 #'     and \code{"sigma"}: either a single \code{ggplot} object (one panel) or
 #'     a named list of \code{ggplot} objects (multiple panels), with one plot
-#'     per panel/covariate.
+#'     per panel or covariate. A \code{status} attribute explains missing
+#'     intervals or diagnostic curvature when available.
 #' }
+#' @details Fit and resistance plots require the original response. Slim fits
+#'   retain enough information for the sigma plot. Marginal plots require the
+#'   fitted model closures. Unavailable operations raise a
+#'   \code{terradish_unavailable} condition with an operation and a reason.
 #'
 #' @section Worked examples:
 #' \code{vignette("v01-getting-started", package = "terradish")},
@@ -148,10 +129,10 @@
 #'                  measurement_model = mlpe)
 #'
 #' # The default type needs the graph: approximate response-scale marginal
-#' # associations with predictive bands.
+#' # associations with intervals for the mean response.
 #' plot(fit, data = surface)
 #'
-#' # Observed vs. fitted pairwise genetic distances (no graph needed).
+#' # Observed and fitted genetic distances on the measurement-model scale.
 #' # plot(fit) with no other arguments draws this plot and says so.
 #' plot(fit, type = "fit")
 #'
@@ -175,7 +156,7 @@
 #' @export
 plot.terradish <- function(x,
                             type = c("marginal_response", "fit", "surface",
-                                     "marginal", "sigma"),
+                                     "marginal", "sigma", "resistance"),
                             data = NULL,
                             covariates = NULL,
                             marginal_covariates = NULL,
@@ -187,6 +168,7 @@ plot.terradish <- function(x,
                             support = c("none", "focal"),
                             support_probs = c(0, 1),
                             clamp_covariates = NULL,
+                            covariance_view = c("contrast", "full"),
                             ...)
 {
   # The default type needs the graph. When neither `type` nor `data` was
@@ -201,17 +183,22 @@ plot.terradish <- function(x,
     type <- "fit"
   }
   support <- match.arg(support)
-  if (!identical(type, "fit"))
+  covariance_view <- match.arg(covariance_view)
+  if (type %in% c("surface", "marginal", "marginal_response", "sigma"))
+    .confidence_level(quantile, "quantile")
+  if (type %in% c("marginal", "marginal_response"))
   {
-    .terradish_require_submodels(x, paste0("plot(type = \"", type, "\")"))
+    .terradish_require_submodels(x, paste0("plot(type = '", type, "')"))
     conductance_model <- .resolve_plot_conductance_model(x, conductance_model)
   }
-  n <- as.integer(if (is.null(n))
-    if (identical(type, "marginal_response")) 100L else 200L
-  else
-    n)
+  if (is.null(n)) n <- if (type == "marginal_response") 100L else 200L
+  if (type %in% c("marginal", "marginal_response", "sigma") &&
+      (!is.numeric(n) || length(n) != 1L || !is.finite(n) || n < 2 ||
+       n > .Machine$integer.max || n != as.integer(n)))
+    stop("n must be an integer of at least two plot evaluation points.", call. = FALSE)
   out <- switch(type,
-                fit      = .plot_terradish_fit(x, ...),
+                fit      = .plot_terradish_fit(x, covariance_view = covariance_view, ...),
+                resistance = .plot_terradish_fit(x, resistance = TRUE, ...),
                 surface  = .plot_terradish_surface(x, data, quantile,
                                                    support = support,
                                                    support_probs = support_probs,
@@ -228,6 +215,7 @@ plot.terradish <- function(x,
                 marginal_response = .plot_terradish_marginal(x, data, covariates,
                                                              conductance_model, quantile, n,
                                                              response_scale = TRUE,
+                                                             covariance_view = covariance_view,
                                                              marginal_covariates = marginal_covariates,
                                                              support = support,
                                                              support_probs = support_probs,
@@ -278,7 +266,18 @@ plot.radish <- function(x, ...) plot.terradish(x, ...)
       isTRUE(attr(fitted_model, "gaussian_scale", exact = TRUE)))
     return(fitted_model)
 
-  loglinear_conductance
+  factory <- fit$submodels$f_factory
+  if (identical(factory, loglinear_conductance))
+  {
+    reference <- fitted_model
+    factory <- function(formula, x) .loglinear_prediction_model(reference, x)
+    class(factory) <- class(loglinear_conductance)
+    attr(factory, "link") <- "log"
+  }
+  if (!is.function(factory))
+    .terradish_unavailable("Marginal plotting", "missing_design",
+      "Marginal plotting requires a retained conductance model factory.")
+  factory
 }
 
 .conductance_factory_uses_log_link <- function(conductance_model_factory)
@@ -290,10 +289,8 @@ plot.radish <- function(x, ...) plot.terradish(x, ...)
 
 .fit_uses_covariance_response <- function(fit)
 {
-  identical(fit$submodels$g, wishart_covariance) ||
-    (!is.null(fit$fit$response) &&
-       is.matrix(fit$fit$response) &&
-       any(abs(diag(fit$fit$response)) > sqrt(.Machine$double.eps)))
+  identical(.terradish_fit_comparison_contract(fit)$likelihood_family,
+            "wishart_covariance")
 }
 
 .terradish_plot_number <- function(x)
@@ -463,32 +460,20 @@ print.terradish_plot_list <- function(x, ...)
                                   distance_per_map_unit = NULL,
                                   distance_unit = NULL)
 {
-  info <- attr(fit$submodels$f, "gaussian_scale_info", exact = TRUE)
-  if (is.null(info))
-    stop('plot(type = "sigma") is only available for Gaussian scale-aware conductance models.',
-         call. = FALSE)
-
-  sigma_table <- suppressWarnings(
-    gaussian_scale_summary(
-      fit,
-      distance_per_map_unit = distance_per_map_unit,
-      distance_unit = distance_unit
-    )
-  )
+  sigma_table <- gaussian_scale_summary(fit, distance_per_map_unit = distance_per_map_unit,
+                                       distance_unit = distance_unit)
   sigma_names <- paste0("sigma.", sigma_table$covariate)
-  vcov_theta <- .safe_hessian_inverse(fit$fit$hessian)
-  if (is.null(rownames(vcov_theta)) || is.null(colnames(vcov_theta)))
-    dimnames(vcov_theta) <- list(names(coef(fit)), names(coef(fit)))
-
-  sigma_se <- sqrt(pmax(diag(vcov_theta)[sigma_names], 0))
-  z_ci <- qnorm((1 + quantile) / 2)
-  sigma_lower <- pmax(sigma_table$sigma - z_ci * sigma_se, sigma_table$sigma_lower)
-  sigma_upper <- pmin(sigma_table$sigma + z_ci * sigma_se, sigma_table$sigma_upper)
+  ci <- confint.terradish(fit, parm = sigma_names, level = quantile)
+  status <- attr(ci, "status", exact = TRUE)
+  sigma_lower <- ci[, 1L]
+  sigma_upper <- ci[, 2L]
 
   kernel_mass <- 0.9
   z_mass <- qnorm((1 + kernel_mass) / 2)
   distance_scale <- if (is.null(distance_per_map_unit)) 1 else distance_per_map_unit
-  distance_label <- if (is.null(distance_unit)) "map units" else distance_unit
+  distance_label <- if (!is.null(distance_per_map_unit))
+    if (is.null(distance_unit)) "converted units" else distance_unit
+  else if (all(sigma_table$native_unit == "degrees")) "degrees" else "map units"
   sigma_plot <- sigma_table$sigma * distance_scale
   sigma_lower_plot <- sigma_lower * distance_scale
   sigma_upper_plot <- sigma_upper * distance_scale
@@ -536,9 +521,11 @@ print.terradish_plot_list <- function(x, ...)
     covariate_i <- summary_data$covariate[i]
     curve_i <- curve_data[curve_data$covariate == covariate_i, , drop = FALSE]
     summary_i <- summary_data[i, , drop = FALSE]
+    band <- summary_i[is.finite(summary_i$distance_lower) &
+                      is.finite(summary_i$distance_upper), , drop = FALSE]
 
     ggplot(curve_i, aes(x = distance, y = weight)) +
-      geom_rect(data = summary_i,
+      geom_rect(data = band,
                 aes(xmin = distance_lower, xmax = distance_upper,
                     ymin = -Inf, ymax = Inf),
                 inherit.aes = FALSE, fill = "grey80", alpha = 0.5) +
@@ -554,118 +541,113 @@ print.terradish_plot_list <- function(x, ...)
       scale_y_continuous(labels = .terradish_plot_number) +
       labs(title = covariate_i,
            x = paste0("Distance (", distance_label, ")"),
-           y = "Weight") +
+           y = "Weight", subtitle = if (!is.null(status)) status$reason) +
       .terradish_plot_theme()
   })
   names(plots) <- summary_data$covariate
-  .finalize_panel_plots(plots)
+  out <- .finalize_panel_plots(plots)
+  attr(out, "status") <- status
+  out
 }
 
 
 # ---- internal helpers -------------------------------------------------------
 
 # Observed vs. fitted plot
-.plot_terradish_fit <- function(fit,
-                                 xlab = NULL,
-                                 ylab = NULL,
-                                 main = "",
-                                 pch = 19,
-                                 cex  = 0.6,
-                                 col  = "#00000099",
-                                 ...)
+.center_response <- function(S)
 {
-  obs <- fit$fit$response
-  if (.fit_uses_covariance_response(fit))
-  {
-    pred <- fitted(fit, "response")
-    keep <- lower.tri(obs, diag = TRUE)
-    if (is.null(xlab))
-      xlab <- "Genetic covariance (fitted)"
-    if (is.null(ylab))
-      ylab <- "Genetic covariance (observed)"
-  }
-  else
-  {
-    pred <- fitted(fit, "distance")
-    keep <- lower.tri(obs)
-    if (is.null(xlab))
-      xlab <- "Resistance distance (fitted)"
-    if (is.null(ylab))
-      ylab <- "Genetic distance (observed)"
-  }
+  center <- rowMeans(S)
+  S - outer(center, center, "+") + mean(center)
+}
 
-  # Use one matrix triangle to avoid duplicate symmetric values. For covariance
-  # responses, keep the diagonal because it is part of the modeled response.
-  obs_v  <- obs[keep]
-  pred_v <- pred[keep]
-  plot_data <- data.frame(observed = obs_v, fitted = pred_v)
-  lm_fit <- lm(observed ~ fitted, data = plot_data)
-
-  ggplot(plot_data, aes(x = fitted, y = observed)) +
+.plot_terradish_fit <- function(fit, xlab = NULL, ylab = NULL, main = "",
+                                 pch = 19, cex = 0.6, col = "#00000099",
+                                 resistance = FALSE, covariance_view = "contrast", ...)
+{
+  obs <- .terradish_require_response(fit, "Fit plotting")
+  family <- .terradish_fit_comparison_contract(fit)$likelihood_family
+  if (is.null(family))
+    .terradish_unavailable("Fit plotting", "unknown_measurement_family",
+      "The fit does not identify the scale of its observed response.")
+  covariance <- identical(family, "wishart_covariance")
+  if (resistance && covariance)
+    .terradish_unavailable("Resistance diagnostic", "covariance_response",
+      "The resistance diagnostic uses distance responses. Use type = 'fit' for covariance.")
+  pred <- fitted(fit, if (resistance) "distance" else "response")
+  if (covariance && covariance_view == "contrast")
+  {
+    obs <- .center_response(obs)
+    pred <- .center_response(pred)
+  }
+  label <- switch(family,
+    wishart_covariance = if (covariance_view == "contrast") "Genetic contrast covariance" else "Genetic covariance",
+    generalized_wishart_distance = "Squared genetic distance",
+    "Genetic distance")
+  if (is.null(xlab)) xlab <- if (resistance) "Resistance distance (fitted)" else paste(label, "(fitted)")
+  if (is.null(ylab)) ylab <- paste(label, "(observed)")
+  keep <- lower.tri(obs, diag = covariance)
+  plot_data <- data.frame(observed = obs[keep], fitted = pred[keep])
+  line <- if (resistance && isTRUE(stats::sd(plot_data$fitted) > 0))
+    coef(lm(observed ~ fitted, data = plot_data)) else if (!resistance) c(0, 1)
+  out <- ggplot(plot_data, aes(x = fitted, y = observed)) +
     geom_point(colour = col, shape = pch, size = 1.5 * cex, ...) +
-    geom_abline(intercept = unname(coef(lm_fit)[1]),
-                slope = unname(coef(lm_fit)[2]),
-                colour = "steelblue", linewidth = 0.8) +
     scale_x_continuous(labels = .terradish_plot_number) +
     scale_y_continuous(labels = .terradish_plot_number) +
     labs(x = xlab, y = ylab, title = main) +
     .terradish_plot_theme()
+  if (length(line) == 2L && all(is.finite(line)))
+    out <- out + geom_abline(intercept = unname(line[1L]), slope = unname(line[2L]),
+                             colour = "steelblue", linewidth = 0.8)
+  out
 }
 
-
-# Conductance surface + CI
 .plot_terradish_surface <- function(fit, data, quantile,
                                     support = c("none", "focal"),
                                     support_probs = c(0, 1),
                                     clamp_covariates = NULL)
 {
   if (is.null(data) || !inherits(data, c("terradish_graph", "radish_graph")))
-    stop('plot(type = "surface") requires `data`: ',
-         'supply the terradish_graph used for fitting.',
-         call. = FALSE)
+    .terradish_unavailable("Surface plotting", "missing_graph",
+      "Surface plotting requires `data`, the fitted or prediction graph.")
 
-  if (.no_structure_boundary(fit$fit) || is.null(fit$mle$theta))
-    stop("Cannot plot conductance surface: no conductance parameters ",
-         "estimated (IBD or boundary model).",
-         call. = FALSE)
+  cond <- conductance(data, fit, quantile = quantile, support = support,
+                      support_probs = support_probs, clamp_covariates = clamp_covariates)
+  status <- attr(cond, "status", exact = TRUE)
+  if (inherits(cond, "SpatRaster"))
+    tab <- as.data.frame(cond, xy = TRUE, na.rm = NA)
+  else
+  {
+    xy <- data$vertex_coordinates
+    if (is.null(xy) || nrow(xy) != nrow(cond))
+      .terradish_unavailable("Surface plotting", "missing_geometry",
+        "Surface plotting requires the raster stack or retained vertex coordinates.")
+    tab <- data.frame(x = xy[, 1L], y = xy[, 2L], cond, check.names = FALSE)
+  }
 
-  cond  <- conductance(data, fit,
-                       quantile = quantile,
-                       support = support,
-                       support_probs = support_probs,
-                       clamp_covariates = clamp_covariates)
-  q_pct <- round(100 * quantile)
-
-  lower_nm <- paste0("lower", q_pct)
-  upper_nm <- paste0("upper", q_pct)
-
-  # shared color range across all three panels
-  clim <- range(values(cond[[lower_nm]]),
-                values(cond[[upper_nm]]),
-                na.rm = TRUE)
-
-  panel_names <- c("Fitted conductance",
-                   paste0("Lower ", q_pct, "% CI"),
-                   paste0("Upper ", q_pct, "% CI"))
-
-  plots <- lapply(seq_along(panel_names), function(i) {
-    layer_name <- c("est", lower_nm, upper_nm)[i]
-    panel_name <- panel_names[i]
-    layer_data <- as.data.frame(cond[[layer_name]], xy = TRUE, na.rm = TRUE)
-    names(layer_data)[3] <- "conductance"
-
-    ggplot(layer_data, aes(x = x, y = y, fill = conductance)) +
-      geom_raster() +
-      coord_equal(expand = FALSE) +
+  channels <- 3:5
+  has_ci <- any(is.finite(tab[[4L]]) & is.finite(tab[[5L]]))
+  if (!has_ci) channels <- channels[1L]
+  pct <- format(100 * quantile, digits = 10L, trim = TRUE, scientific = FALSE)
+  panel_names <- c("Fitted conductance", paste0("Lower ", pct, "% CI"),
+                   paste0("Upper ", pct, "% CI"))[seq_along(channels)]
+  clim <- range(unlist(tab[channels]), finite = TRUE)
+  panels <- lapply(seq_along(channels), function(i) {
+    plotted <- data.frame(x = tab$x, y = tab$y, conductance = tab[[channels[i]]])
+    plotted <- plotted[is.finite(plotted$conductance), , drop = FALSE]
+    ggplot(plotted, aes(x = x, y = y, fill = conductance)) +
+      geom_raster() + coord_equal(expand = FALSE) +
       scale_fill_gradientn(colours = terrain.colors(100), limits = clim,
                            name = "Conductance") +
       scale_x_continuous(labels = .terradish_plot_number) +
       scale_y_continuous(labels = .terradish_plot_number) +
-      labs(title = panel_name, x = NULL, y = NULL) +
+      labs(title = panel_names[i], x = NULL, y = NULL,
+           subtitle = if (!is.null(status)) status$reason) +
       .terradish_plot_theme()
   })
-  names(plots) <- panel_names
-  .finalize_panel_plots(plots)
+  names(panels) <- panel_names
+  out <- .finalize_panel_plots(panels)
+  attr(out, "status") <- status
+  out
 }
 
 .marginal_back_transform <- function(plot_vars, x_data, data_stack, covariates)
@@ -704,34 +686,38 @@ print.terradish_plot_list <- function(x, ...)
     return(NULL)
   }
 
-  out <- lapply(matched, function(nm) {
-    if (!is.null(data_stack) &&
-        inherits(data_stack, "SpatRaster") &&
-        nm %in% names(data_stack) &&
-        ncell(data_stack[[nm]]) == ncell(covariates[[nm]]))
+  out <- list()
+  for (nm in matched)
+  {
+    if (is.null(data_stack) || !nm %in% names(data_stack) ||
+        !isTRUE(terra::compareGeom(data_stack[[nm]], covariates[[nm]], stopOnError = FALSE)))
     {
-      scaled_values <- values(data_stack[[nm]], dataframe = FALSE)[, 1]
-      original_values <- values(covariates[[nm]], dataframe = FALSE)[, 1]
-      keep <- is.finite(scaled_values) & is.finite(original_values)
-      if (sum(keep) >= 2L && sd(scaled_values[keep]) > 0)
-      {
-        map_fit <- lm(original_values[keep] ~ scaled_values[keep])
-        return(list(intercept = unname(coef(map_fit)[1]),
-                    slope = unname(coef(map_fit)[2]),
-                    label = paste0(nm, " (original scale)"),
-                    rug = unname(coef(map_fit)[1] +
-                                 coef(map_fit)[2] * x_data[[nm]])))
-      }
+      warning("Cannot recover original units for '", nm,
+              "' because the raster geometry could not be matched.", call. = FALSE)
+      next
     }
-
-    bt_mean <- global(covariates[[nm]], "mean", na.rm = TRUE)[[1]]
-    bt_sd <- global(covariates[[nm]], "sd", na.rm = TRUE)[[1]]
-    list(intercept = bt_mean,
-         slope = bt_sd,
-         label = paste0(nm, " (original scale)"),
-         rug = x_data[[nm]] * bt_sd + bt_mean)
-  })
-  names(out) <- matched
+    scaled <- values(data_stack[[nm]], dataframe = FALSE)[, 1L]
+    original <- values(covariates[[nm]], dataframe = FALSE)[, 1L]
+    keep <- is.finite(scaled) & is.finite(original)
+    if (sum(keep) < 2L || sd(scaled[keep]) <= 0)
+    {
+      warning("Cannot recover original units for '", nm, "' from a constant or missing layer.",
+              call. = FALSE)
+      next
+    }
+    mapping <- lm(original[keep] ~ scaled[keep])
+    if (max(abs(residuals(mapping))) > sqrt(.Machine$double.eps) * max(1, abs(original[keep])) ||
+        coef(mapping)[2L] <= 0)
+    {
+      warning("The supplied original layer '", nm,
+              "' does not reproduce the fitted linear scaling.", call. = FALSE)
+      next
+    }
+    intercept <- unname(coef(mapping)[1L])
+    slope <- unname(coef(mapping)[2L])
+    out[[nm]] <- list(intercept = intercept, slope = slope, label = paste0(nm, " (original scale)"),
+                      rug = intercept + slope * x_data[[nm]])
+  }
   out
 }
 
@@ -745,7 +731,9 @@ print.terradish_plot_list <- function(x, ...)
   for (i in seq_along(x_seq))
   {
     eval_data <- x_data
-    eval_data[[covariate]] <- x_seq[i]
+    eval_data[[covariate]] <- if (is.factor(x_data[[covariate]]))
+      factor(rep(x_seq[i], nrow(eval_data)), levels = levels(x_data[[covariate]]))
+    else x_seq[i]
 
     # Append the original data so the temporary model matrix is full rank even
     # when the focal covariate is constant over the prediction block.
@@ -763,7 +751,7 @@ print.terradish_plot_list <- function(x, ...)
                        function(k) mean(cond_vals$df__dtheta(k)[keep] /
                                           cond_vals$conductance[keep]),
                        numeric(1))
-      se_i <- sqrt(max(drop(t(grad_i) %*% vcov_theta %*% grad_i), 0))
+      se_i <- sqrt(.marginal_variance(grad_i, vcov_theta))
 
       estimates[i] <- exp(eta_hat)
       lower[i] <- exp(eta_hat - z * se_i)
@@ -775,7 +763,7 @@ print.terradish_plot_list <- function(x, ...)
       grad_i <- vapply(seq_along(theta),
                        function(k) mean(cond_vals$df__dtheta(k)[keep]),
                        numeric(1))
-      se_i <- sqrt(max(drop(t(grad_i) %*% vcov_theta %*% grad_i), 0))
+      se_i <- sqrt(.marginal_variance(grad_i, vcov_theta))
 
       lower[i] <- max(estimates[i] - z * se_i, 0)
       upper[i] <- estimates[i] + z * se_i
@@ -785,144 +773,111 @@ print.terradish_plot_list <- function(x, ...)
   data.frame(est = estimates, lower = pmin(lower, upper), upper = pmax(lower, upper))
 }
 
-.marginal_response_components <- function(fit)
+.marginal_variance <- function(gradient, covariance)
 {
-  phi <- c(fit$fit$phi[, 1])
-  if (.fit_uses_covariance_response(fit))
-  {
-    if (length(phi) == 0 || !all(c("tau", "sigma") %in% names(phi)))
-      stop('plot(type = "marginal_response") requires covariance-response ',
-           'measurement models to expose `tau` and `sigma` nuisance ',
-           'parameters.',
-           call. = FALSE)
-
-    return(list(type = "covariance",
-                tau = unname(phi["tau"]),
-                sigma = unname(phi["sigma"]),
-                vcov_phi = .safe_hessian_inverse(fit$fit$phi_hessian)))
-  }
-
-  if (length(phi) == 0 || !all(c("alpha", "beta", "tau") %in% names(phi)))
-    stop('plot(type = "marginal_response") currently requires a ',
-         'regression-style measurement model with nuisance parameters ',
-         '`alpha`, `beta`, and `tau`.',
-         call. = FALSE)
-
-  vcov_phi <- .safe_hessian_inverse(fit$fit$phi_hessian)
-  grad_template <- numeric(length(phi))
-  names(grad_template) <- names(phi)
-  grad_template["alpha"] <- 1
-
-  extra_coef <- setdiff(names(phi), c("alpha", "beta", "tau", "rho"))
-  offset <- unname(phi["alpha"])
-
-  if (length(extra_coef) > 0)
-  {
-    pairwise_covariates <- attr(fit$submodels$g, "pairwise_covariates")
-    if (is.null(pairwise_covariates))
-      stop('plot(type = "marginal_response") cannot infer endpoint-covariate ',
-           'offsets for this measurement model.',
-           call. = FALSE)
-
-    z_means <- colMeans(.as_pairwise_covariate_matrix(pairwise_covariates))
-    if (!all(extra_coef %in% names(z_means)))
-      stop('plot(type = "marginal_response") found nuisance coefficients ',
-           'without matching endpoint-covariate columns.',
-           call. = FALSE)
-
-    grad_template[extra_coef] <- z_means[extra_coef]
-    offset <- offset + sum(phi[extra_coef] * z_means[extra_coef])
-  }
-
-  tau_var <- if ("tau" %in% rownames(vcov_phi))
-    max(vcov_phi["tau", "tau"], 0)
-  else
-    0
-
-  list(offset = offset,
-       type = "distance",
-       beta = unname(phi["beta"]),
-       grad_template = grad_template,
-       vcov_phi = vcov_phi,
-       residual_var = exp(-unname(phi["tau"]) + 0.5 * tau_var))
+  active <- which(gradient != 0)
+  if (!length(active)) return(0)
+  V <- covariance[active, active, drop = FALSE]
+  if (any(!is.finite(V))) return(NA_real_)
+  value <- as.numeric(crossprod(gradient[active], V %*% gradient[active]))
+  if (is.finite(value) && value >= 0) value else NA_real_
 }
 
-.marginal_response_summary_covariance <- function(formula, x_data, x_seq,
-                                                  covariate,
-                                                  conductance_model_factory,
-                                                  theta, vcov_theta,
-                                                  response_components,
-                                                  quantile, graph_data)
+.marginal_response_components <- function(fit, covariance_view = "contrast",
+                                          theta_scale = "external")
 {
-  z       <- qnorm((1 + quantile) / 2)
-  N       <- nrow(x_data)
-  n_focal <- length(graph_data$demes)
-  n_resp  <- n_focal * (n_focal + 1L) / 2L
-  estimates <- lower <- upper <- numeric(length(x_seq))
+  family <- .terradish_fit_comparison_contract(fit)$likelihood_family
+  if (is.null(family))
+    .terradish_unavailable("Marginal response", "unknown_measurement_family",
+      "Marginal response requires a known built-in measurement family.")
+  phi <- fit$fit$phi[, 1L]
+  n <- nobs.terradish(fit)
+  offset_gradient <- setNames(numeric(length(phi)), names(phi))
+  slope <- if (family == "gaussian_distance") "beta" else "tau"
+  if (!slope %in% names(phi))
+    .terradish_unavailable("Marginal response", "missing_nuisance",
+      "Marginal response requires the fitted measurement slope.")
 
-  # Average fitted covariance over the modeled lower triangle, including the
-  # diagonal. Use a symmetric weight matrix because E is symmetric but the
-  # Laplacian adjoint receives a full matrix gradient.
-  W <- matrix(1 / (2 * n_resp), n_focal, n_focal)
-  diag(W) <- 1 / n_resp
-  Zn <- .graph_rhs(graph_data, N)
-  solver_reuse_state <- NULL
-
-  tau <- response_components$tau
-  nugget <- exp(response_components$sigma)
-  vcov_phi <- response_components$vcov_phi
-
-  for (i in seq_along(x_seq))
+  # A symmetric weight matrix averages each modeled pair once.
+  if (family == "wishart_covariance")
   {
-    eval_data <- x_data
-    eval_data[[covariate]] <- x_seq[i]
-    eval_data <- rbind(eval_data, x_data)
-    keep <- seq_len(N)
-
-    cond_fn <- conductance_model_factory(formula, eval_data)
-    cond_vals <- cond_fn(theta)
-    conductance <- cond_vals$conductance[keep]
-    df__dtheta_mat <- .conductance_df_dtheta_matrix(cond_vals, theta)[keep, ,
-                                                                      drop = FALSE]
-
-    solver_state <- .terradish_solver_setup(
-      graph_data, conductance,
-      solver             = "direct",
-      solver_reuse_state = solver_reuse_state
-    )
-    solve_result <- .terradish_solver_solve(solver_state, Zn)
-    G  <- as.matrix(solve_result$solution)
-    tG <- t(G)
-    solver_reuse_state <- list(
-      type      = "direct",
-      factor    = solver_state$factor,
-      signature = solver_state$signature
-    )
-
-    E_eval <- as.matrix(graph_rhs_crossprod(graph_data$demes, N, G))
-    mean_E <- mean(E_eval[lower.tri(E_eval, diag = TRUE)])
-    estimates[i] <- tau * mean_E + nugget * n_focal / n_resp
-
-    W_dQnG <- (tau * W) %*% tG
-    dl_dC  <- backpropagate_laplacian_to_conductance(W_dQnG, tG, graph_data$adj)
-    grad_theta <- c(crossprod(df__dtheta_mat, c(dl_dC)))
-
-    grad_phi <- numeric(nrow(vcov_phi))
-    names(grad_phi) <- rownames(vcov_phi)
-    if ("tau" %in% names(grad_phi))
-      grad_phi["tau"] <- mean_E
-    if ("sigma" %in% names(grad_phi))
-      grad_phi["sigma"] <- nugget * n_focal / n_resp
-
-    var_theta <- max(drop(t(grad_theta) %*% vcov_theta %*% grad_theta), 0)
-    var_phi <- max(drop(t(grad_phi) %*% vcov_phi %*% grad_phi), 0)
-    pred_se <- sqrt(var_theta + var_phi)
-
-    lower[i] <- estimates[i] - z * pred_se
-    upper[i] <- estimates[i] + z * pred_se
+    n_entries <- n * (n + 1) / 2
+    W <- matrix(1 / (2 * n_entries), n, n)
+    diag(W) <- 1 / n_entries
+    if (covariance_view == "contrast") W <- .center_response(W)
+  }
+  else
+  {
+    W <- matrix(-2 / (n * (n - 1)), n, n)
+    diag(W) <- 2 / n
   }
 
-  data.frame(est = estimates, lower = pmin(lower, upper), upper = pmax(lower, upper))
+  if (family == "gaussian_distance")
+  {
+    offset_gradient["alpha"] <- 1
+    columns <- fit$comparison$measurement_columns
+    if (!is.null(columns)) offset_gradient[colnames(columns)] <- colMeans(columns)
+    offset <- sum(phi * offset_gradient)
+  }
+  else
+  {
+    kernels <- attr(fit$submodels$g, "kernel_covariates", exact = TRUE)
+    if (!is.null(kernels))
+    {
+      weights <- vapply(seq_len(dim(kernels)[3L]), function(i) sum(W * kernels[, , i]), numeric(1))
+      kernel_names <- dimnames(kernels)[[3L]]
+      if (is.null(kernel_names)) kernel_names <- paste0("kernel_", seq_along(weights))
+      offset_gradient[paste0("lambda_", sub("^kernel_", "", kernel_names))] <- weights
+    }
+    offset <- sum(phi * offset_gradient)
+    nugget <- exp(phi[["sigma"]]) * sum(diag(W))
+    offset <- offset + nugget
+    offset_gradient["sigma"] <- nugget
+  }
+
+  V <- .information_covariance(fit$fit$phi_hessian, names(phi), omit = .nuisance_omitted(fit))
+  sensitivity <- fit$fit$phi_sensitivity
+  if (!is.null(sensitivity) && theta_scale == "external")
+    sensitivity <- sweep(sensitivity, 2L,
+      .conductance_model_parameter_scale(fit$submodels$f_internal), "/")
+  list(W = W, offset = offset, slope = unname(phi[[slope]]),
+       slope_name = slope, offset_gradient = offset_gradient,
+       vcov = V, sensitivity = sensitivity,
+       solver = if (is.null(fit$fit_settings$solver)) "direct" else fit$fit_settings$solver,
+       solver_control = fit$fit_settings$solver_control)
+}
+
+.marginal_response_point <- function(conductance, derivative, graph, rhs,
+                                     components, vcov, z, reuse)
+{
+  solver <- .terradish_solver_setup(graph, conductance, solver = components$solver,
+    solver_control = components$solver_control, solver_reuse_state = reuse)
+  solved <- .terradish_solver_solve(solver, rhs)
+  G <- as.matrix(solved$solution)
+  E <- graph_rhs_crossprod(graph$demes, length(conductance), G)
+  W <- components$W
+  quantity <- sum(W * E)
+  estimate <- components$offset + components$slope * quantity
+  derivative_phi <- components$offset_gradient
+  derivative_phi[components$slope_name] <- quantity
+  derivative_theta <- components$slope * c(crossprod(derivative, c(
+    backpropagate_laplacian_to_conductance(W %*% t(G), t(G), graph$adj))))
+  # The profiled nuisance parameters move with conductance. Gaussian plots
+  # use the beta columns of this derivative while holding the scales fixed.
+  if (!is.null(components$sensitivity))
+  {
+    columns <- match(colnames(vcov), colnames(components$sensitivity))
+    J <- components$sensitivity
+    if (length(columns) == length(derivative_theta) && !anyNA(columns))
+      derivative_theta <- derivative_theta + c(derivative_phi %*% J[, columns, drop = FALSE])
+  }
+  se <- sqrt(.marginal_variance(derivative_theta, vcov) +
+             .marginal_variance(derivative_phi, components$vcov))
+  reuse <- if (identical(solver$type, "direct"))
+    list(type = "direct", factor = solver$factor, handle = solver$handle,
+         signature = solver$signature)
+  list(est = estimate, lower = estimate - z * se, upper = estimate + z * se,
+       reuse = reuse)
 }
 
 .marginal_response_summary <- function(formula, x_data, x_seq, covariate,
@@ -930,115 +885,36 @@ print.terradish_plot_list <- function(x, ...)
                                        vcov_theta, response_components,
                                        quantile, graph_data)
 {
-  if (identical(response_components$type, "covariance"))
-    return(.marginal_response_summary_covariance(
-      formula = formula,
-      x_data = x_data,
-      x_seq = x_seq,
-      covariate = covariate,
-      conductance_model_factory = conductance_model_factory,
-      theta = theta,
-      vcov_theta = vcov_theta,
-      response_components = response_components,
-      quantile = quantile,
-      graph_data = graph_data
-    ))
-
-  z       <- qnorm((1 + quantile) / 2)
-  N       <- nrow(x_data)
-  n_focal <- length(graph_data$demes)
+  z <- qnorm((1 + quantile) / 2)
+  N <- nrow(x_data)
+  rhs <- .graph_rhs(graph_data, N)
   estimates <- lower <- upper <- numeric(length(x_seq))
-
-  # Analytical weight matrix for d(mean_R_ij)/d(E_kl).
-  # mean_R = (2 / (n*(n-1))) * sum_{i<j} (E_ii + E_jj - 2*E_ij), so:
-  #   d(mean_R)/d(E_ii)  =  2/n        (each diagonal enters n-1 pairs)
-  #   d(mean_R)/d(E_ij)  = -4/(n*(n-1))  (each off-diagonal enters one pair)
-  W      <- matrix(-4 / (n_focal * (n_focal - 1L)), n_focal, n_focal)
-  diag(W) <- 2 / n_focal
-
-  # Pre-compute the fixed RHS matrix (does not change with conductance).
-  Zn <- .graph_rhs(graph_data, N)
-
-  # Reuse the Cholesky symbolic factorization across evaluation points:
-  # only the numeric values change between iterations, not the sparsity pattern.
-  solver_reuse_state <- NULL
-
+  reuse <- NULL
   for (i in seq_along(x_seq))
   {
-    # Set the focal covariate to x_seq[i] across all raster cells; keep all
-    # other covariates at their observed values.  Append the original rows so
-    # that model.matrix stays full-rank for I()-wrapped or interacted terms.
-    eval_data        <- x_data
-    eval_data[[covariate]] <- x_seq[i]
-    eval_data        <- rbind(eval_data, x_data)
-    keep             <- seq_len(N)
-
-    cond_fn   <- conductance_model_factory(formula, eval_data)
-    cond_vals <- cond_fn(theta)
-
-    conductance    <- cond_vals$conductance[keep]
-    df__dtheta_mat <- .conductance_df_dtheta_matrix(cond_vals, theta)[keep, , drop = FALSE]
-
-    # Solve the reduced Laplacian for the current conductance surface,
-    # reusing the symbolic Cholesky factorization from the previous iteration.
-    solver_state <- .terradish_solver_setup(
-      graph_data, conductance,
-      solver             = "direct",
-      solver_reuse_state = solver_reuse_state
-    )
-    solve_result <- .terradish_solver_solve(solver_state, Zn)
-    G  <- as.matrix(solve_result$solution)   # (N-1) x n_focal
-    tG <- t(G)                               # n_focal x (N-1)
-
-    # Carry the Cholesky factor forward: update() reuses the symbolic
-    # factorization so only the numeric refactorization is repeated.
-    solver_reuse_state <- list(
-      type      = "direct",
-      factor    = solver_state$factor,
-      signature = solver_state$signature
-    )
-
-    # Genuine effective resistance distances among focal populations.
-    E_eval <- graph_rhs_crossprod(graph_data$demes, N, G)  # n_focal x n_focal
-    R_eval <- dist_from_cov(as.matrix(E_eval))             # n_focal x n_focal
-    mean_R <- mean(R_eval[lower.tri(R_eval)])
-
-    # Fitted response on the observed genetic-distance scale.
-    estimates[i] <- response_components$offset +
-      response_components$beta * mean_R
-
-    # Gradient of mean_R w.r.t. theta via the adjoint (backpropagation) method.
-    # This mirrors exactly what terradish_algorithm does for dl/d(theta), but
-    # substituting W (the gradient of mean_R w.r.t. E) in place of the
-    # measurement-model gradient dl/dE, no additional Laplacian solves needed.
-    W_dQnG <- W %*% tG
-    dl_dC  <- backpropagate_laplacian_to_conductance(W_dQnG, tG, graph_data$adj)
-    grad_mean_R_theta <- c(crossprod(df__dtheta_mat, c(dl_dC)))
-
-    # Delta-method variance: theta uncertainty propagated through beta * mean_R,
-    # plus phi (intercept/slope/precision) uncertainty, plus residual variance.
-    grad_phi         <- response_components$grad_template
-    grad_phi["beta"] <- grad_phi["beta"] + mean_R
-
-    var_theta <- response_components$beta^2 *
-      max(drop(t(grad_mean_R_theta) %*% vcov_theta %*% grad_mean_R_theta), 0)
-    var_phi   <- max(drop(t(grad_phi) %*% response_components$vcov_phi %*%
-                            grad_phi), 0)
-    pred_se   <- sqrt(var_theta + var_phi +
-                      max(response_components$residual_var, 0))
-
-    lower[i] <- estimates[i] - z * pred_se
-    upper[i] <- estimates[i] + z * pred_se
+    updated <- x_data
+    updated[[covariate]] <- if (is.factor(x_data[[covariate]]))
+      factor(rep(x_seq[i], N), levels = levels(x_data[[covariate]]))
+    else x_seq[i]
+    cond <- conductance_model_factory(formula, rbind(updated, x_data))(theta)
+    keep <- seq_len(N)
+    point <- .marginal_response_point(
+      cond$conductance[keep],
+      .conductance_df_dtheta_matrix(cond, theta)[keep, , drop = FALSE],
+      graph_data, rhs, response_components, vcov_theta, z, reuse)
+    estimates[i] <- point$est
+    lower[i] <- point$lower
+    upper[i] <- point$upper
+    reuse <- point$reuse
   }
-
-  data.frame(est = estimates, lower = pmin(lower, upper), upper = pmax(lower, upper))
+  data.frame(est = estimates, lower = lower, upper = upper)
 }
-
 
 # Marginal-association plots
 .plot_terradish_marginal <- function(fit, data, covariates,
                                       conductance_model_factory, quantile, n,
                                       response_scale = FALSE,
+                                      covariance_view = "contrast",
                                       marginal_covariates = NULL,
                                       support = c("none", "focal"),
                                       support_probs = c(0, 1),
@@ -1052,19 +928,34 @@ print.terradish_plot_list <- function(x, ...)
          call. = FALSE)
 
   if (.no_structure_boundary(fit$fit) || is.null(fit$mle$theta))
-    stop("Cannot plot marginal associations: no conductance parameters estimated ",
-         "(IBD or boundary model).",
-         call. = FALSE)
+    .terradish_unavailable("Marginal plotting", "no_coefficients",
+      "Marginal plots require estimated conductance coefficients. This fit is uniform or its conductance response is unidentified.")
+
+  if (response_scale && !is.null(fit$comparison$graph_domain) &&
+      !identical(.graph_domain_fingerprint(data), fit$comparison$graph_domain))
+    .terradish_unavailable("Marginal response", "different_graph_domain",
+      "Marginal response uses the fitted graph and its ordered sampling sites.")
+  components <- if (response_scale) .marginal_response_components(fit, covariance_view,
+    theta_scale = if (!is.null(fit$gaussian_scale_info)) "internal" else "external")
+  axis_label <- if (!response_scale) "Conductance" else if (components$slope_name == "beta")
+    "Predicted genetic distance" else if (.fit_uses_covariance_response(fit))
+    if (covariance_view == "contrast") "Predicted genetic contrast covariance" else "Predicted genetic covariance"
+  else "Predicted squared genetic distance"
+  V <- .terradish_conductance_vcov(fit)
+  plot_status <- attr(V, "status", exact = TRUE)
+  if (is.null(plot_status) && !is.null(components))
+    plot_status <- attr(components$vcov, "status", exact = TRUE)
 
   gaussian_plot_context <- attr(fit$submodels$f_internal,
                                 "gaussian_scale_plot_context",
                                 exact = TRUE)
   if (!is.null(gaussian_plot_context))
   {
-    response_components <- if (isTRUE(response_scale))
-      .marginal_response_components(fit)
-    else
-      NULL
+    .validate_conductance_graph(fit$submodels$f_factory, data)
+    parameters <- names(fit$mle$theta_internal)
+    internal_vcov <- .information_covariance(fit$fit$hessian_internal, parameters,
+                                              omit = gaussian_plot_context$sigma_names)
+    if (is.null(plot_status)) plot_status <- attr(internal_vcov, "status", exact = TRUE)
     support_rows <- if (identical(support, "focal"))
       .support_rows(data, support = "focal")
     else
@@ -1072,25 +963,17 @@ print.terradish_plot_list <- function(x, ...)
 
     marginal_data <- .gaussian_scale_marginal_data(
       theta = fit$mle$theta_internal,
-      vcov = .safe_hessian_inverse(fit$fit$hessian_internal),
+      vcov = internal_vcov,
       quantile = quantile,
       n = n,
       plot_context = gaussian_plot_context,
-      response_components = response_components,
+      response_components = components,
       graph_data = if (isTRUE(response_scale)) data else NULL,
       marginal_covariates = marginal_covariates,
       support_rows = support_rows,
       support_probs = support_probs,
       clamp_vars = clamp_covariates
     )
-
-    ylab <- if (isTRUE(response_scale))
-      if (.fit_uses_covariance_response(fit))
-        "Predicted genetic covariance"
-      else
-        "Predicted genetic distance"
-    else
-      "Conductance"
 
     plot_levels <- levels(marginal_data$curve_data$covariate)
     plots <- lapply(plot_levels, function(panel_name) {
@@ -1099,18 +982,21 @@ print.terradish_plot_list <- function(x, ...)
       rug_i <- marginal_data$rug_data[marginal_data$rug_data$covariate == panel_name,
                                       , drop = FALSE]
       ggplot(curve_i, aes(x = x, y = est)) +
-        geom_ribbon(aes(ymin = lower, ymax = upper),
-                    fill = "grey80", alpha = 0.5) +
+        geom_ribbon(data = curve_i[is.finite(curve_i$lower) & is.finite(curve_i$upper), ],
+                    aes(ymin = lower, ymax = upper), fill = "grey80", alpha = 0.5) +
         geom_line(linewidth = 0.6, colour = "black") +
         geom_rug(data = rug_i, aes(x = x), inherit.aes = FALSE,
                  sides = "b", linewidth = 0.3) +
         scale_x_continuous(labels = .terradish_plot_number) +
         scale_y_continuous(labels = .terradish_plot_number) +
-        labs(title = panel_name, x = NULL, y = ylab) +  # labs() so users can override y
+        labs(title = panel_name, x = NULL, y = axis_label,
+             subtitle = if (!is.null(plot_status)) plot_status$reason) +
         .terradish_plot_theme()
     })
     names(plots) <- plot_levels
-    return(.finalize_panel_plots(plots))
+    out <- .finalize_panel_plots(plots)
+    attr(out, "status") <- plot_status
+    return(out)
   }
 
   if (!inherits(conductance_model_factory,
@@ -1127,39 +1013,33 @@ print.terradish_plot_list <- function(x, ...)
   theta     <- coef(fit)
   formula   <- fit$formula
 
-  # covariance matrix of theta (same calculation as summary.terradish)
-  vcov_theta <- .safe_hessian_inverse(fit$fit$hessian)
+  vcov_theta <- V
 
   # raw variable names from the formula (not model-matrix column names)
   raw_vars <- all.vars(formula)
 
-  # restrict to continuous covariates present in data$x
   available <- intersect(raw_vars, names(data$x))
-  if (length(available) == 0)
-    stop("No formula variables found in `data$x`.", call. = FALSE)
-
-  is_cont <- vapply(data$x[, available, drop = FALSE], is.numeric, logical(1))
-  if (any(!is_cont))
-    warning("Skipping categorical covariates in marginal plots: ",
-            paste(available[!is_cont], collapse = ", "),
-            call. = FALSE)
-  plot_vars <- available[is_cont]
-  if (length(plot_vars) == 0)
-    stop("No continuous covariates available to plot.", call. = FALSE)
+  if (!length(available))
+    .terradish_unavailable("Marginal plotting", "missing_predictors",
+      "The graph lacks the fitted raster predictors.")
+  plot_vars <- available
+  numeric_vars <- plot_vars[vapply(data$x[, plot_vars, drop = FALSE], is.numeric, logical(1))]
 
   x_data_pre <- data$x[, available, drop = FALSE]
-  back_transform_pre <- .marginal_back_transform(plot_vars, x_data_pre,
+  back_transform_pre <- .marginal_back_transform(numeric_vars, x_data_pre,
                                                  data$stack, covariates)
   plot_labels <- vapply(plot_vars, function(nm) {
     if (!is.null(back_transform_pre) && nm %in% names(back_transform_pre))
       back_transform_pre[[nm]]$label
     else
-      paste0(nm, " (scaled)")
+      nm
   }, character(1))
   plot_vars <- .select_marginal_covariates(marginal_covariates, plot_vars,
                                            labels = plot_labels)
-  if (is.null(clamp_covariates))
-    clamp_covariates <- plot_vars
+  if (is.null(clamp_covariates)) clamp_covariates <- intersect(plot_vars, numeric_vars)
+  if (support == "focal" && !length(clamp_covariates))
+    .terradish_unavailable("Marginal plotting", "categorical_clamp",
+      "Focal support limits apply to numeric predictors. Plot categorical levels with support = 'none'.")
   data <- .clamp_graph_covariates(
     data = data,
     support = support,
@@ -1170,12 +1050,18 @@ print.terradish_plot_list <- function(x, ...)
   # Average over the observed values of non-focal covariates so marginal
   # uncertainty reflects the empirical surface, not a single mean-covariate row.
   x_data <- data$x[, available, drop = FALSE]
-  response_components <- if (isTRUE(response_scale))
-    .marginal_response_components(fit)
-  else
-    NULL
-  back_transform <- .marginal_back_transform(plot_vars, x_data,
-                                             data$stack, covariates)
+  back_transform <- back_transform_pre
+  for (nm in names(back_transform))
+    back_transform[[nm]]$rug <- back_transform[[nm]]$intercept +
+      back_transform[[nm]]$slope * x_data[[nm]]
+  if (!is.null(covariates) && any(!intersect(plot_vars, numeric_vars) %in% names(back_transform)))
+  {
+    reason <- "Some original raster units could not be verified. Those axes use the fitted input values."
+    if (is.null(plot_status))
+      plot_status <- list(code = "unverified_original_units", reason = reason)
+    else
+      plot_status$reason <- paste(plot_status$reason, reason)
+  }
 
   curves <- vector("list", length(plot_vars))
   rugs <- vector("list", length(plot_vars))
@@ -1183,8 +1069,9 @@ print.terradish_plot_list <- function(x, ...)
 
   for (nm in plot_vars)
   {
-    x_range <- range(x_data[[nm]])
-    x_seq   <- seq(x_range[1], x_range[2], length.out = n)
+    categorical <- is.factor(x_data[[nm]])
+    x_seq <- if (categorical) levels(x_data[[nm]]) else
+      seq(min(x_data[[nm]]), max(x_data[[nm]]), length.out = n)
 
     curve_i <- if (isTRUE(response_scale))
       .marginal_response_summary(
@@ -1195,7 +1082,7 @@ print.terradish_plot_list <- function(x, ...)
         conductance_model_factory = conductance_model_factory,
         theta = theta,
         vcov_theta = vcov_theta,
-        response_components = response_components,
+        response_components = components,
         quantile = quantile,
         graph_data = data
       )
@@ -1221,7 +1108,8 @@ print.terradish_plot_list <- function(x, ...)
     } else {
       x_plot   <- x_seq
       rug_vals <- x_data[[nm]]
-      panel_lab <- paste0(nm, " (scaled)")
+      panel_lab <- nm
+      if (categorical) x_plot <- factor(x_plot, levels = x_seq)
     }
 
     x_order <- order(x_plot)
@@ -1236,30 +1124,31 @@ print.terradish_plot_list <- function(x, ...)
     rugs[[nm]] <- data.frame(covariate = panel_lab, x = rug_vals)
   }
 
-  ylab <- if (isTRUE(response_scale))
-    if (.fit_uses_covariance_response(fit))
-      "Predicted genetic covariance"
-    else
-      "Predicted genetic distance"
-  else
-    "Conductance"
   panel_labels <- vapply(curves, function(z) z$covariate[1], character(1))
   plots <- lapply(seq_along(curves), function(i) {
     curve_i <- curves[[i]]
     rug_i <- rugs[[i]]
     panel_name <- panel_labels[i]
 
-    ggplot(curve_i, aes(x = x, y = est)) +
-      geom_ribbon(aes(ymin = lower, ymax = upper),
-                  fill = "grey80", alpha = 0.5) +
-      geom_line(linewidth = 0.6, colour = "black") +
-      geom_rug(data = rug_i, aes(x = x), inherit.aes = FALSE,
-               sides = "b", linewidth = 0.3) +
-      scale_x_continuous(labels = .terradish_plot_number) +
+    panel <- ggplot(curve_i, aes(x = x, y = est)) +
       scale_y_continuous(labels = .terradish_plot_number) +
-      labs(title = panel_name, x = NULL, y = ylab) +  # labs() so users can override y
+      labs(title = panel_name, x = NULL, y = axis_label,
+           subtitle = if (!is.null(plot_status)) plot_status$reason) +
       .terradish_plot_theme()
+    limits <- curve_i[is.finite(curve_i$lower) & is.finite(curve_i$upper), , drop = FALSE]
+    if (is.factor(curve_i$x))
+      panel + geom_point() +
+        ggplot2::geom_errorbar(data = limits, aes(ymin = lower, ymax = upper), width = .18)
+    else
+      panel + geom_ribbon(data = limits, aes(ymin = lower, ymax = upper),
+                          fill = "grey80", alpha = 0.5) +
+        geom_line(linewidth = 0.6, colour = "black") +
+        geom_rug(data = rug_i, aes(x = x), inherit.aes = FALSE,
+                 sides = "b", linewidth = 0.3) +
+        scale_x_continuous(labels = .terradish_plot_number)
   })
   names(plots) <- panel_labels
-  .finalize_panel_plots(plots)
+  out <- .finalize_panel_plots(plots)
+  attr(out, "status") <- plot_status
+  out
 }

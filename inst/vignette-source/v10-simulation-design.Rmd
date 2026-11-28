@@ -114,7 +114,7 @@ slope" each time a formula leaves `slope` out. The warning is harmless
 here, because `slope` stays in the raster stack for the two-covariate
 candidate fitted below. This guide hides warnings in its displayed output.
 
-```{r recovery-plot, fig.cap = "One simulated covariance: observed versus fitted values."}
+```{r recovery-plot, fig.cap = "One simulation on the modeled site-contrast scale."}
 plot(fit, type = "fit")
 ```
 
@@ -133,6 +133,10 @@ below compares spatially spread (`"spacefill"`) and randomly selected
 ponds. `sample_sizes` counts **ponds**, not animals per pond or loci, so
 the helper does not simulate the benefit of collecting 15 versus 30
 animals at a pond.
+
+A uniform candidate can compete on likelihood even though it has no
+conductance coefficients to recover. Use a one-sided `~1` formula for that
+candidate in `fit_models`.
 
 ```{r reading-helpers, include = FALSE}
 # Helpers for the numbers quoted in the prose; they do not change any result.
@@ -266,22 +270,23 @@ The tables carry more columns than the two prints show:
 
 | Quantity | Meaning | Decision it supports |
 |---|---|---|
-| `n_replicates` | Number of fits behind each rate in the row | How precise is every other column? |
-| `fit_rate` | Fraction of attempted fits that converge | Is the proposed design numerically usable? |
+| `n_replicates` | Number of attempted fits | How many attempts contribute to power? |
+| `fit_rate` | Fraction of attempts with usable fits | How often did both optimizations converge with an identified fit? |
+| `n_likelihood_eligible`, `n_surface_recovery_available` | Counts with a comparable AIC and a usable surface correlation | How many fits inform selection and surface recovery? |
 | Parameter `power` | Fraction of attempts detecting the generating sign at the stated threshold | Is the specified association detected often enough? |
 | `correct_sign_rate`, `significant_rate` | The two parts of `power`: the right sign, and significance | Does low power come from wrong signs or wide intervals? |
 | `all_parameter_power` | Fraction of replicates detecting every generating parameter at once | Is the whole specified model recovered? |
 | `bias`, `rmse` | Average signed error and root mean squared error | Are estimates accurate as well as detectable? |
-| `coverage` | Fraction of available intervals containing the generating value | Is uncertainty calibrated among the intervals being summarized? |
+| `coverage` | Fraction of attempts that produced an interval containing the generating value | How often did both fitting and interval estimation succeed? |
+| `n_intervals`, `coverage_given_interval` | Count of usable intervals and their coverage | How often did the reported intervals cover the generating value? |
 | `conductance_power` | Fraction recovering the spatial surface above the specified correlation threshold | Is the fitted surface pattern recovered? |
 | `mean_conductance_cor` | Average correlation between fitted and generating surfaces | How close is the typical fitted surface? |
 | `selected_AIC_rate`, `selected_AICc_rate` | Frequency a candidate ranks first in this candidate set | Does model comparison favor the generating association? |
 
-Check denominators alongside these summaries. Failed or boundary fits
-count as non-detections in parameter power, while bias and coverage depend
-on available estimates and intervals. High nominal power with poor
-coverage is not a sound design. Surface correlation measures relative
-spatial pattern, not absolute conductance or movement.
+Failed or unidentified fits count as non-detections in parameter power.
+Bias and RMSE use available estimates. Read `n_intervals` with
+`coverage_given_interval` so failures to obtain an interval are visible.
+Surface correlation describes relative spatial pattern.
 
 ## Separate data information from assumed precision
 

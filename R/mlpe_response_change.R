@@ -94,20 +94,20 @@ mlpe_response_change <- function(object,
       is.na(conf.level) || conf.level <= 0 || conf.level >= 1)
     stop("`conf.level` must be a single number between 0 and 1")
 
-  pairwise_covariates <- attr(object$submodels$g, "pairwise_covariates",
-                              exact = TRUE)
-  if (is.null(pairwise_covariates))
-    stop("`object` does not contain pairwise covariates from `mlpe_covariates()`")
-
-  zmat <- .as_pairwise_covariate_matrix(pairwise_covariates)
-  if (is.null(colnames(zmat)))
-    stop("pairwise covariates must have column names")
-
-  sm <- summary(object, conf.level = conf.level)
-  if (is.null(sm$phi_table))
-    stop("`object` does not contain a nuisance-parameter summary table")
-
-  available <- intersect(colnames(zmat), rownames(sm$phi_table))
+  zmat <- object$comparison$measurement_columns
+  if (is.null(zmat))
+  {
+    pairs <- attr(object$submodels$g, "pairwise_covariates", exact = TRUE)
+    if (!is.null(pairs)) zmat <- .as_pairwise_covariate_matrix(pairs)
+  }
+  family <- .terradish_fit_comparison_contract(object)$likelihood_family
+  if (is.null(zmat) || !identical(family, "gaussian_distance"))
+    .terradish_unavailable("MLPE effect contrast", "missing_pairwise_covariates",
+      "MLPE effect contrasts require retained pairwise covariates from mlpe_covariates().")
+  phi <- .conditional_phi_table(object$fit$phi[, 1L], object$fit$phi_hessian,
+                                 conf.level, omit = .nuisance_omitted(object))
+  table <- phi$table
+  available <- intersect(colnames(zmat), rownames(table))
   if (!length(available))
     stop("no pairwise covariate coefficients were found in `summary(object)$phi_table`")
 
@@ -135,8 +135,8 @@ mlpe_response_change <- function(object,
   rows <- lapply(covariate, function(nm) {
     vals <- .mlpe_response_change_values(nm, zmat, values, probs)
     contrast <- vals[2] - vals[1]
-    estimate <- sm$phi_table[nm, "Estimate"] * contrast
-    se <- sm$phi_table[nm, "Std. Error"] * abs(contrast)
+    estimate <- table[nm, "Estimate"] * contrast
+    se <- table[nm, "Std. Error"] * abs(contrast)
 
     data.frame(
       covariate = nm,
@@ -151,7 +151,9 @@ mlpe_response_change <- function(object,
     )
   })
 
-  do.call(rbind, rows)
+  out <- do.call(rbind, rows)
+  attr(out, "status") <- phi$status
+  out
 }
 
 .mlpe_response_change_values <- function(covariate, zmat, values, probs)

@@ -108,6 +108,7 @@
 
 leastsquares <- function(E, S, phi, nu = NULL, gradient = TRUE, hessian = TRUE, partial = TRUE, nonnegative = TRUE, validate = FALSE)
 {
+  S <- .prepare_gaussian_response(S)
   symm <- function(X) (X + t(X))/2
 
   if (missing(phi)) #return starting values and boundaries for optimization
@@ -239,9 +240,9 @@ leastsquares <- function(E, S, phi, nu = NULL, gradient = TRUE, hessian = TRUE, 
     num_hessian     <- .numderiv_hessian(function(x) leastsquares(E = E, phi = x, S = S)$objective, phi)
     num_gradient_E  <- symm(matrix(.numderiv_grad(function(x) leastsquares(E = x, phi = phi, S = S)$objective, E), nrow(E), ncol(E)))
     num_partial_E   <- .numderiv_jacobian(function(x) leastsquares(E = E, phi = x, S = S)$gradient_E, phi)
-    num_partial_S   <- .numderiv_jacobian(function(x) leastsquares(E = E, phi = phi, S = x)$gradient, S)[,lower.tri(S)]
+    num_partial_S   <- .numderiv_jacobian(function(x) leastsquares(E = E, phi = phi, S = .response_for_derivative_probe(x, "gaussian_distance"))$gradient, S)[,lower.tri(S)]
     num_jacobian_E  <- function(X) matrix(c(X) %*% .numderiv_jacobian(function(x) leastsquares(E = x, phi = phi, S = S)$gradient_E, E), nrow(X), ncol(X))
-    num_jacobian_S  <- function(X) matrix(c(X) %*% .numderiv_jacobian(function(x) leastsquares(E = E, phi = phi, S = x)$gradient_E, S), nrow(X), ncol(X))
+    num_jacobian_S  <- function(X) matrix(c(X) %*% .numderiv_jacobian(function(x) leastsquares(E = E, phi = phi, S = .response_for_derivative_probe(x, "gaussian_distance"))$gradient_E, S), nrow(X), ncol(X))
   }
 
   list(objective        = -c(loglik), 

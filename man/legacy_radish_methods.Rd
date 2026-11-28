@@ -11,6 +11,7 @@
 \alias{anova.radish}
 \alias{logLik.radish}
 \alias{AIC.radish}
+\alias{BIC.radish}
 \alias{residuals.radish}
 \title{Legacy radish S3 methods}
 \usage{
@@ -36,6 +37,8 @@
 \method{logLik}{radish}(object, ...)
 
 \method{AIC}{radish}(object, ..., k = 2)
+
+\method{BIC}{radish}(object, ...)
 
 \method{residuals}{radish}(object, ...)
 }

@@ -4,14 +4,23 @@
 \alias{terradish_inference}
 \alias{vcov.terradish}
 \alias{nobs.terradish}
+\alias{nobs.radish}
+\alias{vcov.radish}
 \alias{confint.terradish}
+\alias{confint.radish}
 \title{Standard errors and confidence intervals for conductance parameters}
 \usage{
 \method{vcov}{terradish}(object, ...)
 
 \method{nobs}{terradish}(object, ...)
 
+\method{nobs}{radish}(object, ...)
+
+\method{vcov}{radish}(object, ...)
+
 \method{confint}{terradish}(object, parm, level = 0.95, ...)
+
+\method{confint}{radish}(object, parm, level = 0.95, ...)
 }
 \arguments{
 \item{object}{A fitted \code{terradish} object.}
@@ -62,6 +71,11 @@ The observation count is the number of focal sites (individuals or
 populations), the sample size that AICc and BIC use in
 \code{\link{aic_table}}. Pairwise observations are not counted, because
 pairs that share a site are not independent.
+When the observed information is singular, ill-conditioned, or indefinite,
+covariance and interval matrices retain their dimensions with missing
+entries and a \code{status} attribute. A fit that stopped before convergence
+can expose local curvature as a diagnostic with a status. The \code{summary()}
+reports outer and final measurement convergence together.
 }
 \examples{
 # A small model-based example, with fixed information supplied explicitly.

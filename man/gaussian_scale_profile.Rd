@@ -18,7 +18,7 @@ The fitted estimate is also included if it is not already on the grid.}
 }
 \value{
 A list with layer, estimate, level, interval, grid, and fit. The grid
-  contains scale values and profile log likelihoods. The returned fit stores
+  contains scale values, profile log likelihoods, and refit counts. The returned fit stores
   the interval, so \code{confint(result$fit)} uses it at the matching level.
 }
 \description{
@@ -31,9 +31,14 @@ The interval is the connected likelihood-ratio support region
   cutoff. Grid crossings are refined by root finding. Increase \code{n} to
   check for additional support regions. Limits stop at the original bounds.
   At a boundary the usual chi-square calibration is an approximation.
-  Failed optimizations stop the calculation instead of silently dropping
-  profile points. Both conductance and final measurement-parameter convergence
-  are required. This can be substantially slower than Wald intervals.
+  The profile reuses the fitted constraints and solver controls.
+  Profiles require the saved fitting settings. A portable raster copy
+  supports profiling a full fit after serialization.
+  A stalled refit can retry from its last coefficients or a nearby
+  converged profile point, using the same fitting controls. Both conductance
+  and final measurement-parameter convergence are required. If retries fail,
+  a \code{terradish_unavailable} condition gives the scale and fitting status.
+  Profiles can be substantially slower than Wald intervals.
 }
 \section{Worked example}{
 

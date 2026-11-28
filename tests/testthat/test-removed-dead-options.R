@@ -1,20 +1,16 @@
-# Two options were offered but never implemented. simulate() no longer lists
-# "parametric", and terradish(validate = TRUE) says plainly that the argument
-# is deprecated and ignored.
-
-test_that("simulate() offers only the implemented permutation method", {
+test_that("simulation defaults to permutation and can draw parametrically", {
   fx <- fit_fixture(keep = 1:8, aggregate_factor = 4)
-
   expect_identical(eval(formals(simulate.terradish)$method), "permutation")
-
   sim <- simulate(fx$fit, seed = 1)
-  expect_equal(dim(sim), dim(fitted(fx$fit)))
+  expect_identical(dim(sim), dim(fitted(fx$fit)))
   expect_identical(sim, simulate(fx$fit, seed = 1, method = "permutation"))
-
-  expect_error(simulate(fx$fit, method = "parametric"),
-               "`method` must be \"permutation\"")
+  parametric <- simulate(fx$fit, seed = 1, method = "parametric")
+  expect_identical(dim(parametric), dim(sim))
+  expect_true(all(is.finite(parametric)))
+  expect_true(all(diag(parametric) == 0))
+  expect_error(simulate(fx$fit, method = "other"), "permutation.*parametric")
   expect_error(simulate(fx$fit, method = c("permutation", "parametric")),
-               "`method` must be \"permutation\"")
+               "permutation.*parametric")
 })
 
 test_that("terradish(validate = TRUE) warns that the argument is ignored", {

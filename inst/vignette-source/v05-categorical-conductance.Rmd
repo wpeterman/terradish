@@ -186,21 +186,13 @@ model only when the design can identify those extra parameters.
 
 ## Plot a class contrast and its map
 
-The package's `type = "marginal"` plot draws curves for continuous
-predictors only. In a mixed model it skips factor predictors with a
-warning, and for a class-only model such as this one it stops with an
-error because no continuous predictor remains. Plot the estimated class
-ratio directly instead. A line between forest and nonforest would have no
-meaning.
+Marginal plots show one point per class. Numeric predictors in a mixed
+model still get curves. Here the forest class has unit conductance because
+it is the fitted reference.
 
-```{r class-contrast, fig.cap = "Nonforest conductance relative to forest. Forest is fixed at one as the reference; the nonforest interval comes from the fitted coefficient."}
-ci <- exp(confint(fit))
-classes <- data.frame(class = c("forest", "nonforest"),
-  estimate = c(1, ratio), lower = c(1, ci[1, 1]), upper = c(1, ci[1, 2]))
-ggplot(classes, aes(class, estimate)) +
-  geom_hline(yintercept = 1, linetype = 2) +
-  geom_pointrange(aes(ymin = lower, ymax = upper)) +
-  theme_bw() + labs(x = "Land-cover class", y = "Conductance relative to forest")
+```{r class-contrast, fig.cap = "Nonforest conductance relative to forest. The reference class has unit conductance."}
+plot(fit, type = "marginal", data = surface, marginal_covariates = "landcover") +
+  labs(x = "Land-cover class", y = "Conductance relative to forest")
 ```
 
 **How to read the plot.** A ratio below one means nonforest conducts less

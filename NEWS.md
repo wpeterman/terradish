@@ -1,3 +1,33 @@
+terradish (development version)
+-------------------------------
+
+* Check focal site labels, CRS, raster layer names, and response support before
+  evaluation. Wishart covariance checks use centered contrasts. Raster scaling
+  and masking preserve nominal categories.
+* Preserve formula environments and match named conductance parameters. Gaussian
+  grids use the map units reported by the fit. Use theta_scale = "internal" for
+  optimizer-scale grids. Gaussian factories check their raster and retain a
+  portable reference for profiling.
+* Summaries report both convergence codes. Matrices and plots preserve point
+  estimates when Wald uncertainty is unavailable and record the reason. Slim
+  fits retain more diagnostics, including Gaussian kernel plots.
+* Fit plots compare observed and fitted genetic responses, with a separate
+  resistance diagnostic for distance fits. Covariance plots use centered
+  contrasts by default. Marginal plots reuse fitted transforms, include
+  nominal levels and environmental terms, and report intervals for the mean.
+* Multi-fit information criteria verify common data and preserve every
+  candidate. CV checkpoints bind the graph and fitting controls, replace the
+  saved file atomically, and support explicit retry of failed rows.
+* Gaussian profiles reuse fitting constraints and retry stalled profile
+  points with the saved controls. Landmark warm starts subset
+  environmental covariates together with sites. Scale searches expose failures
+  and select converged fits. Grid results record per-candidate outcomes.
+* Simulation supports fitted Gaussian and contrast-Wishart draws. Residual
+  permutations report draws outside likelihood support. Power studies accept
+  a uniform-model candidate and track the counts that inform model selection,
+  surface recovery, and interval coverage.
+* Use the Matrix sparse crossproduct in the MLPE nuisance profile on R 4.3.
+
 terradish 1.1.1
 ----------------
 * `terradish_folds()` now defaults to `seed = NULL` and draws folds from the

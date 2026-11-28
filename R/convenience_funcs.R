@@ -4,6 +4,8 @@
 #' the maximum maps to 1.  \code{terra::SpatRaster} inputs are rescaled
 #' layer-by-layer using only the finite (non-\code{NA}) values.
 #'
+#' Factor-valued raster layers keep their category codes and labels.
+#'
 #' @param x Numeric vector, matrix, \code{dist} object, or
 #'   \code{terra::SpatRaster}.  \code{PackedSpatRaster} objects (from
 #'   \code{terra::wrap()}) are unwrapped automatically.
@@ -20,8 +22,9 @@
 #' For rasters, each layer is rescaled independently using its own minimum and
 #' maximum.
 #'
-#' @return An object of the same class as \code{x} with values in
-#'   \code{[0, 1]} (non-\code{NA} entries only).
+#' @return An object like \code{x}. Finite numeric values are in
+#'   \code{[0, 1]}, and factor layers retain their categories. A packed
+#'   raster returns a SpatRaster.
 #'
 #' @seealso \code{\link{scale_covariates}} for standardized (z-score or min-max)
 #'   scaling with metadata retained for back-transformation.
@@ -42,16 +45,15 @@ scale_to_0_1 <- function(x)
 
   if (inherits(x, "SpatRaster"))
   {
-    vals <- values(x, dataframe = FALSE)
-    for (layer in seq_len(ncol(vals)))
+    for (i in which(!.raster_factors(x)))
     {
-      keep <- is.finite(vals[, layer])
+      vals <- values(x[[i]], dataframe = FALSE)[, 1L]
+      keep <- is.finite(vals)
       if (!any(keep)) next
-      rng <- range(vals[keep, layer])
-      vals[keep, layer] <- if (diff(rng) == 0) 0 else
-        (vals[keep, layer] - rng[1]) / diff(rng)
+      rng <- range(vals[keep])
+      vals[keep] <- if (diff(rng) == 0) 0 else (vals[keep] - rng[1]) / diff(rng)
+      x[[i]] <- terra::setValues(x[[i]], vals)
     }
-    values(x) <- vals
     return(x)
   }
 
@@ -113,6 +115,9 @@ scale_to_0_1 <- function(x)
 #' layer name, so renaming a raster after scaling leaves stale names in the
 #' \code{"terradish_scale"} attribute and breaks back-transformation.
 #'
+#' Factor-valued layers keep their category codes and labels. Scaling
+#' statistics and any reference scaling apply to numeric layers.
+#'
 #' @return A \code{SpatRaster} with transformed values and a
 #'   \code{"terradish_scale"} attribute.
 #'
@@ -149,48 +154,52 @@ scale_covariates <- function(covariates,
                              reference = NULL)
 {
   covariates <- .as_spatraster(covariates)
+  layers <- .raster_layer_names(covariates)
+  continuous <- which(!.raster_factors(covariates))
+  targets <- layers[continuous]
   method <- match.arg(method)
-  if (!is.null(reference)) {
+  if (!is.null(reference) && length(targets))
+  {
     stats <- if (inherits(reference, "SpatRaster"))
       attr(reference, "terradish_scale", exact = TRUE) else reference
     if (!is.list(stats) || is.null(names(stats)) || anyDuplicated(names(stats)) ||
-        anyDuplicated(names(covariates)) || !all(names(covariates) %in% names(stats)))
-      stop("`reference` must provide named centers and scales for every raster layer.", call. = FALSE)
-    stats <- stats[names(covariates)]
+        !all(targets %in% names(stats)))
+      stop("Reference scaling must provide a center and scale for each numeric layer.",
+           call. = FALSE)
+    stats <- stats[targets]
     valid <- vapply(stats, function(x) is.numeric(x) &&
       all(c("center", "scale") %in% names(x)) &&
       all(is.finite(x[c("center", "scale")])) && x[["scale"]] > 0, logical(1))
     if (!all(valid)) stop("Reference centers must be finite and scales positive.", call. = FALSE)
-  } else stats <- lapply(seq_len(nlyr(covariates)), function(i) {
-    vals <- values(covariates[[i]], dataframe = FALSE)[, 1]
-    vals <- vals[is.finite(vals)]
-
-    if (method == "minmax")
-    {
-      center_i <- min(vals)
-      scale_i <- diff(range(vals))
-      if (!is.finite(scale_i) || scale_i == 0)
-        scale_i <- 1
-    }
-    else
-    {
-      center_i <- if (isTRUE(center)) mean(vals) else 0
-      scale_i <- if (isTRUE(scale)) sd(vals) else 1
-      if (!is.finite(scale_i) || scale_i == 0)
-        scale_i <- 1
-    }
-
-    c(center = center_i, scale = scale_i)
-  })
-  names(stats) <- names(covariates)
-
-  vals <- values(covariates, dataframe = FALSE)
-  for (nm in names(stats))
-  {
-    vals[, nm] <- (vals[, nm] - stats[[nm]][["center"]]) /
-      stats[[nm]][["scale"]]
   }
-  values(covariates) <- vals
+  else
+  {
+    stats <- lapply(continuous, function(i) {
+      vals <- values(covariates[[i]], dataframe = FALSE)[, 1L]
+      vals <- vals[is.finite(vals)]
+      if (!length(vals)) return(c(center = 0, scale = 1))
+      if (method == "minmax")
+      {
+        center_i <- min(vals)
+        scale_i <- diff(range(vals))
+      }
+      else
+      {
+        center_i <- if (isTRUE(center)) mean(vals) else 0
+        scale_i <- if (isTRUE(scale)) sd(vals) else 1
+      }
+      if (!is.finite(scale_i) || scale_i == 0) scale_i <- 1
+      c(center = center_i, scale = scale_i)
+    })
+  }
+  names(stats) <- targets
+  for (i in continuous)
+  {
+    stat <- stats[[layers[i]]]
+    vals <- values(covariates[[i]], dataframe = FALSE)[, 1L]
+    covariates[[i]] <- terra::setValues(covariates[[i]],
+      (vals - stat[["center"]]) / stat[["scale"]])
+  }
   attr(covariates, "terradish_scale") <- stats
   covariates
 }

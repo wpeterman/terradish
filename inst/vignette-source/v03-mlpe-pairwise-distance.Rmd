@@ -200,7 +200,7 @@ the improvement holds for sites the model has not seen (below).
 ## Check the fit and map conductance
 
 ```{r fit-plot, fig.cap = "Observed F~ST~ against fitted resistance distance for every pair of sites under the forest plus altitude model."}
-plot(fit_full, type = "fit")
+plot(fit_full, type = "resistance")
 ```
 
 **How to read the plot.** Each point is a pair of sites. For a distance
@@ -210,9 +210,7 @@ $F_{ST}$. The blue line is an ordinary least-squares line through the
 points, so it approximates the $\alpha+\beta R_{ij}$ part of the model and
 is not a 1:1 line. The three points at zero resistance distance are the
 site pairs that share a raster cell. Pairs share sites, so do not treat the
-scatter as independent points or test the line's slope. For observed
-against fitted $F_{ST}$, plot `Fst[lower.tri(Fst)]` against
-`fitted(fit_full)[lower.tri(Fst)]`.
+scatter as independent points or test the line's slope. Use `plot(fit_full, type = "fit")` to compare observed and fitted F~ST~ on the response scale.
 
 ```{r marginal, fig.height = 3.5, fig.cap = c("Conductance across forest cover in the forest plus altitude model, averaged over the landscape's altitude values. The band is a 95% interval.", "Conductance across altitude, averaged over the landscape's forest values. Altitude is in the data's rescaled units (0 to about 1), not meters. The band is a 95% interval.")}
 plot(fit_full, type = "marginal", data = surface)

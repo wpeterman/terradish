@@ -155,6 +155,19 @@ the most interpretable recovery target. Inspect \code{parameter_summary} for
 basis-level behavior, but prefer \code{summary$conductance_power},
 \code{summary$mean_conductance_cor}, and model-selection rates when judging
 whether the non-linear conductance surface was recovered.
+
+A uniform candidate can contribute to likelihood selection. Its
+coefficient and surface recovery entries are unavailable. Read
+\code{likelihood_eligible} and \code{surface_recovery_available} in the
+replicate table before interpreting recovery rates. The scenario summary
+counts the eligible likelihoods and usable surface correlations.
+
+Parameter power and \code{coverage} use all attempted replicates.
+Failed fits and unavailable intervals contribute zero to those rates.
+\code{parameter_results$interval_available} identifies usable Wald
+intervals. The parameter summary reports their count in \code{n_intervals}
+and their coverage in \code{coverage_given_interval}. That coverage is
+missing when no interval is available.
 }
 \examples{
 \donttest{

@@ -46,7 +46,8 @@ sampling noise in the simulated covariance: larger \code{nu} gives tighter
 draws around \code{Sigma}. This is a model assumption, not a marker
 count or an estimate of information from biological data. Examine a range
 of plausible values. The simulation requires
-\code{nu} to be at least the covariance-matrix dimension. See
+\code{nu} to be at least the scale matrix's positive-variance rank.
+Rank-deficient scales are simulated on that subspace. See
 \code{\link{wishart_covariance}} for how \code{nu} propagates into
 estimation (it scales standard errors and model-selection statistics but
 not point estimates).}

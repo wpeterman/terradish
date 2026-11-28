@@ -5,7 +5,7 @@ test_that("MLPE correlation algebra agrees with dense matrices near both bounds"
   x <- matrix(rnorm(nrow(U) * 2), ncol = 2)
   for (logit in c(-20, -2, 2, 10)) {
     rho <- .5 * plogis(logit)
-    Sigma <- (1 - 2 * rho) * diag(nrow(U)) + rho * as.matrix(tcrossprod(U))
+    Sigma <- (1 - 2 * rho) * diag(nrow(U)) + rho * as.matrix(Matrix::tcrossprod(U))
     operator <- .mlpe_correlation_operator(U, logit)
     expect_equal(operator$inverse(x), solve(Sigma, x), tolerance = 1e-7)
     expect_equal(operator$quadratic(x), sum(x * solve(Sigma, x)), tolerance = 1e-7)
