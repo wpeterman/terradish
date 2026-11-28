@@ -105,9 +105,11 @@
 #'   column 1, y in column 2), or a data frame with columns named \code{x} and
 #'   \code{y} (or at least two columns, using the first two).
 #' @param site_ids Optional unique site identifiers in the order of
-#'   \code{coords}. When omitted, explicit row names of coordinate matrices
-#'   and data frames are used if available. Inputs without identifiers use
-#'   positional order. Point vectors with a known CRS must match the raster.
+#'   \code{coords}. When omitted, row names of coordinate matrices and data
+#'   frames are used if they are unique and are not plain row numbers, such
+#'   as those left by subsetting or sorting a data frame. Inputs without
+#'   identifiers use positional order. Point vectors with a known CRS must
+#'   match the raster.
 #' @param directions Adjacency rule for the graph.  \code{4} connects each
 #'   cell to its four horizontal/vertical neighbors (rook adjacency);
 #'   \code{8} additionally includes the four diagonal neighbors (queen
@@ -151,11 +153,11 @@
 #'
 #' \strong{Categorical covariates:} raster layers representing categorical
 #' variables must be stored as factor-valued \code{SpatRaster} layers (see
-#' \code{\link[terra:is.bool]{as.factor}} and the example below).  Level names are
-#' taken from the \code{VALUE} column of the levels table when present;
-#' otherwise the first non-\code{ID} column is used.  Factor levels are
-#' dummy-coded by \code{\link[stats]{model.matrix}} during model fitting, with
-#' one level as the reference.
+#' \code{\link[terra:is.bool]{as.factor}} and the example below).  Level names
+#' come from the layer's active category, the first label column after
+#' \code{ID} unless you choose another with \code{\link[terra]{activeCat}}.
+#' Factor levels are dummy-coded by \code{\link[stats]{model.matrix}} during
+#' model fitting, with one level as the reference.
 #'
 #' \strong{Directions:} eight-neighbor adjacency is the default and is
 #' preferred unless there is a specific reason to restrict movement to the
@@ -172,7 +174,8 @@
 #'   \code{"radish_graph"}) containing:
 #' \describe{
 #'   \item{\code{demes}}{Integer indices of cells corresponding to focal sites.}
-#'   \item{\code{site_ids}}{The ordered site identifiers, when supplied.}
+#'   \item{\code{site_ids}}{The ordered site identifiers from \code{site_ids}
+#'     or the coordinate row names, or \code{NULL} for positional input.}
 #'   \item{\code{crs}}{The raster coordinate reference system.}
 #'   \item{\code{x}}{Data frame of covariate values at non-missing cells.}
 #'   \item{\code{adj}}{Edge list (upper-triangular, 0-based).}
@@ -224,15 +227,14 @@
 #' forestcover_class <- cut(terra::values(forestcover)[, 1],
 #'                          breaks = c(0, 1/6, 1/3, 1))
 #' forestcover_cat <- terra::setValues(forestcover,
-#'                                     as.numeric(forestcover_class))
-#' forestcover_cat <- terra::as.factor(forestcover_cat)
-#' RAT <- levels(forestcover_cat)[[1]]
-#' RAT$VALUE <- levels(forestcover_class) # explicitly define level names
-#' levels(forestcover_cat) <- RAT
+#'                                     as.integer(forestcover_class))
+#' # The label column after ID becomes the active category and names the levels.
+#' levels(forestcover_cat) <- data.frame(ID = 1:3,
+#'                                       cover = levels(forestcover_class))
 #' names(forestcover_cat) <- "forestcover"
 #'
 #' surface_cat <- conductance_surface(forestcover_cat, coords)
-#' levels(surface_cat$x$forestcover)
+#' levels(surface_cat$x$forestcover)  # the three cover classes
 #'
 #' @export
 
@@ -244,8 +246,9 @@ conductance_surface <- function(covariates, coords, directions=8, saveStack=TRUE
 
   layer_names <- .raster_layer_names(covariates)
   coords <- .coords_matrix(coords, covariates)
-  if (is.null(site_ids)) site_ids <- rownames(coords)
-  site_ids <- .check_site_ids(site_ids, nrow(coords), "Focal site identifiers")
+  site_ids <- if (is.null(site_ids))
+    .inferred_site_ids(rownames(coords), ignore_row_numbers = TRUE)
+  else .check_site_ids(site_ids, nrow(coords), "Focal site identifiers")
   if (!is.null(crop_buffer))
     covariates <- crop_to_focal_buffer(covariates, coords, buffer = crop_buffer)
   if (nlyr(covariates) < 1)

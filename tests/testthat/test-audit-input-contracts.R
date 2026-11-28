@@ -136,3 +136,55 @@ test_that("grid evaluation preserves failure status and the caller's random stre
   expect_equal(terradish_distance(matrix(0), ~1, d$graph)$distance,
                terradish_distance(matrix(0, nrow = 1L, ncol = 2L), ~x + z, d$graph)$distance)
 })
+
+test_that("row numbers and repeated labels leave sites positional", {
+  d <- method_audit_fixture()
+  n <- nrow(d$pts)
+  pops <- paste0("pop", seq_len(n))
+  # Dropping a row leaves integer row names that are row numbers, not IDs.
+  sites <- data.frame(pop = c(pops, "unsampled"), x = c(d$pts[, 1], 1),
+                      y = c(d$pts[, 2], 1), env = c(sin(seq_len(n)), 0))
+  sites <- sites[sites$pop != "unsampled", ]
+  graph <- conductance_surface(d$rasters, sites[c("x", "y")], directions = 4)
+  expect_null(graph$site_ids)
+  S <- d$D_gaussian
+  dimnames(S) <- list(pops, pops)
+  expect_s3_class(terradish(S ~ x + z, graph, measurement_model = leastsquares),
+                  "terradish")
+  labeled <- conductance_surface(d$rasters, sites[c("x", "y")], directions = 4,
+                                  site_ids = pops)
+  expect_s3_class(terradish(S ~ x + z, labeled,
+                            measurement_model = mlpe_covariates(sites["env"])),
+                  "terradish")
+  rownames(sites) <- pops
+  expect_identical(conductance_surface(d$rasters, sites[c("x", "y")],
+                                       directions = 4)$site_ids, pops)
+  # Individuals labeled by population repeat labels and are matched by position.
+  repeated <- d$D_gaussian
+  dimnames(repeated) <- rep(list(rep(c("a", "b", "c"), length.out = n)), 2)
+  expect_s3_class(terradish(repeated ~ x + z, labeled, measurement_model = leastsquares),
+                  "terradish")
+})
+
+test_that("the response is read in user frames and design variables are layers", {
+  d <- method_audit_fixture()
+  graph <- d$graph
+  # A response that exists only in the caller is not replaced by stats::D.
+  formula <- D ~ x + z
+  environment(formula) <- globalenv()
+  fit_in <- function(D) terradish(formula, graph, measurement_model = leastsquares)
+  expect_s3_class(fit_in(d$D_gaussian), "terradish")
+  # Different responses in the formula and a user's calling frame are
+  # ambiguous. The helper lives under the global environment, as user code does.
+  local_formula <- local({ gd <- d$D_gaussian; gd ~ x + z })
+  helper <- function(f, gd) terradish(f, graph, measurement_model = leastsquares)
+  environment(helper) <- list2env(list(graph = graph), parent = globalenv())
+  expect_error(helper(local_formula, 2 * d$D_gaussian), "different values")
+  # A vector with one value per cell is not a raster layer of the graph.
+  forest <- seq_len(nrow(graph$x))
+  S <- d$D_gaussian
+  expect_error(terradish(S ~ x + forest, graph, measurement_model = leastsquares),
+               "`forest` is not a raster layer")
+  expect_error(terradish(S ~ x + absent, graph, measurement_model = leastsquares),
+               "`absent` is not a raster layer")
+})

@@ -1,32 +1,140 @@
 terradish (development version)
 -------------------------------
-
-* Check focal site labels, CRS, raster layer names, and response support before
-  evaluation. Wishart covariance checks use centered contrasts. Raster scaling
-  and masking preserve nominal categories.
-* Preserve formula environments and match named conductance parameters. Gaussian
-  grids use the map units reported by the fit. Use theta_scale = "internal" for
-  optimizer-scale grids. Gaussian factories check their raster and retain a
-  portable reference for profiling.
-* Summaries report both convergence codes. Matrices and plots preserve point
-  estimates when Wald uncertainty is unavailable and record the reason. Slim
-  fits retain more diagnostics, including Gaussian kernel plots.
-* Fit plots compare observed and fitted genetic responses, with a separate
-  resistance diagnostic for distance fits. Covariance plots use centered
-  contrasts by default. Marginal plots reuse fitted transforms, include
-  nominal levels and environmental terms, and report intervals for the mean.
-* Multi-fit information criteria verify common data and preserve every
-  candidate. CV checkpoints bind the graph and fitting controls, replace the
-  saved file atomically, and support explicit retry of failed rows.
-* Gaussian profiles reuse fitting constraints and retry stalled profile
-  points with the saved controls. Landmark warm starts subset
-  environmental covariates together with sites. Scale searches expose failures
-  and select converged fits. Grid results record per-candidate outcomes.
-* Simulation supports fitted Gaussian and contrast-Wishart draws. Residual
-  permutations report draws outside likelihood support. Power studies accept
-  a uniform-model candidate and track the counts that inform model selection,
-  surface recovery, and interval coverage.
-* Use the Matrix sparse crossproduct in the MLPE nuisance profile on R 4.3.
+* `terradish_grid()` and `terradish_distance()` gain `theta_scale` and read
+  Gaussian `sigma.<layer>` values in map units, as `coef()` reports them.
+  Grids over Gaussian scales differ from 1.1.1, which read them in optimizer
+  units. Use `theta_scale = "internal"` to reproduce those grids.
+  Named `theta` columns are matched to the model's parameters.
+* `plot(type = "fit")` plots the observed against the fitted genetic response
+  on the scale the measurement model fits, with a line marking equality. For
+  distance-response fits, the new `type = "resistance"` plots genetic
+  distance against fitted resistance distance, as `type = "fit"` did in 1.1.1.
+* Fit and marginal-response plots of covariance responses center both site
+  dimensions by default, the scale the Wishart likelihood fits. Their values
+  therefore differ from 1.1.1. Set `covariance_view = "full"` to plot the
+  uncentered entries.
+* `plot(type = "marginal_response")` bands describe uncertainty in the fitted
+  mean response. They are narrower than the 1.1.1 bands, which also included
+  residual variation. The mean includes the fitted measurement coefficients
+  and any environmental terms.
+* `fitted()` returns a zero diagonal for `leastsquares` and `mlpe` fits, as
+  in a distance response. In 1.1.1 the diagonal held the intercept.
+  Off-diagonal values are unchanged.
+* `AIC()` and `BIC()` given several fits return a data frame of degrees of
+  freedom and criteria, as they do for other model classes. In 1.1.1 they
+  silently returned the first fit's value. They stop unless the fits share a
+  response, likelihood family, and graph domain, and they give `NA` for a fit
+  that did not converge in both optimizations. `BIC()` uses the number of
+  focal sites as its sample size.
+* `anova()` stops when given more than two fits. In 1.1.1 it ignored all but
+  the first two.
+* `terradish_cv_folds()` checkpoints record the graph, site order, response,
+  folds, models, and fitting controls, and resuming stops if any of them has
+  changed. Checkpoints written by 1.1.1 cannot be resumed. Start a new file
+  or set `resume = FALSE`. The new `retry_failed = TRUE` reruns failed rows when
+  resuming. Each save is written to a temporary file and then renamed, so an
+  interrupted save cannot leave a partial checkpoint.
+* `gaussian_scale_profile()` refits each profile point with the constraints
+  and solver controls saved in the fit, and retries a stalled refit from its
+  last coefficients or a nearby converged point. Fits created by 1.1.1 lack
+  these settings and must be refit before profiling. The profile grid gains
+  refit counts. A point that still fails stops the profile with a
+  `terradish_unavailable` condition.
+* `terradish()` reads the response where the formula was created, as
+  `model.frame()` does, and otherwise where `terradish()` is called. It stops
+  if the two places define the response with different values. Version 1.1.1
+  read it only where `terradish()` was called. Formula variables that are not raster
+  layers may supply only constants, such as spline settings.
+* The formula keeps its environment through `terradish_grid()`,
+  `terradish_cv_folds()`, `terradish_scale_optim()`,
+  `gaussian_scale_profile()`, and `covariance_response_power()`, so a
+  response or constant defined inside a function works in every workflow.
+* `conductance_surface()` gains `site_ids`. Without it, coordinate row names
+  identify sites only when they are unique and are not plain row numbers,
+  such as those left by subsetting or sorting a data frame. Point vectors
+  with a known CRS that differs from the raster's now stop, and raster
+  layers must have unique names.
+* `terradish()`, `terradish_grid()`, `terradish_cv_folds()`, and
+  `terradish_algorithm()` check that site labels agree in order across the
+  response, the graph, and labeled endpoint covariates, and they keep the
+  labels on returned matrices. Responses and endpoint covariates with
+  repeated labels, such as individuals labeled by population, are matched by
+  position.
+* `terradish()` and `check_distance_response()` accept a `dist` object or a
+  numeric Matrix object as the response. `terradish()`, `terradish_grid()`,
+  `terradish_cv_folds()`, and `terradish_algorithm()` apply the same checks
+  to the response, so they accept and reject the same inputs.
+* `vcov()`, `confint()`, `summary()`, `conductance()`, and the plots keep the
+  point estimates when the observed information is singular,
+  ill-conditioned, or indefinite. Their limits are missing, and a `status`
+  attribute or `summary(fit)$inference` gives the reason. Conditioning is
+  judged on the correlation scale, so changing a covariate's units rescales
+  its standard errors. A fit that did not converge reports its curvature as
+  a diagnostic. `summary()` prints both convergence codes.
+* `terradish_ibe_ratio()` follows the same rule. With singular joint
+  information the ratios keep their estimates, the intervals are missing,
+  and the `status` attribute gives the reason. Ratios from a fit that did not
+  converge are marked as diagnostic.
+* `conductance()` returns unit conductance with missing limits for a uniform
+  (`~ 1`) fit. A fit without detectable resistance structure stops with a
+  `terradish_unavailable` condition.
+* `plot(type = "marginal")` and `plot(type = "marginal_response")` reuse the
+  fitted design, including transforms such as `scale()`, instead of
+  recomputing it from the plotted values. Categorical layers get one
+  estimate per level. Supplying the fitting factory as `conductance_model`
+  gives the same curve, parameters at a boundary are held fixed in the
+  bands, and a missing band is reported in the plot's `status`.
+* `plot(type = "surface")` can place values with the graph's vertex
+  coordinates when it was built with `saveStack = FALSE`, and draws the
+  estimate when its limits are unavailable.
+* `simulate(method = "parametric")` is implemented. It draws from the fitted
+  likelihood of each built-in measurement model, including MLPE shared-site
+  correlation, and Wishart draws use site contrasts and the fit's `nu`.
+  Permutations carry an `admissibility` table that flags draws outside the
+  likelihood support. A custom measurement model can still be permuted, but
+  its draws are not checked.
+* `simulate_covariance_response()` simulates a rank-deficient scale matrix
+  on its positive-variance subspace and requires `nu` to be at least that
+  rank.
+* `terradish_grid()` and `terradish_distance()` record each candidate's
+  outcome and reason in a `status` table and gain `print()` and `summary()`
+  methods. Each candidate starts its nuisance optimization independently, so
+  serial and parallel runs agree and a grid no longer draws from the
+  random-number stream.
+* `terradish_scale_optim()` selects only candidates that converged in both
+  optimizations, and its `evaluations` table keeps failed candidates with
+  their convergence codes and reasons. It gains a `status` message and
+  `print()` and `summary()` methods. When no candidate converges, it returns
+  `convergence = 2`, missing `par`, and `fit = NULL`.
+* `covariance_response_power()` accepts a uniform candidate for likelihood
+  comparison. Its results gain `likelihood_eligible`,
+  `surface_recovery_available`, `interval_available`, `n_intervals`, and
+  `coverage_given_interval`, which show the denominator behind each rate.
+* `slim_terradish()` keeps a checksum of the response, so slimmed fits can
+  still be compared, and slimmed fits support parametric simulation,
+  Gaussian scale summaries, and sigma plots. Operations that need a removed
+  component stop with a `terradish_unavailable` condition. Saved fits are
+  also much smaller. On the coarsened `melip` example, a full fit falls from
+  49 MB to 0.24 MB, and a slimmed fit to 0.03 MB.
+* `gaussian_smoothed_loglinear_conductance()` factories are bound to the
+  raster and geometry they were built from and stop on another graph. They
+  keep a portable copy of the raster, so a saved full fit can be profiled in
+  a new session.
+* `terradish()` matches a named `theta` start to the model's parameters by
+  name.
+* `pairwise_endpoint_covariates()`, `pairwise_covariates()`, and
+  `mlpe_covariates()` reject nonfinite values, repeated or empty column
+  names, and the reserved MLPE names `alpha`, `beta`, `tau`, and `rho`.
+* `scale_covariates()`, `scale_to_0_1()`, and graph masks keep the category
+  codes and labels of factor layers.
+* Landmark warm starts (`approximation = "landmark"`) subset environmental
+  covariates together with the sites.
+* `terradish_assess_settings()` probes report both convergence codes.
+* `vcov()`, `confint()`, `nobs()`, and `BIC()` work on objects with the
+  legacy `radish` class.
+* `leverage$S` and `leverage$X` carry dimension names, and
+  `leverage$status` says why an array is absent.
+* `mlpe()` fits no longer fail on R 4.3 with a `crossprod()` error.
 
 terradish 1.1.1
 ----------------

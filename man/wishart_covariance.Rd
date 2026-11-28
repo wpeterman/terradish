@@ -25,13 +25,13 @@ directly.}
 \item{S}{Square, symmetric matrix of observed population-level genetic
 covariance.  Typically the output of \code{\link{cov_from_genetic_data}}
 or \code{\link{cov_from_biallelic}}.  Must have the same dimensions as
-\code{E} and should be positive (semi-)definite.}
+\code{E}. After centering on site contrasts (both site dimensions, the
+scale the likelihood uses), \code{S} must be positive semidefinite within
+numerical tolerance. Rank-deficient responses are accepted when the
+fitted covariance scale remains estimable.}
 
 \item{phi}{Named numeric vector of nuisance parameters \code{(tau, sigma)}.
-Omit to obtain least-squares starting values.
-On centered site contrasts the response must be positive semidefinite
-within numerical tolerance. Rank-deficient responses are allowed
-when the fitted covariance scale remains estimable.}
+Omit to obtain least-squares starting values.}
 
 \item{nu}{One finite positive number describing effective Wishart information.
 You must supply it; the fit does not estimate it. It is not the marker

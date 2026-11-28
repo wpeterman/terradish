@@ -35,16 +35,15 @@
 #' response representations and must not be ranked together. Cross-family
 #' rankings, such as \code{mlpe} versus \code{generalized_wishart}, are invalid.
 #'
-#' The function checks response values, model family, fitted dimensions,
-#' recorded \code{nu}, and retained graph signatures. Older fits without
-#' signatures require the user to verify the graph domain.
+#' The function checks response values, focal-site order, model family,
+#' recorded \code{nu}, and the graph domain, and stops if any of them differ.
+#' A fit records a checksum of its response, so the check still works after
+#' \code{\link{slim_terradish}} removes the response. Fits that lack these
+#' records stop with a request to refit them with the current package.
 #'
-#' Models need a verifiable common graph domain, ordered focal sites,
-#' response, likelihood family, and effective Wishart information. New fits
-#' retain a fingerprint for comparison after slimming. Candidates that
-#' fail either optimization are shown with missing deltas and weights.
-#'
-#' @return A data frame with one row per model, sorted from best to worst:
+#' @return A data frame with one row per model, sorted from best to worst,
+#'   with candidates that did not converge in both optimizations listed last
+#'   with missing deltas and weights:
 #'   \code{model} (the label), \code{K} (number of estimated parameters,
 #'   conductance plus nuisance), the criterion (\code{AIC}, \code{AICc}, or
 #'   \code{BIC}; smaller is better), its difference from the best model

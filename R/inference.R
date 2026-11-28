@@ -35,10 +35,14 @@
 #' populations), the sample size that AICc and BIC use in
 #' \code{\link{aic_table}}. Pairwise observations are not counted, because
 #' pairs that share a site are not independent.
+#'
 #' When the observed information is singular, ill-conditioned, or indefinite,
-#' covariance and interval matrices retain their dimensions with missing
-#' entries and a \code{status} attribute. A fit that stopped before convergence
-#' can expose local curvature as a diagnostic with a status. The \code{summary()}
+#' covariance and interval matrices keep their dimensions with missing
+#' entries, and their \code{status} attribute gives the reason. Conditioning
+#' is judged after scaling the information to a unit diagonal, so changing a
+#' covariate's units rescales its standard errors without making them
+#' unavailable. A fit that stopped before convergence reports its local
+#' curvature as a diagnostic, with a status that says so. \code{summary()}
 #' reports outer and final measurement convergence together.
 #' @return \code{vcov()} returns the named covariance matrix of the
 #' conductance parameters, the inverse of the observed information, on the
@@ -79,12 +83,17 @@ NULL
   if (any(!is.finite(H)))
     return(.with_result_status(V, "nonfinite_information", "The observed information has nonfinite entries."))
   H <- (H + t(H)) / 2
-  values <- eigen(H, symmetric = TRUE, only.values = TRUE)$values
-  cutoff <- sqrt(.Machine$double.eps) * max(abs(values))
-  if (min(values) <= cutoff)
-    return(.with_result_status(V, "unusable_information",
-      "Wald uncertainty is unavailable because the observed information is singular, ill-conditioned, or indefinite."))
-  V[free, free] <- chol2inv(chol(H))
+  unusable <- function() .with_result_status(V, "unusable_information",
+    "Wald uncertainty is unavailable because the observed information is singular, ill-conditioned, or indefinite.")
+  # Judge conditioning on the unit-diagonal (correlation) scale so that a
+  # change of parameter units cannot make regular information look singular.
+  scale <- diag(H)
+  if (any(scale <= 0)) return(unusable())
+  scale <- sqrt(scale)
+  R <- H / outer(scale, scale)
+  values <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
+  if (min(values) <= sqrt(.Machine$double.eps) * max(abs(values))) return(unusable())
+  V[free, free] <- chol2inv(chol(R)) / outer(scale, scale)
   V
 }
 
@@ -303,6 +312,9 @@ terradish_rescale_nu <- function(fit, nu) {
 #' @return A data frame with covariate, ratio, SE, lower, upper, and family.
 #'   Intervals use a 95 percent delta-method approximation based on the joint
 #'   covariance of both coefficients, including fitted-conductance uncertainty.
+#'   When that information is singular or ill-conditioned, the ratios are kept
+#'   with missing \code{SE} and limits, and the \code{"status"} attribute gives
+#'   the reason. A fit that did not converge carries a diagnostic status.
 #'   Fits without environmental terms return a zero-row data frame.
 #' @details The ratios are \eqn{\gamma_k/\beta} for MLPE and
 #'   \eqn{\lambda_k/\tau} for Wishart models. They require the same environmental
@@ -352,13 +364,18 @@ terradish_ibe_ratio <- function(fit) {
     attr(out, "note") <- "The resistance coefficient is zero; environmental ratios are undefined."
     return(out)
   }
+  out$ratio <- unname(phi[environmental] / phi[denominator])
   V <- fit$fit$phi_vcov_joint
   if (is.null(V))
     return(.with_result_status(out, "missing_information",
       "This fit lacks joint nuisance covariance. Refit with the current package."))
+  # The joint covariance follows the shared information policy; keep the
+  # point ratios and report its reason when uncertainty is unavailable.
+  status <- attr(V, "status", exact = TRUE)
+  if (!is.null(status))
+    return(.with_result_status(out, status$code, status$reason))
   for (i in seq_along(environmental)) {
     nm <- environmental[i]
-    out$ratio[i] <- phi[nm] / phi[denominator]
     derivative <- c(1 / phi[denominator], -phi[nm] / phi[denominator]^2)
     block <- V[c(nm, denominator), c(nm, denominator), drop = FALSE]
     variance <- as.numeric(crossprod(derivative, block %*% derivative))
@@ -373,5 +390,9 @@ terradish_ibe_ratio <- function(fit) {
   if (anyNA(out$SE))
     out <- .with_result_status(out, "unusable_information",
       "Joint information does not give finite uncertainty for every environmental ratio.")
+  else if (isFALSE(fit$convergence$code == 0L) ||
+           isFALSE(fit$fit$subproblem$convergence == 0L))
+    out <- .with_result_status(out, "nonconverged_fit",
+      "These local curvature values are diagnostic because fit convergence was not established.")
   out
 }

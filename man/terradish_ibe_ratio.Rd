@@ -14,6 +14,9 @@ terradish_ibe_ratio(fit)
 A data frame with covariate, ratio, SE, lower, upper, and family.
   Intervals use a 95 percent delta-method approximation based on the joint
   covariance of both coefficients, including fitted-conductance uncertainty.
+  When that information is singular or ill-conditioned, the ratios are kept
+  with missing \code{SE} and limits, and the \code{"status"} attribute gives
+  the reason. A fit that did not converge carries a diagnostic status.
   Fits without environmental terms return a zero-row data frame.
 }
 \description{

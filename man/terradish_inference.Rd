@@ -71,10 +71,14 @@ The observation count is the number of focal sites (individuals or
 populations), the sample size that AICc and BIC use in
 \code{\link{aic_table}}. Pairwise observations are not counted, because
 pairs that share a site are not independent.
+
 When the observed information is singular, ill-conditioned, or indefinite,
-covariance and interval matrices retain their dimensions with missing
-entries and a \code{status} attribute. A fit that stopped before convergence
-can expose local curvature as a diagnostic with a status. The \code{summary()}
+covariance and interval matrices keep their dimensions with missing
+entries, and their \code{status} attribute gives the reason. Conditioning
+is judged after scaling the information to a unit diagonal, so changing a
+covariate's units rescales its standard errors without making them
+unavailable. A fit that stopped before convergence reports its local
+curvature as a diagnostic, with a status that says so. \code{summary()}
 reports outer and final measurement convergence together.
 }
 \examples{

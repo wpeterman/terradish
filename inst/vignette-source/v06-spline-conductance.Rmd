@@ -194,16 +194,17 @@ plot(fit_spline, type = "marginal", data = surface, support = "focal") +
 
 ## View the genetic-response curve
 
-```{r spline-response, fig.cap = "Spline forest association on the mean fitted covariance scale. Each forest value is applied to every cell of the graph, with pond locations unchanged."}
+```{r spline-response, fig.cap = "Spline forest association on the mean fitted contrast covariance scale. Each forest value is applied to every cell of the graph, with pond locations unchanged."}
 plot(fit_spline, type = "marginal_response", data = surface,
      marginal_covariates = "forest500", n = 25) +
   labs(x = "Forest fraction after 500 m smoothing",
-       y = "Mean fitted genetic covariance")
+       y = "Mean fitted contrast covariance")
 ```
 
 **How to read this curve.** As in Getting Started, each point sets forest
-to one value in every cell and averages the fitted covariance among ponds,
-including each pond's variance. More forest raises conductance and
+to one value in every cell and averages the fitted covariance among ponds
+on centered site contrasts, which is proportional to the mean fitted
+squared genetic distance between ponds. More forest raises conductance and
 shrinks the graph's contribution to covariance, so the average falls as
 forest rises. With forest as the only
 predictor, this is the conductance curve above, inverted and rescaled. The

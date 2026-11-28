@@ -481,6 +481,11 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
 #'   a numeric Matrix object, or a \code{dist} object on the chosen
 #'   measurement scale. Site labels, when supplied, must agree in order
 #'   across the response, graph, and labeled environmental covariates.
+#'   The response is read where the formula was created, as in
+#'   \code{model.frame()}, and otherwise where \code{terradish()} is called.
+#'   If both places define it with different values, the fit stops. Right-side
+#'   variables must be raster layers of \code{data}; other objects in the
+#'   formula environment may supply only constants, such as spline settings.
 #' @param data An object of class \code{terradish_graph} (see
 #'   \code{\link{conductance_surface}})
 #' @param conductance_model A function of class
@@ -507,7 +512,10 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
 #'   \code{leverage$X}, the corresponding array for the spatial covariates
 #'   (the change in each estimate per unit change in a design column at a
 #'   graph vertex). Dummy and spline columns use the fitted design scale.
-#'   Check \code{leverage$status} for the reason when either array is absent.
+#'   Large absolute values flag observations or cells that drive an estimate.
+#'   Leverage is unavailable for Gaussian scale-aware models and for fits
+#'   without conductance coefficients, and \code{leverage$status} gives the
+#'   reason when either array is absent.
 #' @param nonnegative Force regression-like \code{measurement_model} to have nonnegative slope?
 #' @param conductance Retained for backward compatibility. Only
 #'   \code{conductance = TRUE} is currently implemented.
@@ -785,9 +793,10 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
 #'     ending in \code{_internal} are on the optimizer's scale.}
 #'   \item{submodels}{The conductance-model and measurement-model functions
 #'     used for the fit; \code{conductance()} and \code{plot()} reuse them.}
-#'   \item{comparison}{Measurement family, \code{nu}, graph fingerprint, and
-#'     response columns that \code{\link{aic_table}} and \code{anova()} use to
-#'     check that fits are comparable.}
+#'   \item{comparison}{The measurement model and likelihood family,
+#'     \code{nu}, a copy and a checksum of the response, checksums of the
+#'     graph, and the measurement covariate names. \code{\link{aic_table}}
+#'     and \code{anova()} use them to check that fits are comparable.}
 #'   \item{cost, diagnostics, approximation}{Newton steps and function calls,
 #'     solver timing and evaluation diagnostics, and a record of any landmark
 #'     or coarse-raster warm start.}
@@ -871,11 +880,10 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
 #' forestcover_class <- cut(terra::values(forestcover)[, 1],
 #'                          breaks = c(0, 1/6, 1/3, 1))
 #' forestcover_cat <- terra::setValues(forestcover,
-#'                                     as.numeric(forestcover_class))
-#' forestcover_cat <- terra::as.factor(forestcover_cat)
-#' RAT <- levels(forestcover_cat)[[1]]
-#' RAT$VALUE <- levels(forestcover_class) # explicitly define level names
-#' levels(forestcover_cat) <- RAT
+#'                                     as.integer(forestcover_class))
+#' # The label column after ID becomes the active category and names the levels.
+#' levels(forestcover_cat) <- data.frame(ID = 1:3,
+#'                                       cover = levels(forestcover_class))
 #'
 #' covariates_cat <- c(forestcover_cat, covariates[["altitude"]])
 #' names(covariates_cat) <- c("forestcover", "altitude")
@@ -1335,12 +1343,27 @@ terradish <- function(formula,
     dimnames(fit$hessian) <- list(names(theta_external), names(theta_external))
 
   no_coef <- .no_structure_boundary(fit) || is_ibd
-  # Recover the nuisance block of the joint inverse information. The existing
-  # phi_hessian is conditional on theta; this adds uncertainty from theta.
-  fit$phi_vcov_joint <- .safe_hessian_inverse(fit$phi_hessian)
-  if (!no_coef && !is.null(fit$phi_sensitivity))
-    fit$phi_vcov_joint <- fit$phi_vcov_joint + fit$phi_sensitivity %*%
-      .safe_hessian_inverse(fit$hessian_internal) %*% t(fit$phi_sensitivity)
+  # Recover the nuisance block of the joint inverse information under the
+  # shared observed-information policy. The existing phi_hessian is
+  # conditional on theta; this adds uncertainty from theta. Unusable
+  # information gives a missing matrix with its status.
+  phi_names <- rownames(fit$phi)
+  if (is.null(phi_names)) phi_names <- as.character(seq_len(NROW(fit$phi)))
+  omitted <- c(if (isTRUE(fit$rho_boundary)) "rho",
+               if (isTRUE(fit$residual_variance_zero_limit)) "sigma")
+  fit$phi_vcov_joint <- .information_covariance(fit$phi_hessian, phi_names, omit = omitted)
+  if (is.null(attr(fit$phi_vcov_joint, "status", exact = TRUE)) &&
+      !no_coef && !is.null(fit$phi_sensitivity))
+  {
+    theta_names <- names(theta)
+    if (is.null(theta_names)) theta_names <- as.character(seq_along(theta))
+    theta_vcov <- .information_covariance(fit$hessian_internal, theta_names)
+    status <- attr(theta_vcov, "status", exact = TRUE)
+    fit$phi_vcov_joint <- if (is.null(status))
+      fit$phi_vcov_joint + fit$phi_sensitivity %*% theta_vcov %*% t(fit$phi_sensitivity)
+    else
+      .with_result_status(fit$phi_vcov_joint * NA_real_, status$code, status$reason)
+  }
 
   # calculate leverage for genetic distance and spatial covariates
   leverage <- leverage && !no_coef
@@ -1489,8 +1512,9 @@ radish <- function(...)
 #' @param method Simulation method. \code{"permutation"} permutes both site
 #'   dimensions of the residual matrix together and adds the fitted mean.
 #'   \code{"parametric"} draws under the fitted Gaussian or Wishart likelihood.
-#'   Wishart draws use the modeled contrast space and the fit's effective
-#'   degrees of freedom. The variance of a parametric distance draw includes
+#'   Wishart draws are made on centered site contrasts, the scale the
+#'   likelihood fits, with the fit's \code{nu}. The variance of a parametric
+#'   distance draw includes
 #'   MLPE shared-site correlation when the model estimates it.
 #' @param conf.level Confidence level for nuisance-parameter confidence
 #'   intervals reported by \code{summary()}.  These intervals are conditional on
@@ -1577,7 +1601,8 @@ radish <- function(...)
 #'     \code{nsim = 1}, or a three-dimensional array with simulations along
 #'     the third dimension otherwise. Permutations carry an
 #'     \code{admissibility} table with a reason for any draw outside the
-#'     likelihood support.
+#'     likelihood support. For a custom measurement model with no recognized
+#'     family, support is not checked and \code{admissible} is \code{NA}.
 #'   \item \code{anova()} returns a matrix of class \code{anova}, comparing
 #'     two nested fits by log-likelihood, parameter count, likelihood-ratio
 #'     statistic, and its reference-distribution p-value.
@@ -1866,6 +1891,8 @@ print.summary.radish <- function(x, digits = max(3L, getOption("digits") - 3L), 
     cat("Resistance-distance equivalent of one unit of environmental difference:\n")
     print(x$ibe_ratio, row.names = FALSE)
     if (!is.null(attr(x$ibe_ratio, "note"))) cat(attr(x$ibe_ratio, "note"), "\n")
+    ibe_status <- attr(x$ibe_ratio, "status", exact = TRUE)
+    if (!is.null(ibe_status)) cat("Ratio uncertainty:", ibe_status$reason, "\n")
   }
   if (!is.null(x$spline_monotonicity)) {
     cat("Spline shape over focal-site covariate ranges:\n")
@@ -1939,9 +1966,13 @@ simulate.radish <- function(object, nsim = 1, seed = NULL, method = "permutation
   if (method == "permutation")
     .terradish_require_response(object, "Residual permutation")
   family <- .terradish_fit_comparison_contract(object)$likelihood_family
-  if (is.null(family))
+  # Permutation needs only the fitted mean and residuals; drawing from the
+  # likelihood needs its family.
+  if (is.null(family) && method == "parametric")
     .terradish_unavailable("simulate()", "unknown_measurement_family",
-      "The fit does not identify a supported measurement family for simulation.")
+      paste("Parametric simulation requires a known measurement family.",
+            "Use a built-in measurement model or set its `base_model` attribute",
+            "to the corresponding built-in model."))
   mean_response <- fitted(object)
   n <- nrow(mean_response)
   ids <- rownames(mean_response)
@@ -1951,12 +1982,16 @@ simulate.radish <- function(object, nsim = 1, seed = NULL, method = "permutation
   if (method == "permutation")
   {
     residual <- residuals(object)
-    diagnostics <- data.frame(simulation = seq_len(nsim), admissible = TRUE, reason = "")
+    known <- !is.null(family)
+    diagnostics <- data.frame(simulation = seq_len(nsim),
+      admissible = if (known) TRUE else NA,
+      reason = if (known) "" else "Support was not checked because the measurement family is unknown.")
     for (i in seq_len(nsim))
     {
       index <- sample.int(n)
       value <- mean_response + residual[index, index]
       sims[, , i] <- value
+      if (!known) next
       check <- tryCatch({
         if (family == "wishart_covariance") .prepare_covariance_response(value)
         if (family == "generalized_wishart_distance") .prepare_gw_response(value)
@@ -1968,7 +2003,7 @@ simulate.radish <- function(object, nsim = 1, seed = NULL, method = "permutation
         diagnostics$reason[i] <- conditionMessage(check)
       }
     }
-    if (any(!diagnostics$admissible))
+    if (any(!diagnostics$admissible, na.rm = TRUE))
       warning("Some permuted responses are outside the likelihood support. See the admissibility attribute.",
               call. = FALSE)
     if (nsim == 1L) sims <- sims[, , 1L]

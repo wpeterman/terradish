@@ -329,14 +329,13 @@ It equals the environmental slope times the width of the contrast. A
 positive value means ponds with more different hydroperiods are more
 genetically different at the same landscape resistance.
 
-```{r covariance-diagnostic, fig.cap = "Observed and fitted covariance for the environmental-covariance example. Each point is a modeled covariance entry, not an independent replicate."}
+```{r covariance-diagnostic, fig.cap = "Observed and fitted contrast covariance for the environmental-covariance example. Each point is a modeled entry, not an independent replicate."}
 plot(fit_cov, type = "fit")
 ```
 
 **How to read the plot.** This checks the combined graph and
-environmental covariance against the response. Pond variances (the
-diagonal) cluster apart from the between-pond covariances, and the blue
-line is a least-squares fit, not the 1:1 line. A forest
+environmental covariance against the response on centered site contrasts,
+the scale the Wishart likelihood fits. The blue line marks equality. A forest
 `type = "marginal"` plot would show IBR conductance, not the hydroperiod
 effect, and `mlpe_response_change()` applies only to MLPE fits.
 

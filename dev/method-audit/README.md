@@ -1,6 +1,6 @@
 # terradish method audit changes
 
-Baseline is 9117a7dc5beeb446d68668ac0b5fadda4d14cb15 (terradish 1.1.1). This worktree tracks the implementation of the 25 November 2026 package audit. The development NEWS records user-facing changes. This record follows the numbered findings and retains validation results by phase.
+Baseline is 9117a7dc5beeb446d68668ac0b5fadda4d14cb15 (terradish 1.1.1). This record tracks the implementation of the 25 November 2026 package audit. The development NEWS records user-facing changes. It follows the numbered findings and retains validation results by phase.
 
 | Phase | Findings | Scope |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ zero. Profiles retain refit counts or return the terminal optimizer reason.
 
 ## Package and website maintenance
 
-The worktree uses the audited 1.1.1 candidate as its base. Entries are under the development heading in NEWS. The preview uses pkgdown development mode. The release instructions in AGENTS.md govern version selection and deployment.
+The changes start from the audited 1.1.1 candidate. Entries are under the development heading in NEWS. The preview uses pkgdown development mode. The release instructions in AGENTS.md govern version selection and deployment.
 
 The Ubuntu release-R CI workflow runs the compatibility matrix and attaches its TSV. The seven designs cover continuous, nominal, mixed, masked, spline, mixed spline, and Gaussian raster inputs. Each is fit with seven measurement specifications. The script requires the full set of returns and prints fit convergence and individual condition messages. Unit tests cover explicit limitations and edge cases separately.
 
@@ -82,7 +82,7 @@ The Ubuntu release-R CI workflow runs the compatibility matrix and attaches its 
 The frozen `terradish_1.1.1.tar.gz` has SHA-256
 `ec80d2d779653998a9e1dbd81694f065f5a226dba738e5185adf6926b9b8d389`.
 The audit used the same archive on all three runtimes. The archive contains
-the package and rebuilt vignettes. The worktree manifest also covers the
+the package and rebuilt vignettes. The source manifest also covers the
 development files and CI workflow.
 
 | Runtime | Main dependency versions | Errors, warnings, notes in `R CMD check --as-cran --no-manual` | Method matrix |
@@ -145,9 +145,8 @@ R CMD check --as-cran --no-manual terradish_1.1.1.tar.gz
 Rscript --vanilla terradish/dev/method-audit/compatibility.R terradish.Rcheck compatibility-results.tsv
 ```
 
-The evidence directory is
-`C:/Users/peterman.73/Documents/Codex/terradish-update-20261126/final`.
-It holds the archive, source checksums, check logs, compatibility TSVs,
+The evidence directory, kept outside the repository, holds the archive,
+source checksums, check logs, compatibility TSVs,
 workflow receipts, reproduction scripts, and the pkgdown preview under
 `pkgdown/dev`. The source checksums were captured before this validation
 record was appended. Hosted CI and macOS execution remain pending.

@@ -25,14 +25,17 @@
 \arguments{
 \item{x}{A fitted \code{terradish} object.}
 
-\item{type}{Plot type. The default is \code{"marginal_response"} when you
-supply \code{data}. With neither argument, the method reports its switch
-to \code{"fit"} in a message. See Details for the six choices.}
+\item{type}{Plot type, one of the six described above. The default is
+\code{"marginal_response"} when \code{data} is supplied and
+\code{"fit"} otherwise.}
 
-\item{data}{The fitted \code{terradish_graph} for marginal response and
-Gaussian marginal plots. Surface and ordinary conductance plots can use
-a compatible projection graph. Fit, resistance, and sigma diagnostics
-work without a graph.}
+\item{data}{The \code{terradish_graph} used when fitting \code{x}.
+Required for \code{"surface"}, \code{"marginal"}, and
+\code{"marginal_response"}. Surface plots and log-linear or spline
+\code{"marginal"} plots also accept a prediction graph, built by
+\code{\link{conductance_surface}} from new rasters with the same layers,
+to map or summarize the fitted model on another landscape.
+Marginal-response plots and Gaussian marginal plots need the fitted graph.}
 
 \item{covariates}{Optional \code{SpatRaster} of covariates on their
 \strong{original (unscaled)} scale. When supplied for
@@ -47,7 +50,10 @@ names such as \code{"altitude"}; displayed panel labels are also accepted.}
 
 \item{conductance_model}{Optional conductance model factory used when fitting
 \code{x}. When omitted, \code{plot()} first tries to reuse the fitted
-factory and fitted design in \code{x}. Gaussian plots use the stored
+factory and fitted design in \code{x}, and supplying that same factory
+gives the same result. A different factory is evaluated on the plotting
+values, so any transformation it computes from the data, such as
+standardizing a layer, is recomputed there. Gaussian plots use the stored
 smoothed covariate context.}
 
 \item{distance_per_map_unit}{Optional positive scalar used by
@@ -94,8 +100,9 @@ plots, \code{"contrast"} (default) centers both site dimensions.
 A plot object that is returned visibly so base R auto-printing works as
 expected:
 \itemize{
-  \item \code{"fit"} and \code{"resistance"} return a \code{ggplot} object
-    with the observed and expected values for the selected diagnostic.
+  \item \code{"fit"} and \code{"resistance"}: a \code{ggplot} object with
+    one point per site pair, plus each site's variance for covariance
+    responses.
   \item \code{"surface"}, \code{"marginal"}, \code{"marginal_response"},
     and \code{"sigma"}: either a single \code{ggplot} object (one panel) or
     a named list of \code{ggplot} objects (multiple panels), with one plot
@@ -104,29 +111,57 @@ expected:
 }
 }
 \description{
-Plot diagnostics, conductance, response means, and smoothing kernels.
+Six plot types for objects returned by \code{\link{terradish}}. The
+default type, \code{"marginal_response"}, and the \code{"surface"} and
+\code{"marginal"} types need the graph, so call
+\code{plot(fit, data = surface)}. \code{plot(fit)} alone, with neither
+\code{type} nor \code{data}, shows the \code{"fit"} plot instead and says
+so in a message. A type that needs the graph and is requested explicitly
+without \code{data} stops with an error. The \code{"fit"},
+\code{"resistance"}, and \code{"sigma"} types work without \code{data}.
 \describe{
-  \item{\code{"fit"}}{Observed and fitted genetic responses on the modeled
-    scale. The diagonal line marks equality. Covariance plots show centered
-    site contrasts by default.}
+  \item{\code{"fit"}}{Observed against fitted genetic response on the scale
+    the measurement model fits: genetic distances, squared distances for
+    \code{\link{generalized_wishart}}, or covariances for
+    \code{\link{wishart_covariance}}. The blue line marks equality.
+    Covariance plots center both site dimensions by default (see
+    \code{covariance_view}).}
   \item{\code{"resistance"}}{Observed genetic distance against fitted
-    resistance distance for a distance-response model. This diagnostic
-    compares the response with the conductance-implied geometry.}
-  \item{\code{"surface"}}{Estimated conductance and its pointwise limits.
-    When curvature is unavailable, the estimate appears with the reason
-    the interval could not be drawn.}
-  \item{\code{"marginal"}}{Vary each numeric predictor over a range or each
-    categorical predictor across levels. The other raster values remain
-    at their observed values. Log-link models average log conductance over
-    cells and exponentiate, giving the geometric mean.}
-  \item{\code{"marginal_response"}}{Evaluate the fitted response mean after
-    setting one predictor to a common value across cells. The mean uses
-    the fitted measurement coefficients and environmental terms, averaging
-    over modeled pairs or covariance entries. The bands quantify uncertainty
-    in that mean. Gaussian curves hold smoothing scales fixed.}
-  \item{\code{"sigma"}}{Draw each fitted Gaussian kernel and the distance
-    containing 90\% of its one-dimensional mass, with a confidence interval
-    when available. These distances describe smoothing.}
+    resistance distance for a distance-response model, with a
+    least-squares line. It shows how closely the response follows the
+    resistance geometry implied by the fitted conductance.}
+  \item{\code{"surface"}}{Fitted conductance surface with pointwise
+    confidence limits, displayed in three side-by-side panels. When Wald
+    uncertainty is unavailable, the estimate is drawn and the plot's
+    \code{status} attribute gives the reason the limits are missing.}
+  \item{\code{"marginal"}}{Marginal association of each raster covariate
+    with conductance. One covariate varies over its range, or across its
+    levels for a categorical layer, while the others keep their observed
+    values in every cell. For log-link models, log conductance is averaged
+    over cells and exponentiated, giving the geometric mean conductance.
+    The pointwise confidence band (95\% by default; see \code{quantile})
+    comes from the delta method. Spline panels from
+    \code{\link{smooth_loglinear_conductance}} are shown against the
+    original covariate named inside each \code{s()} term rather than the
+    basis columns. Gaussian scale-aware curves are conditional on the
+    fitted \code{sigma} values and are shown on the smoothed covariate
+    scale.}
+  \item{\code{"marginal_response"}}{The fitted mean genetic response after
+    setting one covariate to a common value in every cell, averaged over
+    the modeled pairs or covariance entries. The mean uses the fitted
+    measurement coefficients and any environmental terms. The bands
+    describe uncertainty in that mean, not the spread of individual
+    observations. Gaussian curves hold the smoothing scales fixed. In a
+    model with a single covariate, conductance becomes uniform, so the
+    curve is the \code{"marginal"} conductance curve inverted and rescaled.
+    The plot is most informative when other covariates still vary across
+    the landscape.}
+  \item{\code{"sigma"}}{For Gaussian scale-aware conductance models, the
+    fitted Gaussian kernel against distance for each \code{sigma} term,
+    with a dashed line at the distance containing 90\% of the
+    one-dimensional kernel mass and a shaded confidence interval for that
+    distance when one is available. These distances summarize the
+    smoothing kernel and are not movement or dispersal distances.}
 }
 }
 \details{
@@ -135,10 +170,13 @@ For \code{type = "surface"}, \code{"marginal"}, and
 requested with \code{support = "focal"} to clamp selected covariates to
 empirical focal-site support before prediction.
 
-Fit and resistance plots require the original response. Slim fits
-  retain enough information for the sigma plot. Marginal plots require the
-  fitted model closures. Unavailable operations raise a
-  \code{terradish_unavailable} condition with an operation and a reason.
+Fit and resistance plots need the observed response, and surface
+  and marginal plots need the fitted model closures.
+  \code{\link{slim_terradish}} removes the closures by default and the
+  response on request, and the sigma plot still works on slim fits. When a
+  plot needs a component that slimming removed, it stops with a condition
+  of class \code{terradish_unavailable}, described in
+  \code{\link{slim_terradish}}.
 }
 \section{Worked examples}{
 

@@ -352,8 +352,9 @@ simulation remain available. Conductance prediction and most plot types do not,
 because they must reevaluate the removed closures. Slimming is irreversible, so
 keep the formula, graph, response, and an unslimmed fit whenever you may need
 prediction or model reconstruction. Add `"response"` to `drop` only when the
-response must be excluded from the archive, because that also removes the
-strongest stored check for later model comparison.
+response must be excluded from the archive. Residuals, the fit plot, and
+residual permutation then need the original response, although model
+comparison still works through a stored checksum of it.
 
 ---
 

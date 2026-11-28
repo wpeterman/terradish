@@ -212,3 +212,77 @@ test_that("uniform covariance power candidates are eligible without invented rec
   expect_false(uniform$surface_recovery_available)
   expect_true(is.na(uniform$conductance_recovered))
 })
+
+test_that("Wald uncertainty scales with parameter units", {
+  d <- method_audit_fixture()
+  D <- d$D_gaussian
+  wide <- d$rasters[["z"]] * 1e4
+  names(wide) <- "wide"
+  graph <- conductance_surface(c(d$rasters[["x"]], wide), d$pts, directions = 4)
+  unit <- terradish(D ~ x + z, d$graph, measurement_model = mlpe)
+  scaled <- terradish(D ~ x + wide, graph, measurement_model = mlpe)
+  expect_null(attr(vcov(scaled), "status"))
+  expect_equal(unname(sqrt(diag(vcov(scaled))) * c(1, 1e4)),
+               unname(sqrt(diag(vcov(unit)))), tolerance = 1e-4)
+})
+
+test_that("environmental ratios follow the shared information policy", {
+  d <- method_audit_fixture()
+  D <- d$D_gaussian
+  # Identical columns leave the environmental coefficients unidentified.
+  site <- data.frame(env = sin(1:12), env_copy = sin(1:12))
+  mm <- mlpe_covariates(pairwise_endpoint_covariates(site, transform = "sqdiff"))
+  fit <- terradish(D ~ x + z, d$graph, measurement_model = mm)
+  ratio <- terradish_ibe_ratio(fit)
+  expect_true(all(is.finite(ratio$ratio)))
+  expect_true(all(is.na(ratio$SE) & is.na(ratio$lower) & is.na(ratio$upper)))
+  expect_identical(attr(ratio, "status")$code, "unusable_information")
+  expect_output(print(summary(fit)), "Ratio uncertainty")
+  uniform <- terradish(D ~ 1, d$graph, measurement_model = mm)
+  expect_no_error(summary(uniform))
+  identified <- terradish(D ~ x + z, d$graph,
+                          measurement_model = mlpe_covariates(site["env"]))
+  expect_null(attr(terradish_ibe_ratio(identified), "status"))
+  stalled <- identified
+  stalled$convergence$code <- 1L
+  expect_identical(attr(terradish_ibe_ratio(stalled), "status")$code, "nonconverged_fit")
+})
+
+test_that("the fitting factory reuses the fitted design in marginal plots", {
+  d <- method_audit_fixture()
+  panel <- function(p) if (inherits(p, "ggplot")) p else p[[1L]]
+  S <- d$S
+  fit <- terradish(S ~ scale(x) + z, d$graph, measurement_model = wishart_covariance,
+                   nu = 500)
+  default <- plot(fit, type = "marginal", data = d$graph, n = 4,
+                  marginal_covariates = "x")
+  supplied <- plot(fit, type = "marginal", data = d$graph, n = 4,
+                   marginal_covariates = "x", conductance_model = loglinear_conductance)
+  expect_equal(panel(supplied)$data$est, panel(default)$data$est)
+})
+
+test_that("response bands hold boundary nuisance parameters fixed", {
+  d <- method_audit_fixture()
+  S0 <- .8 * d$E
+  fit <- terradish(S0 ~ x + z, d$graph, measurement_model = wishart_covariance,
+                   theta = d$theta, nu = 500)
+  expect_true(isTRUE(fit$fit$residual_variance_zero_limit))
+  p <- plot(fit, type = "marginal_response", data = d$graph, n = 3)
+  bands <- if (inherits(p, "ggplot")) p$data else p[[1L]]$data
+  expect_true(all(is.finite(bands$lower) & is.finite(bands$upper)))
+})
+
+test_that("residual permutation works for custom measurement models", {
+  d <- method_audit_fixture()
+  custom <- function(E, S, phi, nu = NULL, gradient = TRUE, hessian = TRUE,
+                     partial = TRUE, nonnegative = TRUE, validate = FALSE)
+    mlpe(E, S, phi, nu = nu, gradient = gradient, hessian = hessian,
+         partial = partial, nonnegative = nonnegative, validate = validate)
+  attributes(custom) <- attributes(mlpe)
+  D <- d$D_gaussian
+  fit <- terradish(D ~ x + z, d$graph, measurement_model = custom)
+  sims <- simulate(fit, nsim = 2, seed = 1)
+  expect_equal(dim(sims), c(12L, 12L, 2L))
+  expect_true(all(is.na(attr(sims, "admissibility")$admissible)))
+  expect_error(simulate(fit, method = "parametric"), "known measurement family")
+})

@@ -31,14 +31,17 @@ The interval is the connected likelihood-ratio support region
   cutoff. Grid crossings are refined by root finding. Increase \code{n} to
   check for additional support regions. Limits stop at the original bounds.
   At a boundary the usual chi-square calibration is an approximation.
-  The profile reuses the fitted constraints and solver controls.
-  Profiles require the saved fitting settings. A portable raster copy
-  supports profiling a full fit after serialization.
-  A stalled refit can retry from its last coefficients or a nearby
-  converged profile point, using the same fitting controls. Both conductance
-  and final measurement-parameter convergence are required. If retries fail,
-  a \code{terradish_unavailable} condition gives the scale and fitting status.
-  Profiles can be substantially slower than Wald intervals.
+
+  Each profile point is refit with the constraints and solver controls
+  saved in the fit (\code{fit$fit_settings}). Fits from earlier versions
+  lack these settings and must be refit first. The factory keeps a portable
+  copy of the raster, so a full fit can be profiled after it is saved and
+  reloaded. A stalled refit is retried from its last coefficients or from a
+  nearby converged profile point. Every point requires both conductance and
+  final measurement-parameter convergence. If the retries fail, the
+  function stops with a \code{terradish_unavailable} condition that reports
+  the scale and fitting status. Profiles can be substantially slower than
+  Wald intervals.
 }
 \section{Worked example}{
 

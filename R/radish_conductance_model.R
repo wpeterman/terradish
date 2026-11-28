@@ -48,6 +48,18 @@ assemble_model_matrix <- function(formula, spdat, check_rank = TRUE)
 
   # check if formula is consistent with data, remove response, add intercept
   formula <- .terradish_rhs(formula)
+  # Variables must be raster layers. The formula environment may supply
+  # constants such as spline settings, but not a vector with one value per
+  # cell, whose order the graph cannot check.
+  env <- environment(formula)
+  for (v in setdiff(all.vars(formula), colnames(spdat)))
+  {
+    value <- if (!is.null(env) && exists(v, envir = env)) get(v, envir = env)
+    if (is.null(value) || (is.atomic(value) && nrow(spdat) > 1L &&
+                           length(value) == nrow(spdat)))
+      stop("Formula variable `", v, "` is not a raster layer of the graph.",
+           call. = FALSE)
+  }
   formula_covariates <- attr(terms(formula, data = spdat), "factors")
   if (length(formula_covariates) > 0)
   {

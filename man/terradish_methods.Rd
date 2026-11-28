@@ -74,8 +74,9 @@ focal-site block of the generalized inverse of the graph Laplacian).}
 \item{method}{Simulation method. \code{"permutation"} permutes both site
 dimensions of the residual matrix together and adds the fitted mean.
 \code{"parametric"} draws under the fitted Gaussian or Wishart likelihood.
-Wishart draws use the modeled contrast space and the fit's effective
-degrees of freedom. The variance of a parametric distance draw includes
+Wishart draws are made on centered site contrasts, the scale the
+likelihood fits, with the fit's \code{nu}. The variance of a parametric
+distance draw includes
 MLPE shared-site correlation when the model estimates it.}
 
 \item{k}{Penalty multiplier supplied to \code{AIC()}.}
@@ -112,7 +113,8 @@ MLPE shared-site correlation when the model estimates it.}
     \code{nsim = 1}, or a three-dimensional array with simulations along
     the third dimension otherwise. Permutations carry an
     \code{admissibility} table with a reason for any draw outside the
-    likelihood support.
+    likelihood support. For a custom measurement model with no recognized
+    family, support is not checked and \code{admissible} is \code{NA}.
   \item \code{anova()} returns a matrix of class \code{anova}, comparing
     two nested fits by log-likelihood, parameter count, likelihood-ratio
     statistic, and its reference-distribution p-value.

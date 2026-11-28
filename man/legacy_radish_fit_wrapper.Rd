@@ -48,9 +48,10 @@ An object of class \code{c("terradish", "radish")}, a list. Most
     ending in \code{_internal} are on the optimizer's scale.}
   \item{submodels}{The conductance-model and measurement-model functions
     used for the fit; \code{conductance()} and \code{plot()} reuse them.}
-  \item{comparison}{Measurement family, \code{nu}, graph fingerprint, and
-    response columns that \code{\link{aic_table}} and \code{anova()} use to
-    check that fits are comparable.}
+  \item{comparison}{The measurement model and likelihood family,
+    \code{nu}, a copy and a checksum of the response, checksums of the
+    graph, and the measurement covariate names. \code{\link{aic_table}}
+    and \code{anova()} use them to check that fits are comparable.}
   \item{cost, diagnostics, approximation}{Newton steps and function calls,
     solver timing and evaluation diagnostics, and a record of any landmark
     or coarse-raster warm start.}

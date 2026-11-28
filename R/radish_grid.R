@@ -611,15 +611,24 @@
 #'   uses the full graph and focal set.
 #' @param approximation_control Reserved for compatibility; unused.
 #'
-#' @details Each candidate initializes its measurement optimizer independently.
-#'   Read \code{status} before using a score. \code{summary()} combines
-#'   the parameters, candidate outcomes, and available likelihoods.
+#' @details Each candidate initializes its measurement optimizer independently,
+#'   so serial and parallel grids give the same values. Read \code{status}
+#'   before using a score, and a warning flags any candidate that is not
+#'   \code{"ok"}. \code{summary()} returns a data frame with one row per
+#'   candidate that binds \code{theta}, the \code{status} columns, and
+#'   \code{loglik}. \code{print()} shows that table and returns its input
+#'   invisibly.
 #'
 #' @return A list of class \code{c("terradish_grid", "radish_grid")}, with one
 #'   entry per row of \code{theta}:
-#'   \item{status}{One row per candidate, with an outcome and a reason
-#'     for any unavailable result. Profile grids also record final
-#'     nuisance convergence.}
+#'   \item{status}{Data frame with one row per candidate. Its \code{status}
+#'     column is \code{"ok"}, \code{"nonconverged"} when the nuisance
+#'     optimization did not reach a converged, finite likelihood, or
+#'     \code{"error"}, and \code{reason} explains the last two.
+#'     \code{nuisance_convergence} holds the final nuisance optimization code
+#'     (0 means converged). An \code{"error"} candidate has missing
+#'     \code{loglik} and \code{phi}, and the values of a
+#'     \code{"nonconverged"} candidate are not profile maxima.}
 #'   \item{theta}{Data frame of the evaluated conductance coefficients (log
 #'     conductance per unit of each covariate).}
 #'   \item{loglik}{Numeric vector of profile log-likelihoods, with nuisance
@@ -770,10 +779,13 @@ radish_grid <- function(...)
 #' @param covariance If \code{TRUE}, instead of a matrix of resistance distances, return the associated submatrix of the generalized inverse of graph Laplacian
 #' @param cores Number of worker processes to use. \code{1} evaluates the grid serially.
 #'
-#' @return A list of class \code{c("terradish_grid", "radish_grid")}:
-#'   \item{status}{One row per candidate, with an outcome and a reason
-#'     for any unavailable result. Profile grids also record final
-#'     nuisance convergence.}
+#' @return A list of class \code{c("terradish_grid", "radish_grid")}, with
+#'   \code{print()} and \code{summary()} methods as described in
+#'   \code{\link{terradish_grid}}:
+#'   \item{status}{Data frame with one row per candidate. Its \code{status}
+#'     column is \code{"ok"} or \code{"error"}, and \code{reason} gives the
+#'     error message. An \code{"error"} candidate has missing distances, and
+#'     a warning flags it.}
 #'   \item{theta}{Data frame of the evaluated conductance coefficients, one
 #'     row per grid point.}
 #'   \item{distance}{When \code{covariance = FALSE}, a focal-site by

@@ -167,7 +167,8 @@ is not a real competitor. Here `forest` leads (weight 0.61). `forest_slope`
 sits 1.5 units behind, but it adds slope and raises the log-likelihood by
 only 0.24, so it is this exception, not a second supported model. `full`
 trails (3.5 units), and `uniform` has no support. `converged` is `TRUE` only when both optimizers
-finished, and `boundary` flags estimates at a limit.
+finished, and `boundary` flags estimates at a limit. A candidate that did
+not converge stays in the table, listed last without a delta or weight.
 
 AICc and BIC use the 24 ponds, not the 276 pairs or 2,500 SNPs, as the
 sample size. Under both, `forest_slope` falls more than 2 units behind
@@ -344,12 +345,6 @@ Keep your candidate set small and biologically motivated. Choosing
 variables, smoothing scales, or spline sizes on all the data and then
 scoring them on the same blocks inflates the scores, so make those choices
 inside each training set.
-
-AIC tables list all candidates. Read `converged` before interpreting weights,
-which use fits that converged in both optimizations. A checkpoint also stores
-the fitting controls. Use a new filename or `resume = FALSE` after changing
-those controls. Set `retry_failed = TRUE` to retry failed rows under the same
-settings.
 
 ## Quick reference: a complete candidate comparison
 

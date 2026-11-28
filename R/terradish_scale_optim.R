@@ -294,29 +294,43 @@
 #' conductance optimizations converge. Read the evaluation table if the
 #' search returns no fit.
 #'
+#' \code{summary()} returns a list with \code{status}, \code{convergence},
+#' \code{scales} (the selected \code{par}), \code{value}, and
+#' \code{evaluations}. \code{print()} shows the status, the selected scales,
+#' and the evaluation table, and returns its input invisibly.
+#'
 #' @return An object of class \code{"terradish_scale_optim"}, a list with:
 #' \item{par}{The selected scale for each raster layer, in the units
-#'   \code{scale_fun} uses (map units for both built-in methods).}
+#'   \code{scale_fun} uses (map units for both built-in methods). Missing when
+#'   no candidate converged.}
 #' \item{value}{The outer objective at \code{par}.  Lower is better, whichever
-#'   objective was used.}
-#' \item{fit}{The fitted \code{terradish} model at \code{par}.  Read its
-#'   conductance coefficients with \code{coef()} the same way as any other fit;
-#'   they are on the log-conductance scale.}
+#'   objective was used. \code{Inf} when no candidate converged.}
+#' \item{fit}{The fitted \code{terradish} model at \code{par}, or \code{NULL}
+#'   when no candidate converged.  Read its conductance coefficients with
+#'   \code{coef()} the same way as any other fit; they are on the
+#'   log-conductance scale.}
 #' \item{surface}{The conductance surface built from the rasters smoothed at
 #'   \code{par}, ready to pass to \code{conductance()} or \code{plot()}.}
 #' \item{evaluations}{A data frame with one row per candidate scale
 #'   combination: the scale for each layer, the \code{objective} value,
-#'   \code{aic}, \code{loglik}, and a \code{status} column that records
-#'   \code{"OK"} or the error for candidates that failed to fit.  Inspect this
-#'   to see how sharply the objective distinguishes the scales; a flat column
-#'   means the objective does not identify a smoothing scale within the searched
-#'   range.}
+#'   \code{aic}, \code{loglik}, the \code{outer_convergence} and
+#'   \code{nuisance_convergence} codes, and \code{status}. The status is
+#'   \code{"OK"} for a candidate that converged in both optimizations, a
+#'   message beginning \code{"NONCONVERGED"} for one that did not, or a
+#'   message beginning \code{"ERROR"} for one that failed to fit. Only
+#'   \code{"OK"} candidates can be selected, and the others have an infinite
+#'   \code{objective}.  Inspect this table to see how sharply the objective
+#'   distinguishes the scales; a flat column means the objective does not
+#'   identify a smoothing scale within the searched range.}
 #' \item{search}{The search strategy used, \code{"grid"} or
 #'   \code{"coordinate"}.}
 #' \item{objective}{The name of the objective minimized, \code{"aic"} or
 #'   \code{"logLik"}.}
-#' \item{iterations, convergence}{Number of outer iterations, and \code{0} if
-#'   the coordinate search converged (always \code{0} for a grid search).}
+#' \item{iterations, convergence}{Number of outer iterations (candidates, for
+#'   a grid search) and a code: \code{0} when the search finished with an
+#'   eligible fit, \code{1} when the coordinate search reached \code{maxit}
+#'   with an eligible fit, and \code{2} when no candidate converged.}
+#' \item{status}{A sentence describing that outcome.}
 #'
 #' @seealso \code{\link{gaussian_smoothed_loglinear_conductance}} for joint
 #'   estimation of Gaussian scales, \code{\link{gaussian_scale_summary}},

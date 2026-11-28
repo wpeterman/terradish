@@ -533,7 +533,8 @@ mlpe_covariates <- function(x,
 
   if (any(!is.finite(pairwise)))
     stop("The endpoint transform produced nonfinite pairwise covariates.", call. = FALSE)
-  site_ids <- .check_site_ids(rownames(site_covariates), n, "Endpoint site identifiers")
+  # Unique, non-numeric row names identify endpoint sites; others stay positional.
+  site_ids <- .inferred_site_ids(rownames(site_covariates), ignore_row_numbers = TRUE)
   structure(pairwise, site_names = site_ids,
             site_covariates = site_covariates,
             transform = transform,

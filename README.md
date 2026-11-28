@@ -84,6 +84,8 @@ plot(fit, type = "fit")
 
 Check convergence before interpreting the surface. Code 0 meets the stopping rule; code 1 reaches the iteration limit; code 2 reports a stall or failed line search. Also inspect `fit$fit$subproblem` for nuisance optimization. Numerical convergence does not establish model adequacy.
 
+`plot(fit, type = "fit")` compares observed and fitted genetic responses on the scale the model fits, and `plot(fit, type = "resistance")` compares genetic distances with fitted resistance distances. When the observed information is unusable, `coef()` still reports the estimates, `confint()` returns missing limits, and `attr(confint(fit), "status")` gives the reason.
+
 ## Interpreting estimates
 
 For a standardized linear covariate, `exp(coef(fit))` is the conductance multiplier for a one-standard-deviation increase, holding other terms fixed. A common conductance scale is absorbed by the measurement model's resistance coefficient, so absolute conductance is unidentified.
@@ -99,28 +101,6 @@ Spline models are unpenalized regression splines with fixed degrees of freedom. 
 | Squared distances derived from covariance | `generalized_wishart` | Admissible geometry and explicit effective information |
 
 The two Wishart forms use the same site-contrast likelihood for matching covariance and distance representations. Passing `check_distance_response()` does not give an FST ratio estimator a Wishart sampling model. Grouped covariance should use the coherent `gower` diagonal from landgraph; `within` is on a different scale. Rare-variant weighting and unequal group sizes require sensitivity checks.
-
-The fit plot compares observed and fitted genetic responses on the measurement
-scale. For distance models, use `plot(fit, type = "resistance")` to compare the
-observed genetic distances with the fitted resistance distances. For covariance
-models, the default fit plot centers both site dimensions. Set
-`covariance_view = "full"` to see the full covariance matrix entries.
-
-A point estimate can be available when its interval is unavailable. Read
-`summary(fit)$inference` or `attr(confint(fit), "status")` for the reason.
-Check the candidate status table before ranking a likelihood grid or a scale
-search. See the model-comparison guide for the checkpoint and comparison
-requirements.
-
-| Operation | What the fit needs |
-| --- | --- |
-| Coefficients, summary, intervals, fitted values | Retained estimates and observed information for Wald intervals |
-| Residuals, fit diagnostic, residual permutation | The original observed response |
-| Conductance map | The fitted or a compatible projection graph. A raster stack or vertex coordinates locate the values. |
-| Marginal response | Retained submodels and the fitted graph with its ordered sites |
-| Gaussian kernel plot | Fitted scales and their reported units |
-| Gaussian profile | A full fit with its original response, raster, and fitting settings |
-| Multi-fit comparison | Verifiable common response, likelihood, graph domain, and focal sites |
 
 ### What `nu` changes
 

@@ -33,7 +33,12 @@ terradish(
 predictors on the right. The response can be a square numeric matrix,
 a numeric Matrix object, or a \code{dist} object on the chosen
 measurement scale. Site labels, when supplied, must agree in order
-across the response, graph, and labeled environmental covariates.}
+across the response, graph, and labeled environmental covariates.
+The response is read where the formula was created, as in
+\code{model.frame()}, and otherwise where \code{terradish()} is called.
+If both places define it with different values, the fit stops. Right-side
+variables must be raster layers of \code{data}; other objects in the
+formula environment may supply only constants, such as spline settings.}
 
 \item{data}{An object of class \code{terradish_graph} (see
 \code{\link{conductance_surface}})}
@@ -66,7 +71,10 @@ estimate per unit change in each entry of the response matrix, and
 \code{leverage$X}, the corresponding array for the spatial covariates
 (the change in each estimate per unit change in a design column at a
 graph vertex). Dummy and spline columns use the fitted design scale.
-Check \code{leverage$status} for the reason when either array is absent.}
+Large absolute values flag observations or cells that drive an estimate.
+Leverage is unavailable for Gaussian scale-aware models and for fits
+without conductance coefficients, and \code{leverage$status} gives the
+reason when either array is absent.}
 
 \item{nonnegative}{Force regression-like \code{measurement_model} to have nonnegative slope?}
 
@@ -247,9 +255,10 @@ An object of class \code{c("terradish", "radish")}, a list. Most
     ending in \code{_internal} are on the optimizer's scale.}
   \item{submodels}{The conductance-model and measurement-model functions
     used for the fit; \code{conductance()} and \code{plot()} reuse them.}
-  \item{comparison}{Measurement family, \code{nu}, graph fingerprint, and
-    response columns that \code{\link{aic_table}} and \code{anova()} use to
-    check that fits are comparable.}
+  \item{comparison}{The measurement model and likelihood family,
+    \code{nu}, a copy and a checksum of the response, checksums of the
+    graph, and the measurement covariate names. \code{\link{aic_table}}
+    and \code{anova()} use them to check that fits are comparable.}
   \item{cost, diagnostics, approximation}{Newton steps and function calls,
     solver timing and evaluation diagnostics, and a record of any landmark
     or coarse-raster warm start.}
@@ -449,11 +458,10 @@ forestcover <- terra::unwrap(melip.forestcover)
 forestcover_class <- cut(terra::values(forestcover)[, 1],
                          breaks = c(0, 1/6, 1/3, 1))
 forestcover_cat <- terra::setValues(forestcover,
-                                    as.numeric(forestcover_class))
-forestcover_cat <- terra::as.factor(forestcover_cat)
-RAT <- levels(forestcover_cat)[[1]]
-RAT$VALUE <- levels(forestcover_class) # explicitly define level names
-levels(forestcover_cat) <- RAT
+                                    as.integer(forestcover_class))
+# The label column after ID becomes the active category and names the levels.
+levels(forestcover_cat) <- data.frame(ID = 1:3,
+                                      cover = levels(forestcover_class))
 
 covariates_cat <- c(forestcover_cat, covariates[["altitude"]])
 names(covariates_cat) <- c("forestcover", "altitude")

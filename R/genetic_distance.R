@@ -62,8 +62,9 @@
 #'   draws around \code{Sigma}. This is a model assumption, not a marker
 #'   count or an estimate of information from biological data. Examine a range
 #'   of plausible values. The simulation requires
-#'   \code{nu} to be at least the scale matrix's positive-variance rank.
-#'   Rank-deficient scales are simulated on that subspace. See
+#'   \code{nu} to be at least the rank of the scale matrix, its number of
+#'   positive eigenvalues. A rank-deficient scale is simulated only in the
+#'   directions with positive variance. See
 #'   \code{\link{wishart_covariance}} for how \code{nu} propagates into
 #'   estimation (it scales standard errors and model-selection statistics but
 #'   not point estimates).

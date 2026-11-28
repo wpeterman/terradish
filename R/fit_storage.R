@@ -14,18 +14,32 @@
 #'   response copy stored in the comparison contract.
 #'
 #' @details
-#' A slim object remains suitable for \code{print()}, \code{summary()},
-#' \code{coef()}, \code{vcov()}, \code{confint()}, \code{logLik()}, \code{AIC()}, and fitted-value
-#' extraction and residual-permutation simulation. Operations that must
-#' reevaluate the conductance or measurement model, including conductance-
-#' surface prediction and most plot types, require the retained model closures
-#' and will stop with an informative error if those closures were dropped.
+#' What a later operation needs decides which components you can drop:
+#' \describe{
+#'   \item{Retained estimates only}{\code{print()}, \code{summary()},
+#'     \code{coef()}, \code{vcov()}, \code{confint()}, \code{logLik()},
+#'     \code{AIC()}, \code{fitted()}, parametric \code{simulate()},
+#'     \code{\link{gaussian_scale_summary}}, and the sigma plot. These work on
+#'     any slim fit.}
+#'   \item{The observed response}{\code{residuals()}, the fit and resistance
+#'     plots, and residual permutation in \code{simulate()}. Dropping
+#'     \code{"response"} disables them.}
+#'   \item{A checksum of the response}{\code{\link{aic_table}}, and
+#'     \code{AIC()} or \code{BIC()} with several fits, compare responses
+#'     through a checksum that is kept when the response is dropped.}
+#'   \item{The model closures}{\code{\link{conductance}}, the surface and
+#'     marginal plots, and \code{\link{gaussian_scale_profile}}, which also
+#'     needs the response. Dropping \code{"submodels"}, the default, disables
+#'     them.}
+#' }
 #'
-#' Fitted values remain available when just the observed response is dropped.
-#' Residuals, fit diagnostics, and residual permutations then need a fit that
-#' retains the response. Parametric simulation, Gaussian scale summaries and
-#' sigma plots use retained estimates. New fits keep a response fingerprint
-#' for comparing models after removing the observed matrix.
+#' An operation that needs a removed component stops with a condition of
+#' class \code{terradish_unavailable}. Some other limits use the same class,
+#' such as conductance prediction for a fit without resistance structure.
+#' The condition's \code{operation} element names the operation, and
+#' \code{reason} gives a short code such as \code{"missing_submodels"}, so a
+#' script can skip it with
+#' \code{tryCatch(expr, terradish_unavailable = function(e) NULL)}.
 #'
 #' Slimming is irreversible. Retain the original fit, model formula, graph, and
 #' response when later prediction, simulation, or refitting may be needed.

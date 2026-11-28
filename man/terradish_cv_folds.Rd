@@ -163,8 +163,9 @@ A failed uniform-baseline score is recorded separately: model scores remain
 usable, but baseline gains are unavailable for that fold.
 Models with failed folds receive
 NA totals and an explicit success count. Rankings use only folds successful
-for every model. Paired differences and their standard errors are descriptive;
-repeated folds share observations and are not independent replicates.
+for every model. Paired differences, their standard errors, and the
+one-standard-error flag are descriptive, because folds within and across
+repetitions reuse sites and are not independent replicates.
 
 \code{loglik_gain} is the trained model's held-out log-likelihood minus the
 uniform-conductance baseline log-likelihood. Larger values indicate improved
@@ -173,10 +174,6 @@ only among models using the same response representation, measurement
 likelihood, folds, graph, and effective degrees of freedom. They are not a
 common scoring rule for comparing MLPE, generalized-Wishart distance, and
 covariance-Wishart models.
-
-Fold differences and their standard errors describe the observed
-resampling results. Folds within and across repetitions reuse sites,
-so the reported one-standard-error flag is descriptive.
 }
 \section{Worked examples}{
 

@@ -118,9 +118,10 @@ candidate fitted below. This guide hides warnings in its displayed output.
 plot(fit, type = "fit")
 ```
 
-**How to read the plot.** The upper cluster holds the 24 pond variances
-and the lower cluster the covariances between ponds. The blue line is a
-least-squares fit, not the 1:1 line. Most visual agreement comes from
+**How to read the plot.** The plot centers both site dimensions, the scale
+the Wishart likelihood fits. The upper cluster holds the 24 centered pond
+variances and the lower cluster the centered covariances between ponds.
+The blue line marks equality. Most visual agreement comes from
 separating variances from covariances, so judge the fit within the lower
 cluster. `plot(fit, type = "marginal", data = surface)` shows the fitted
 forest-conductance curve for comparison with `exp(0.6 * x)`.
@@ -143,6 +144,11 @@ candidate in `fit_models`.
 pick <- function(tab, strategy, size, model, column)
   tab[tab$strategy == strategy & tab$sample_size == size & tab$model == model, column]
 fmt <- function(x, digits = 2) format(round(x, digits), nsmall = digits)
+# Smallest sample size at which the forest model's power exceeds 0.9.
+smallest <- function(tab, strategy) {
+  rows <- tab[tab$strategy == strategy & tab$model == "forest" & tab$power > 0.9, ]
+  if (nrow(rows)) min(rows$sample_size) else NA
+}
 ```
 
 ```{r design-sweep}
@@ -233,31 +239,28 @@ differences in power smaller than about
 increase `nsim` before you rank designs that close.
 
 **What the sweep says about the opening question.** Under these declared
-assumptions, 12 ponds are too few. Either strategy detects the forest
-association in about two thirds of replicates or fewer, and the space-filling
-design at 12 ponds also loses fits, covers the true value less often than
-the nominal 95%, and has a much larger error than any other row, which
-signals unstable estimates. At 18 and 24 ponds power exceeds 0.9, and the
-gap between those two sizes is within Monte Carlo error. Of the three
-designs, 18 ponds is therefore the smallest that recovers this association
-reliably. That answer holds only for this effect size, this `nu`, and a
-correctly specified model, so repeat the sweep across the plausible range
-of each before you commit field effort.
+assumptions, 12 ponds are too few: the `forest` model detects the
+association in
+`r fmt(pick(power$parameter_summary, "spacefill", 12, "forest", "power"))`
+of replicates with the space-filling design and
+`r fmt(pick(power$parameter_summary, "random", 12, "forest", "power"))`
+with random designs. The smallest sample size whose power exceeds 0.9 is
+`r smallest(power$parameter_summary, "random")` ponds for random designs
+and `r smallest(power$parameter_summary, "spacefill")` ponds for the
+space-filling design. That answer holds only for this effect size, this
+`nu`, and a correctly specified model, so repeat the sweep across the
+plausible range of each before you commit field effort.
 
-**Why the 12-pond space-filling row looks worse.** The row describes one
-design, not the strategy. Space-filling selection keeps the 12 ponds that
-are farthest apart (median nearest-neighbor distance about 2.3 km, against
-about 1.4 km for a random draw of 12), and widely separated ponds share
-little covariance for the forest coefficient to explain. A follow-up run
-of 150 responses for this design gave a median estimate of 0.62, close to
-the generating 0.6, with a few weakly identified fits far in the right
-tail whose intervals were correspondingly wide. Those few fits produce the
-large bias and error. Single random designs of 12 ponds vary as much: in
-12 random designs with 30 responses each, error ranged from 0.21 to 1.30
-and fit rate from 0.90 to 1.00. The pooled `random` row averages over
-that variation, and the space-filling row cannot. Use `n_designs` greater
-than 1 to see between-design variation for random selection, and do not
-read one row as a verdict on a strategy.
+**Why one space-filling row can stand out.** Each space-filling row
+describes one design, not the strategy. Space-filling selection keeps the
+ponds that are farthest apart (for 12 ponds, a median nearest-neighbor
+distance of about 2.3 km, against about 1.4 km for a random draw), and
+widely separated ponds share little covariance for the forest coefficient
+to explain. A few weakly identified fits with wide intervals can then
+dominate the row's bias and error. The pooled `random` rows average over
+several designs, and the space-filling rows cannot. Use `n_designs`
+greater than 1 to see between-design variation for random selection, and
+do not read one row as a verdict on a strategy.
 
 **What the sweep cost.** It fitted `r nrow(power$results)` models (3
 sample sizes, 90 simulated responses each, 2 candidate models) in about
@@ -286,7 +289,9 @@ The tables carry more columns than the two prints show:
 Failed or unidentified fits count as non-detections in parameter power.
 Bias and RMSE use available estimates. Read `n_intervals` with
 `coverage_given_interval` so failures to obtain an interval are visible.
-Surface correlation describes relative spatial pattern.
+High nominal power with poor coverage is not a sound design. Surface
+correlation measures relative spatial pattern, not absolute conductance or
+movement.
 
 ## Separate data information from assumed precision
 

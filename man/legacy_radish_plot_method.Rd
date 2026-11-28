@@ -16,8 +16,9 @@
 A plot object that is returned visibly so base R auto-printing works as
 expected:
 \itemize{
-  \item \code{"fit"} and \code{"resistance"} return a \code{ggplot} object
-    with the observed and expected values for the selected diagnostic.
+  \item \code{"fit"} and \code{"resistance"}: a \code{ggplot} object with
+    one point per site pair, plus each site's variance for covariance
+    responses.
   \item \code{"surface"}, \code{"marginal"}, \code{"marginal_response"},
     and \code{"sigma"}: either a single \code{ggplot} object (one panel) or
     a named list of \code{ggplot} objects (multiple panels), with one plot

@@ -48,16 +48,19 @@ raster's map units (degrees for lon/lat, meters for projected rasters).
 See Details.}
 
 \item{site_ids}{Optional unique site identifiers in the order of
-\code{coords}. When omitted, explicit row names of coordinate matrices
-and data frames are used if available. Inputs without identifiers use
-positional order. Point vectors with a known CRS must match the raster.}
+\code{coords}. When omitted, row names of coordinate matrices and data
+frames are used if they are unique and are not plain row numbers, such
+as those left by subsetting or sorting a data frame. Inputs without
+identifiers use positional order. Point vectors with a known CRS must
+match the raster.}
 }
 \value{
 An object of class \code{"terradish_graph"} (also inheriting
   \code{"radish_graph"}) containing:
 \describe{
   \item{\code{demes}}{Integer indices of cells corresponding to focal sites.}
-  \item{\code{site_ids}}{The ordered site identifiers, when supplied.}
+  \item{\code{site_ids}}{The ordered site identifiers from \code{site_ids}
+    or the coordinate row names, or \code{NULL} for positional input.}
   \item{\code{crs}}{The raster coordinate reference system.}
   \item{\code{x}}{Data frame of covariate values at non-missing cells.}
   \item{\code{adj}}{Edge list (upper-triangular, 0-based).}
@@ -104,11 +107,11 @@ refit with several buffer values before interpreting a cropped landscape.
 
 \strong{Categorical covariates:} raster layers representing categorical
 variables must be stored as factor-valued \code{SpatRaster} layers (see
-\code{\link[terra:is.bool]{as.factor}} and the example below).  Level names are
-taken from the \code{VALUE} column of the levels table when present;
-otherwise the first non-\code{ID} column is used.  Factor levels are
-dummy-coded by \code{\link[stats]{model.matrix}} during model fitting, with
-one level as the reference.
+\code{\link[terra:is.bool]{as.factor}} and the example below).  Level names
+come from the layer's active category, the first label column after
+\code{ID} unless you choose another with \code{\link[terra]{activeCat}}.
+Factor levels are dummy-coded by \code{\link[stats]{model.matrix}} during
+model fitting, with one level as the reference.
 
 \strong{Directions:} eight-neighbor adjacency is the default and is
 preferred unless there is a specific reason to restrict movement to the
@@ -153,15 +156,14 @@ forestcover <- terra::unwrap(melip.forestcover)
 forestcover_class <- cut(terra::values(forestcover)[, 1],
                          breaks = c(0, 1/6, 1/3, 1))
 forestcover_cat <- terra::setValues(forestcover,
-                                    as.numeric(forestcover_class))
-forestcover_cat <- terra::as.factor(forestcover_cat)
-RAT <- levels(forestcover_cat)[[1]]
-RAT$VALUE <- levels(forestcover_class) # explicitly define level names
-levels(forestcover_cat) <- RAT
+                                    as.integer(forestcover_class))
+# The label column after ID becomes the active category and names the levels.
+levels(forestcover_cat) <- data.frame(ID = 1:3,
+                                      cover = levels(forestcover_class))
 names(forestcover_cat) <- "forestcover"
 
 surface_cat <- conductance_surface(forestcover_cat, coords)
-levels(surface_cat$x$forestcover)
+levels(surface_cat$x$forestcover)  # the three cover classes
 
 }
 \seealso{

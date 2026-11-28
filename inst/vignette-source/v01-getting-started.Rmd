@@ -419,17 +419,20 @@ the graph kept that record (`saveStack = TRUE`, the default).
 The rug marks landscape forest values, and the band reflects coefficient
 uncertainty under `nu = 40`.
 
-```{r forest-genetic-response, fig.cap = "Forest context and the fitted genetic response: the mean fitted covariance among ponds, including each pond's variance, when every cell takes the forest value on the horizontal axis."}
+```{r forest-genetic-response, fig.cap = "Forest context and the fitted genetic response: the mean fitted covariance among ponds on centered site contrasts, when every cell takes the forest value on the horizontal axis."}
 # Each point requires a graph solve; 25 points keep this demonstration manageable.
 plot(fit_forest, type = "marginal_response", data = surface,
      marginal_covariates = "forest500", n = 25) +
   labs(x = "Forest fraction after 500 m smoothing",
-       y = "Mean fitted genetic covariance")
+       y = "Mean fitted contrast covariance")
 ```
 
 **How to read the genetic-response curve.** At each forest value,
 `type = "marginal_response"` sets forest to that value in every cell,
-recalculates the fitted covariance among ponds, and averages it. More
+recalculates the fitted covariance among ponds, centers it on site
+contrasts (the scale the Wishart likelihood fits), and averages it. This
+average is proportional to the mean fitted squared genetic distance
+between ponds. More
 conductance shrinks the graph's contribution to genetic covariance, so the
 curve falls as forest rises. With forest as the only predictor, one forest
 value makes conductance uniform, so this curve is the conductance curve

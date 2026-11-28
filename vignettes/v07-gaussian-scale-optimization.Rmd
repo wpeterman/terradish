@@ -496,7 +496,9 @@ block. The
 explains that scoring rule and these summary columns. For long runs,
 `checkpoint`
 saves completed folds to a file you supply so an interrupted run can
-resume.
+resume. The file also records the data, folds, models, and fitting
+controls, so use a new file or `resume = FALSE` after changing any of them.
+Set `retry_failed = TRUE` to rerun failed folds when resuming.
 
 ## What to take to your own study
 
