@@ -117,11 +117,11 @@ geometry <- function(S) {
 }
 rbind(SNP = geometry(S_snp), microsatellite = geometry(S_ms))
 #>                symmetry_error maximum_absolute_row_sum
-#> SNP                         0             1.845746e-15
+#> SNP                         0             2.498002e-16
 #> microsatellite              0             1.165734e-15
 #>                relative_minimum_eigenvalue
-#> SNP                          -7.399139e-17
-#> microsatellite                5.000813e-17
+#> SNP                          -3.462919e-16
+#> microsatellite                7.654905e-16
 
 # dist_from_cov() already returns squared distances; do not square them again.
 D <- dist_from_cov(S_snp)
@@ -131,7 +131,7 @@ diagnostic[c("admissible", "relative_min_eigenvalue", "n_negative")]
 #> [1] TRUE
 #> 
 #> $relative_min_eigenvalue
-#> [1] -1.429493e-16
+#> [1] -2.772142e-16
 #> 
 #> $n_negative
 #> [1] 0
@@ -162,7 +162,7 @@ H <- diag(nrow(D)) - 1 / nrow(D)
 B <- -0.5 * H %*% D %*% H
 c(maximum_roundtrip_error = max(abs(B - H %*% S_snp %*% H)))
 #> maximum_roundtrip_error 
-#>            3.330669e-16
+#>            1.665335e-16
 stopifnot(diagnostic$admissible,
           max(abs(B - H %*% S_snp %*% H)) < 1e-10)
 ```
@@ -256,7 +256,6 @@ guide is built and take a few seconds.
 ``` r
 
 library(terra)
-#> terra 1.9.34
 # One standardized layer is enough here: forest fraction in a 500 m context.
 forest500 <- scale_covariates(unwrap(ohio_ponds$forest500))
 surface <- conductance_surface(forest500, ponds[c("x", "y")], directions = 8)

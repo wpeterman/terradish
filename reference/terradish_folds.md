@@ -14,7 +14,7 @@ terradish_folds(
   pts,
   k = 5L,
   method = c("spatial_kmeans", "random"),
-  seed = 1L,
+  seed = NULL,
   projected = NULL,
   nstart = 25L
 )
@@ -41,7 +41,12 @@ terradish_folds(
 
 - seed:
 
-  Optional random seed.
+  Optional random seed passed to
+  [`set.seed()`](https://rdrr.io/r/base/Random.html) before the folds
+  are drawn, so the same seed always gives the same folds. The default,
+  `NULL`, draws from the current random-number stream; supply a seed
+  here or call [`set.seed()`](https://rdrr.io/r/base/Random.html) first
+  for reproducible folds.
 
 - projected:
 
@@ -57,7 +62,8 @@ terradish_folds(
 ## Value
 
 An integer vector of fold labels with attributes recording the
-construction method, seed, and number of folds.
+construction method, the seed (when one was supplied), and the number of
+folds.
 
 ## Details
 

@@ -1,5 +1,5 @@
-pandoc: '3.10'
-pkgdown: 2.2.0
+pandoc: 3.8.3
+pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   v01-getting-started: v01-getting-started.html
@@ -14,7 +14,7 @@ articles:
   v10-simulation-design: v10-simulation-design.html
   v11-large-landscapes: v11-large-landscapes.html
   v12-data-generation: v12-data-generation.html
-last_built: 2026-11-12T02:35Z
+last_built: 2026-11-28T16:10Z
 urls:
   reference: https://wpeterman.github.io/terradish/reference
   article: https://wpeterman.github.io/terradish/articles

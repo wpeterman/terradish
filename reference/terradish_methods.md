@@ -288,7 +288,7 @@ summary(fit)           # adds standard errors, Wald tests, and the phi table
 #> Number of function calls: 19 
 #> Number of optimization steps: 6 
 #> Convergence: converged | projected gradient: 1.93e-07 
-#> Norm of gradient at MLE: 2.57979e-07 
+#> Norm of gradient at MLE: 2.579786e-07 
 #> 
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
 #>        Estimate  Std. Error  Lower 95%  Upper 95%
@@ -302,7 +302,7 @@ summary(fit)           # adds standard errors, Wald tests, and the phi table
 #> altitude    -0.79207    0.15007  -5.278 1.31e-07 ***
 #> forestcover -0.09613    0.19259  -0.499    0.618    
 #> ---
-#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
 #> Correlation of Coefficients:
 #>              altitude
@@ -352,6 +352,6 @@ anova(fit, fit_int)
 #> Null 1495.0  6                               
 #> Alt  1510.6  7 31.124         1 2.421e-08 ***
 #> ---
-#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 # }
 ```

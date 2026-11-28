@@ -125,10 +125,10 @@ check_distance_response(D)
 #> [1] TRUE
 #> 
 #> $min_eigenvalue
-#> [1] -3.855283e-16
+#> [1] -3.819409e-16
 #> 
 #> $relative_min_eigenvalue
-#> [1] -3.855283e-16
+#> [1] -3.819409e-16
 #> 
 #> $n_negative
 #> [1] 0

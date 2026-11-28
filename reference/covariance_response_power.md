@@ -280,23 +280,23 @@ power <- covariance_response_power(
 )
 power$summary
 #>    strategy sample_size    model n_replicates  fit_rate conductance_power
-#> 1 spacefill           8 gaussian            3 0.6666667                 0
+#> 1 spacefill           8 gaussian            3 0.3333333                 0
 #> 3 spacefill           8   spline            3 0.0000000                 0
 #> 2 spacefill          12 gaussian            3 0.3333333                 0
 #> 4 spacefill          12   spline            3 0.0000000                 0
 #>   mean_conductance_cor mean_conductance_spearman selected_AIC_rate
-#> 1            0.4212063                 0.4399261         0.6666667
+#> 1           0.80717294                 0.8034099         0.3333333
 #> 3                   NA                        NA         0.0000000
-#> 2            0.8064656                 0.7996254         0.3333333
+#> 2           0.07965052                 0.1233909         0.3333333
 #> 4                   NA                        NA         0.0000000
 #>   selected_AICc_rate mean_elapsed conductance_cor_threshold all_parameter_power
-#> 1          0.6666667    0.4933333                       0.9                   0
-#> 3          0.0000000    0.3333333                       0.9                   0
-#> 2          0.3333333    0.5833333                       0.9                   0
-#> 4          0.0000000    0.4533333                       0.9                   0
+#> 1          0.3333333    0.7513333                       0.9                   0
+#> 3          0.0000000    0.4936667                       0.9                   0
+#> 2          0.3333333    0.7746667                       0.9                   0
+#> 4          0.0000000    0.4483333                       0.9                   0
 power$parameter_summary
 #>     strategy sample_size    model     parameter  true n_replicates  fit_rate
-#> 1  spacefill           8 gaussian   forestcover -0.15            3 0.6666667
+#> 1  spacefill           8 gaussian   forestcover -0.15            3 0.3333333
 #> 3  spacefill           8   spline   forestcover -0.15            3 0.0000000
 #> 5  spacefill           8   spline s(altitude).1 -0.65            3 0.0000000
 #> 7  spacefill           8   spline s(altitude).2  1.10            3 0.0000000
@@ -308,31 +308,31 @@ power$parameter_summary
 #> 8  spacefill          12   spline s(altitude).2  1.10            3 0.0000000
 #> 10 spacefill          12   spline s(altitude).3 -0.90            3 0.0000000
 #> 12 spacefill          12   spline s(altitude).4  0.45            3 0.0000000
-#>    power correct_sign_rate significant_rate  coverage mean_estimate       bias
-#> 1      0         0.3333333                0 0.6666667    0.23425530 0.38425530
-#> 3      0         0.0000000                0 0.0000000            NA         NA
-#> 5      0         0.0000000                0 0.0000000            NA         NA
-#> 7      0         0.0000000                0 0.0000000            NA         NA
-#> 9      0         0.0000000                0 0.0000000            NA         NA
-#> 11     0         0.0000000                0 0.0000000            NA         NA
-#> 2      0         0.3333333                0 0.3333333   -0.06667512 0.08332488
-#> 4      0         0.0000000                0 0.0000000            NA         NA
-#> 6      0         0.0000000                0 0.0000000            NA         NA
-#> 8      0         0.0000000                0 0.0000000            NA         NA
-#> 10     0         0.0000000                0 0.0000000            NA         NA
-#> 12     0         0.0000000                0 0.0000000            NA         NA
-#>          rmse
-#> 1  0.45536774
-#> 3          NA
-#> 5          NA
-#> 7          NA
-#> 9          NA
-#> 11         NA
-#> 2  0.08332488
-#> 4          NA
-#> 6          NA
-#> 8          NA
-#> 10         NA
-#> 12         NA
+#>    power correct_sign_rate significant_rate  coverage mean_estimate      bias
+#> 1      0         0.3333333        0.0000000 0.3333333     -0.219626 -0.069626
+#> 3      0         0.0000000        0.0000000 0.0000000            NA        NA
+#> 5      0         0.0000000        0.0000000 0.0000000            NA        NA
+#> 7      0         0.0000000        0.0000000 0.0000000            NA        NA
+#> 9      0         0.0000000        0.0000000 0.0000000            NA        NA
+#> 11     0         0.0000000        0.0000000 0.0000000            NA        NA
+#> 2      0         0.0000000        0.3333333 0.0000000      0.297118  0.447118
+#> 4      0         0.0000000        0.0000000 0.0000000            NA        NA
+#> 6      0         0.0000000        0.0000000 0.0000000            NA        NA
+#> 8      0         0.0000000        0.0000000 0.0000000            NA        NA
+#> 10     0         0.0000000        0.0000000 0.0000000            NA        NA
+#> 12     0         0.0000000        0.0000000 0.0000000            NA        NA
+#>        rmse
+#> 1  0.069626
+#> 3        NA
+#> 5        NA
+#> 7        NA
+#> 9        NA
+#> 11       NA
+#> 2  0.447118
+#> 4        NA
+#> 6        NA
+#> 8        NA
+#> 10       NA
+#> 12       NA
 # }
 ```

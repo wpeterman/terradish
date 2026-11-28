@@ -57,7 +57,6 @@ individuals can occupy separate graph cells.
 
 library(terradish)
 library(terra)
-#> terra 1.9.34
 data(ohio_ponds)
 data(individual_salamanders)
 pond_landscape <- unwrap(ohio_ponds$covariates)

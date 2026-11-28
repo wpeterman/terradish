@@ -1,5 +1,6 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://wpeterman.github.io/terradish/404.html</loc></url>
+<url><loc>https://wpeterman.github.io/terradish/LICENSE-text.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/articles/index.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/articles/v01-getting-started.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/articles/v02-wishart-covariance.html</loc></url>
@@ -15,10 +16,11 @@
 <url><loc>https://wpeterman.github.io/terradish/articles/v12-data-generation.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/authors.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/index.html</loc></url>
-<url><loc>https://wpeterman.github.io/terradish/LICENSE-text.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/news/index.html</loc></url>
-<url><loc>https://wpeterman.github.io/terradish/reference/aic_table.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/reference/ArmijoControl.html</loc></url>
+<url><loc>https://wpeterman.github.io/terradish/reference/HagerZhangControl.html</loc></url>
+<url><loc>https://wpeterman.github.io/terradish/reference/NewtonRaphsonControl.html</loc></url>
+<url><loc>https://wpeterman.github.io/terradish/reference/aic_table.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/reference/check_distance_response.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/reference/conductance.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/reference/conductance_surface.html</loc></url>
@@ -28,7 +30,6 @@
 <url><loc>https://wpeterman.github.io/terradish/reference/gaussian_scale_summary.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/reference/gaussian_smoothed_loglinear_conductance.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/reference/generalized_wishart.html</loc></url>
-<url><loc>https://wpeterman.github.io/terradish/reference/HagerZhangControl.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/reference/index.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/reference/individual_salamanders.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/reference/leastsquares.html</loc></url>
@@ -46,7 +47,6 @@
 <url><loc>https://wpeterman.github.io/terradish/reference/mlpe.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/reference/mlpe_covariates.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/reference/mlpe_response_change.html</loc></url>
-<url><loc>https://wpeterman.github.io/terradish/reference/NewtonRaphsonControl.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/reference/ohio_ponds.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/reference/pairwise_covariates.html</loc></url>
 <url><loc>https://wpeterman.github.io/terradish/reference/pairwise_endpoint_covariates.html</loc></url>

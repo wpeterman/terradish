@@ -113,7 +113,6 @@ Other inference and model comparison:
 ``` r
 # \donttest{
 library(terra)
-#> terra 1.9.34
 
 data(melip)
 covariates <- c(terra::unwrap(melip.altitude),

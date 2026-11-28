@@ -329,7 +329,7 @@ points only for this step.
 
 ``` r
 
-folds <- terradish_folds(project(coords, "EPSG:5880"), k = 4)
+folds <- terradish_folds(project(coords, "EPSG:5880"), k = 4, seed = 1)
 table(folds)
 #> folds
 #>  1  2  3  4
@@ -415,7 +415,7 @@ plot(fits$full, type = "marginal", data = surface)
 
 # 5. Held-out prediction with spatial blocks (projected coordinates).
 #    Scores use only pairs within each held-out block.
-folds <- terradish_folds(project(unwrap(melip.coords), "EPSG:5880"), k = 4)
+folds <- terradish_folds(project(unwrap(melip.coords), "EPSG:5880"), k = 4, seed = 1)
 cv <- terradish_cv_folds(surface,
   list(IBD = melip.Fst ~ 1, forest = melip.Fst ~ forest,
        full = melip.Fst ~ forest + altitude),

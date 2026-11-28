@@ -215,6 +215,7 @@ arguments (`optimizer`, `control`, `solver`, `solver_control`,
 `approximation`, `approximation_control`). You can inspect, edit, or
 pass it directly:
 
+
     fit <- terradish(formula, data,
                      optimizer = assessment$recommended$optimizer,
                      control   = assessment$recommended$control,
@@ -279,9 +280,9 @@ assessment
 #> 
 #> Optimizer probes:
 #>               label elapsed loglik gradient_evaluations hessian_evaluations
-#>  newton_hager_zhang    0.20   1495                   10                   4
-#>    bfgs_hager_zhang    0.13   1494                    8                   1
-#>         bfgs_armijo    0.12   1492                    5                   1
+#>  newton_hager_zhang   0.282   1495                   10                   4
+#>    bfgs_hager_zhang   0.187   1494                    8                   1
+#>         bfgs_armijo   0.162   1492                    5                   1
 #>  line_search_trials status
 #>                   6     OK
 #>                   5     OK
@@ -289,9 +290,9 @@ assessment
 #> 
 #> Fastest direct solver probes:
 #>   factorization      solve_backend setup_time solve_time total_time
-#>  simplicial_ldl        cholmod_cpp          0  0.0006257          0
-#>   simplicial_ll             matrix          0  0.0000000          0
-#>   simplicial_ll cholmod_cpp_cached          0  0.0007256          0
+#>  simplicial_ldl        cholmod_cpp      0.002   0.001012      0.007
+#>   simplicial_ll cholmod_cpp_cached      0.003   0.001039      0.007
+#>  simplicial_ldl             matrix      0.002   0.001000      0.007
 #> 
 
 fit <- terradish(

@@ -575,7 +575,7 @@ summary(fit_mlpe)
 #> Number of function calls: 22 
 #> Number of optimization steps: 6 
 #> Convergence: converged | projected gradient: 4.82e-08 
-#> Norm of gradient at MLE: 6.341795e-08 
+#> Norm of gradient at MLE: 6.342084e-08 
 #> 
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
 #>        Estimate  Std. Error  Lower 95%  Upper 95%
@@ -589,7 +589,7 @@ summary(fit_mlpe)
 #> altitude    -0.40667    0.06327  -6.428  1.3e-10 ***
 #> forestcover  0.20608    0.10103   2.040   0.0414 *  
 #> ---
-#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
 #> Correlation of Coefficients:
 #>             altitude
@@ -616,7 +616,7 @@ anova(fit_mlpe, fit_mlpe_interaction)
 #> Null 1825.9  6                               
 #> Alt  1839.8  7 27.627         1 1.471e-07 ***
 #> ---
-#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
 # Test against the uniform-conductance (isolation by distance) model
 fit_mlpe_ibd <- terradish(Fst ~ 1, data = surface, measurement_model = mlpe)
@@ -628,10 +628,10 @@ anova(fit_mlpe, fit_mlpe_ibd)
 #> Null 1783.4  4                               
 #> Alt  1825.9  6 85.133         2 < 2.2e-16 ***
 #> ---
-#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
-# Categorical covariates must be factor-valued layers; see the Details of
-# ?conductance_surface.
+# Categorical covariates must be factor-valued layers; see the Details
+# section of the conductance_surface() help page.
 forestcover <- terra::unwrap(melip.forestcover)
 forestcover_class <- cut(terra::values(forestcover)[, 1],
                          breaks = c(0, 1/6, 1/3, 1))
@@ -660,7 +660,7 @@ summary(fit_mlpe_cat)
 #> Number of function calls: 22 
 #> Number of optimization steps: 6 
 #> Convergence: converged | projected gradient: 9.35e-08 
-#> Norm of gradient at MLE: 1.010877e-07 
+#> Norm of gradient at MLE: 1.010707e-07 
 #> 
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
 #>        Estimate   Std. Error  Lower 95%  Upper 95%
@@ -674,7 +674,7 @@ summary(fit_mlpe_cat)
 #> forestcover   0.2105     0.1447   1.455    0.146    
 #> altitude     -0.4231     0.0634  -6.674 2.49e-11 ***
 #> ---
-#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
 #> Correlation of Coefficients:
 #>          forestcover

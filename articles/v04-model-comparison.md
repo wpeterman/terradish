@@ -106,7 +106,9 @@ Fit the candidates and inspect all starting attempts (code and output)
 ``` r
 
 # Retain every starting attempt, including errors and nonconverged fits.
-attempts <- list()
+# fit_candidate() appends one row per attempt to this environment.
+attempts <- new.env()
+attempts$rows <- list()
 fit_candidate <- function(formula, label) {
   labels <- attr(terms(formula), "term.labels")
   rhs <- if (length(labels)) reformulate(labels) else ~ 1
@@ -121,7 +123,7 @@ fit_candidate <- function(formula, label) {
       optimizer = "bfgs", control = control), error = identity)
     valid <- !inherits(fit, "error") && isTRUE(fit$convergence$code == 0) &&
       isTRUE(fit$fit$subproblem$convergence == 0) && is.finite(as.numeric(logLik(fit)))
-    attempts[[length(attempts) + 1L]] <<- data.frame(model = label, start,
+    attempts$rows[[length(attempts$rows) + 1L]] <- data.frame(model = label, start,
       valid, logLik = if (inherits(fit, "error")) NA_real_ else as.numeric(logLik(fit)),
       diagnostic = if (inherits(fit, "error")) conditionMessage(fit) else
         paste("outer", fit$convergence$code, "nuisance", fit$fit$subproblem$convergence))
@@ -131,7 +133,7 @@ fit_candidate <- function(formula, label) {
   valid_fits[[which.max(vapply(valid_fits, function(z) as.numeric(logLik(z)), numeric(1)))]]
 }
 fits <- Map(fit_candidate, formulas, names(formulas))
-do.call(rbind, attempts)
+do.call(rbind, attempts$rows)
 #>           model start valid   logLik         diagnostic
 #> 1       uniform   0.0  TRUE 103.7619 outer 0 nuisance 0
 #> 2        forest  -0.5  TRUE 141.3124 outer 0 nuisance 0

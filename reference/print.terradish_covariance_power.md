@@ -102,28 +102,28 @@ power                     # settings header plus the scenario summary
 #> 
 #>   strategy sample_size model n_replicates  fit_rate conductance_power
 #>  spacefill           8 truth            3 0.6666667         0.3333333
-#>  spacefill          12 truth            3 1.0000000         1.0000000
+#>  spacefill          12 truth            3 0.6666667         0.6666667
 #>  mean_conductance_cor mean_conductance_spearman selected_AIC_rate
-#>             0.9331250                 0.9641851         0.6666667
-#>             0.9942349                 0.9961422         1.0000000
+#>             0.6990159                 0.8633940         0.6666667
+#>             0.9506108                 0.9770877         0.6666667
 #>  selected_AICc_rate mean_elapsed conductance_cor_threshold all_parameter_power
-#>           0.6666667    0.3466667                       0.9           0.6666667
-#>           1.0000000    0.2866667                       0.9           1.0000000
+#>           0.6666667        0.423                       0.9           0.0000000
+#>           0.6666667        0.352                       0.9           0.6666667
 power$parameter_summary   # per-coefficient power, bias, RMSE, coverage
 #>    strategy sample_size model   parameter true n_replicates  fit_rate     power
 #> 1 spacefill           8 truth    altitude -0.4            3 0.6666667 0.6666667
-#> 3 spacefill           8 truth forestcover  0.5            3 0.6666667 0.6666667
-#> 2 spacefill          12 truth    altitude -0.4            3 1.0000000 1.0000000
-#> 4 spacefill          12 truth forestcover  0.5            3 1.0000000 1.0000000
+#> 3 spacefill           8 truth forestcover  0.5            3 0.6666667 0.0000000
+#> 2 spacefill          12 truth    altitude -0.4            3 0.6666667 0.6666667
+#> 4 spacefill          12 truth forestcover  0.5            3 0.6666667 0.6666667
 #>   correct_sign_rate significant_rate  coverage mean_estimate        bias
-#> 1         0.6666667        0.6666667 0.6666667    -0.3627751  0.03722491
-#> 3         0.6666667        0.6666667 0.6666667     0.8952228  0.39522278
-#> 2         1.0000000        1.0000000 1.0000000    -0.4488384 -0.04883836
-#> 4         1.0000000        1.0000000 1.0000000     0.5140838  0.01408379
+#> 1         0.6666667        0.6666667 0.6666667    -0.3894744  0.01052564
+#> 3         0.3333333        0.0000000 0.3333333     0.2998140 -0.20018597
+#> 2         0.6666667        0.6666667 0.6666667    -0.3662742  0.03372580
+#> 4         0.6666667        0.6666667 0.6666667     0.8087456  0.30874562
 #>         rmse
-#> 1 0.05984194
-#> 3 0.44084634
-#> 2 0.05480261
-#> 4 0.08743964
+#> 1 0.09776240
+#> 3 0.40398550
+#> 2 0.07919351
+#> 4 0.35208880
 # }
 ```

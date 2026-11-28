@@ -188,8 +188,8 @@ summary(fit_joint)
 #> 
 #> Number of function calls: 18 
 #> Number of optimization steps: 5 
-#> Convergence: converged | projected gradient: 4.2e-09 
-#> Norm of gradient at MLE: 5.801505e-09 
+#> Convergence: converged | projected gradient: 4.19e-09 
+#> Norm of gradient at MLE: 5.792099e-09 
 #> 
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
 #>                   Estimate   Std. Error  Lower 95%  Upper 95%
@@ -209,7 +209,7 @@ summary(fit_joint)
 #> altitude    -0.83600    0.10940  -7.642 2.15e-14 ***
 #> forestcover -0.07662    0.17215  -0.445    0.656    
 #> ---
-#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
 #> Correlation of Coefficients:
 #>              altitude

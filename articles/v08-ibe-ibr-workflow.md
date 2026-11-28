@@ -293,13 +293,8 @@ diag(expected_D) <- 0
 stopifnot(max(abs(dist_from_cov(Sigma) - expected_D)) < 1e-10)
 
 # A reproducible sample covariance of 400 independent Gaussian features.
-# Restore the caller's random-number state after this local demonstration.
+set.seed(79301)
 S_benchmark <- local({
-  had_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-  if (had_seed) previous_seed <- get(".Random.seed", envir = .GlobalEnv)
-  on.exit(if (had_seed) assign(".Random.seed", previous_seed, envir = .GlobalEnv)
-          else rm(".Random.seed", envir = .GlobalEnv))
-  set.seed(79301)
   S <- rWishart(1, df = 400, Sigma = Sigma)[, , 1] / 400
   H %*% S %*% H
 })
@@ -314,7 +309,9 @@ SNP analysis.
 
 ``` r
 
-benchmark_attempts <- list()
+# fit_benchmark() appends one row per starting value to this environment.
+benchmark_attempts <- new.env()
+benchmark_attempts$rows <- list()
 fit_benchmark <- function(response, measurement, nu, label) {
   candidates <- list()
   for (start in c(-0.5, 0, 0.5)) {
@@ -323,7 +320,7 @@ fit_benchmark <- function(response, measurement, nu, label) {
       optimizer = "bfgs", control = control), error = identity)
     valid <- !inherits(fit, "error") && isTRUE(fit$convergence$code == 0) &&
       isTRUE(fit$fit$subproblem$convergence == 0)
-    benchmark_attempts[[length(benchmark_attempts) + 1L]] <<- data.frame(
+    benchmark_attempts$rows[[length(benchmark_attempts$rows) + 1L]] <- data.frame(
       family = label, start, valid,
       logLik = if (inherits(fit, "error")) NA_real_ else as.numeric(logLik(fit)))
     if (valid) candidates[[length(candidates) + 1L]] <- fit
@@ -333,7 +330,7 @@ fit_benchmark <- function(response, measurement, nu, label) {
 }
 fit_cov <- fit_benchmark(S_benchmark, g_cov, 400, "Wishart")
 fit_mlpe <- fit_benchmark(D_benchmark, g_mlpe, NULL, "MLPE")
-do.call(rbind, benchmark_attempts)
+do.call(rbind, benchmark_attempts$rows)
 #>    family start valid   logLik
 #> 1 Wishart  -0.5  TRUE 6279.478
 #> 2 Wishart   0.0  TRUE 6279.478

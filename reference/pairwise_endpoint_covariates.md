@@ -46,28 +46,28 @@ pairwise_endpoint_covariates(
 
   `"absdiff"`
 
-  : Absolute difference between endpoints: \\\|x_i - x_j\|\\. One output
-    column per covariate. Symmetric; suitable when the hypothesis
-    concerns an association between environmental dissimilarity and
-    differentiation, regardless of direction.
+  :   Absolute difference between endpoints: \\\|x_i - x_j\|\\. One
+      output column per covariate. Symmetric; suitable when the
+      hypothesis concerns an association between environmental
+      dissimilarity and differentiation, regardless of direction.
 
   `"sqdiff"`
 
-  : Squared difference: \\(x_i - x_j)^2\\. One output column per
-    covariate. Like `"absdiff"` but penalizes large differences more
-    heavily.
+  :   Squared difference: \\(x_i - x_j)^2\\. One output column per
+      covariate. Like `"absdiff"` but penalizes large differences more
+      heavily.
 
   `"euclidean"`
 
-  : Euclidean distance across all covariates: \\\sqrt{\sum_k (x\_{ik} -
-    x\_{jk})^2}\\. Collapses multivariate data to a single dissimilarity
-    measure.
+  :   Euclidean distance across all covariates: \\\sqrt{\sum_k
+      (x\_{ik} - x\_{jk})^2}\\. Collapses multivariate data to a single
+      dissimilarity measure.
 
   `"manhattan"`
 
-  : Manhattan (city-block) distance: \\\sum_k \|x\_{ik} - x\_{jk}\|\\.
-    Collapses to a single measure; less sensitive to outliers than
-    Euclidean.
+  :   Manhattan (city-block) distance: \\\sum_k \|x\_{ik} - x\_{jk}\|\\.
+      Collapses to a single measure; less sensitive to outliers than
+      Euclidean.
 
 - scale:
 

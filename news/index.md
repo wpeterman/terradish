@@ -2,6 +2,41 @@
 
 ## terradish 1.1.1
 
+- [`terradish_folds()`](https://wpeterman.github.io/terradish/reference/terradish_folds.md)
+  now defaults to `seed = NULL` and draws folds from the current
+  random-number stream. Supply `seed`, or call
+  [`set.seed()`](https://rdrr.io/r/base/Random.html) first, for
+  reproducible folds. The previous default was `seed = 1`, so calls that
+  relied on it now give different folds unless a seed is supplied.
+- Functions with a `seed` argument
+  ([`terradish_folds()`](https://wpeterman.github.io/terradish/reference/terradish_folds.md),
+  [`simulate_covariance_response()`](https://wpeterman.github.io/terradish/reference/simulate_covariance_response.md),
+  [`covariance_response_power()`](https://wpeterman.github.io/terradish/reference/covariance_response_power.md),
+  the landmark approximation’s `seed`, and the legacy
+  [`simulate()`](https://rdrr.io/r/stats/simulate.html) method) set the
+  seed when one is supplied and no longer restore the earlier
+  random-number state afterward. CRAN policy does not allow package code
+  to write to the global environment, which includes `.Random.seed`.
+  Results for a given seed are unchanged.
+- Package functions and guide code no longer use `<<-`; state that was
+  updated from inside a nested function now lives in a local environment
+  or a loop variable. Results are unchanged.
+- Examples contain no commented-out code.
+  [`?plot.terradish`](https://wpeterman.github.io/terradish/reference/plot.terradish.md)
+  now points to the runnable `type = "sigma"` example in
+  [`?gaussian_smoothed_loglinear_conductance`](https://wpeterman.github.io/terradish/reference/gaussian_smoothed_loglinear_conductance.md).
+- The developer benchmark scripts in `inst/benchmarks` are no longer
+  installed with the package; they remain in the GitHub repository.
+- Fixed an intermittent hang or crash with the direct solver. When a
+  trial conductance made the reduced Laplacian not positive definite,
+  terradish raised its error from inside CHOLMOD’s factorization, which
+  left Matrix’s shared CHOLMOD workspace in an invalid state. A later
+  supernodal factorization in the same R session could then loop forever
+  or crash R. terradish now lets CHOLMOD finish before raising the same
+  error. The hang appeared with the supernodal factorization
+  (`solver_control = list(factorization = "supernodal_ll")`), which
+  [`terradish_assess_settings()`](https://wpeterman.github.io/terradish/reference/terradish_assess_settings.md)
+  can recommend.
 - [`conductance_surface()`](https://wpeterman.github.io/terradish/reference/conductance_surface.md)
   now forms the reduced graph Laplacian as a principal submatrix of the
   full Laplacian instead of through a sparse projection. The result is
@@ -16,6 +51,9 @@
   [`vignette("v01-getting-started", package = "terradish")`](https://wpeterman.github.io/terradish/articles/v01-getting-started.md).
 - Added a package website, <https://wpeterman.github.io/terradish/>,
   with the guides grouped by purpose and the help pages grouped by task.
+- The development version is available as prebuilt binaries from
+  R-universe, <https://wpeterman.r-universe.dev>. The README gives the
+  install command.
 - Documentation review. Help pages now describe the code where the two
   disagreed: the `nu` guidance in
   [`terradish_assess_settings()`](https://wpeterman.github.io/terradish/reference/terradish_assess_settings.md),

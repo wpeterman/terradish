@@ -8,13 +8,13 @@
 - **Nathaniel S. Pope**. Author.
   [](https://orcid.org/0000-0001-8409-7812)
 
-- **Denis Demidov**. Copyright holder.\
+- **Denis Demidov**. Copyright holder.  
   Bundled AMGCL library in inst/include/amgcl
 
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/wpeterman/terradish/blob/HEAD/inst/CITATION)
+[`inst/CITATION`](https://github.com/wpeterman/terradish/blob/master/inst/CITATION)
 
 Peterman B, Pope NS (2026). *terradish: Fast Gradient-Based Optimization
 of Resistance Surfaces*.

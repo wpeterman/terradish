@@ -256,7 +256,8 @@ plot(fit, type = "marginal", data = surface)
 
 
 
-# For Gaussian scale-aware fits, visualize the fitted sigma kernels
-# plot(fit_gaussian, type = "sigma")
+# Gaussian scale-aware fits also accept type = "sigma", which draws the
+# fitted smoothing kernels. The gaussian_smoothed_loglinear_conductance()
+# help page runs that plot.
 # }
 ```

@@ -184,7 +184,7 @@ usual
 [`terradish`](https://wpeterman.github.io/terradish/reference/terradish.md)
 fit, rather than as an inner Newton/BFGS parameter. That makes it
 compatible with raster-scaling approaches such as
-[`multiScaleR::kernel_scale.raster()`](https://rdrr.io/pkg/multiScaleR/man/kernel_scale.raster.html),
+[`multiScaleR::kernel_scale.raster()`](https://wpeterman.github.io/multiScaleR/reference/kernel_scale.raster.html),
 while keeping the terradish core optimizer unchanged. The selected
 values describe the transformation performed by `scale_fun` in that
 function's units. They are tuning parameters for the raster
