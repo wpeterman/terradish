@@ -284,7 +284,8 @@ The tables carry more columns than the two prints show:
 | `n_intervals`, `coverage_given_interval` | Count of usable intervals and their coverage | How often did the reported intervals cover the generating value? |
 | `conductance_power` | Fraction recovering the spatial surface above the specified correlation threshold | Is the fitted surface pattern recovered? |
 | `mean_conductance_cor` | Average correlation between fitted and generating surfaces | How close is the typical fitted surface? |
-| `selected_AIC_rate`, `selected_AICc_rate` | Frequency a candidate ranks first in this candidate set | Does model comparison favor the generating association? |
+| `selected_AIC_rate`, `selected_AICc_rate` | Frequency a candidate ranks first among the candidates that fitted | Does model comparison favor the generating association? |
+| `n_selection_complete` | Replicates in which every candidate fitted | Did a candidate win only because a competitor failed? |
 
 Failed or unidentified fits count as non-detections in parameter power.
 Bias and RMSE use available estimates. Read `n_intervals` with

@@ -232,6 +232,10 @@
 #'   map units for both built-in smoothing methods. The default uses the same
 #'   normalized, truncated Gaussian as the joint scale model. A useful upper
 #'   bound is one sixth of the smaller raster dimension times its cell width.
+#'   Each \code{lower} must be less than its \code{upper}. With the built-in
+#'   methods, a coordinate search stops before it starts unless its starting
+#'   scales and bounds are positive, and a nonpositive grid value fails as its
+#'   own candidate.
 #'   Used to construct \code{scale_grid} when that is not
 #'   supplied, and required for \code{search = "coordinate"}.
 #' @param scale_grid Optional named list of candidate scale values for
@@ -310,7 +314,8 @@
 #'   \code{coef()} the same way as any other fit; they are on the
 #'   log-conductance scale.}
 #' \item{surface}{The conductance surface built from the rasters smoothed at
-#'   \code{par}, ready to pass to \code{conductance()} or \code{plot()}.}
+#'   \code{par}, ready to pass to \code{conductance()} or \code{plot()}, or
+#'   \code{NULL} when no candidate converged.}
 #' \item{evaluations}{A data frame with one row per candidate scale
 #'   combination: the scale for each layer, the \code{objective} value,
 #'   \code{aic}, \code{loglik}, the \code{outer_convergence} and
@@ -449,7 +454,17 @@ terradish_scale_optim <- function(formula,
 
   resolved_scale_fun <- .resolve_scale_fun(scale_fun, scale_args)
   if (resolved_scale_fun$source != "user")
+  {
     .validate_multiscale_covariates(covariates, caller = "Built-in scale search")
+    # Built-in smoothers need positive distances. A coordinate search over
+    # bounds that allow nonpositive scales would wander over candidates that
+    # can only fail, so check it now. A grid reports each failed value itself.
+    if (identical(search, "coordinate") && any(c(scales, lower, upper) <= 0))
+      stop("Built-in smoothing scales must be positive distances in map units.",
+           call. = FALSE)
+  }
+  if (!is.null(lower) && !is.null(upper) && any(lower >= upper))
+    stop("Each `lower` scale must be less than its `upper` scale.", call. = FALSE)
   terradish_args <- list(...)
   conductance_model <- if (is.null(terradish_args$conductance_model))
     loglinear_conductance
@@ -550,13 +565,18 @@ terradish_scale_optim <- function(formula,
     }
   }
 
+  # Select among every evaluated candidate, including those that the
+  # coordinate search tried inside a sweep, not only the end of each sweep.
+  scores <- vapply(history$results, `[[`, numeric(1), "score")
+  if (length(scores) && any(is.finite(scores)))
+    best <- history$results[[which.min(scores)]]
   evaluations <- unique(.scale_evaluations_table(history$results))
   out <- list(
     call = match.call(),
     par = if (is.finite(best$score)) best$scales else setNames(rep(NA_real_, length(scale_names)), scale_names),
     value = best$score,
     fit = best$fit,
-    surface = best$surface,
+    surface = if (is.finite(best$score)) best$surface,
     evaluations = evaluations,
     search = search,
     objective = objective,

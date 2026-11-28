@@ -228,6 +228,8 @@ check_distance_response <- function(S, tol = 1e-7)
     )
   }
 
+  # The check accepts dist and Matrix responses; continue with a base matrix.
+  S <- .numeric_response_matrix(S, tol)
   S <- (S + t(S)) / 2
   diag(S) <- 0
   S[S < 0] <- 0

@@ -47,6 +47,10 @@ whose smoothing scales will be optimized.}
 map units for both built-in smoothing methods. The default uses the same
 normalized, truncated Gaussian as the joint scale model. A useful upper
 bound is one sixth of the smaller raster dimension times its cell width.
+Each \code{lower} must be less than its \code{upper}. With the built-in
+methods, a coordinate search stops before it starts unless its starting
+scales and bounds are positive, and a nonpositive grid value fails as its
+own candidate.
 Used to construct \code{scale_grid} when that is not
 supplied, and required for \code{search = "coordinate"}.}
 
@@ -106,7 +110,8 @@ An object of class \code{"terradish_scale_optim"}, a list with:
   \code{coef()} the same way as any other fit; they are on the
   log-conductance scale.}
 \item{surface}{The conductance surface built from the rasters smoothed at
-  \code{par}, ready to pass to \code{conductance()} or \code{plot()}.}
+  \code{par}, ready to pass to \code{conductance()} or \code{plot()}, or
+  \code{NULL} when no candidate converged.}
 \item{evaluations}{A data frame with one row per candidate scale
   combination: the scale for each layer, the \code{objective} value,
   \code{aic}, \code{loglik}, the \code{outer_convergence} and

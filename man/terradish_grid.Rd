@@ -28,8 +28,10 @@ terradish_grid(
 }
 \arguments{
 \item{theta}{A numeric matrix with one row per candidate and one column
-per conductance parameter. Named columns are matched to the model.
-A uniform model (\code{~1}) takes a column of zeros or zero columns.}
+per conductance parameter, or a data frame of the same shape. Named
+columns are matched to the model, and a named vector is read as one
+candidate. A uniform model (\code{~1}) takes a column of zeros or zero
+columns.}
 
 \item{formula}{A formula with the name of a response matrix compatible with
 the selected measurement model on the left-hand side, and covariates used
@@ -58,7 +60,10 @@ not the marker count. Report sensitivity to plausible values; see
 
 \item{covariance}{If \code{TRUE}, additionally return (a submatrix of) the generalized inverse of graph Laplacian across the grid}
 
-\item{cores}{Number of worker processes to use. \code{1} evaluates the grid serially.}
+\item{cores}{Number of worker processes to use. \code{1} evaluates the grid
+serially. Workers receive the conductance model built in your session,
+but a custom measurement model must not rely on objects in the global
+environment, because workers start in fresh R sessions.}
 
 \item{approximation}{Only \code{"none"} is supported; every grid point
 uses the full graph and focal set.}
@@ -79,13 +84,13 @@ Gaussian sigma. Use \code{"internal"} for values in optimizer units.}
 A list of class \code{c("terradish_grid", "radish_grid")}, with one
   entry per row of \code{theta}:
   \item{status}{Data frame with one row per candidate. Its \code{status}
-    column is \code{"ok"}, \code{"nonconverged"} when the nuisance
+    column is \code{"OK"}, \code{"NONCONVERGED"} when the nuisance
     optimization did not reach a converged, finite likelihood, or
-    \code{"error"}, and \code{reason} explains the last two.
+    \code{"ERROR"}, and \code{reason} explains the last two.
     \code{nuisance_convergence} holds the final nuisance optimization code
-    (0 means converged). An \code{"error"} candidate has missing
+    (0 means converged). An \code{"ERROR"} candidate has missing
     \code{loglik} and \code{phi}, and the values of a
-    \code{"nonconverged"} candidate are not profile maxima.}
+    \code{"NONCONVERGED"} candidate are not profile maxima.}
   \item{theta}{Data frame of the evaluated conductance coefficients (log
     conductance per unit of each covariate).}
   \item{loglik}{Numeric vector of profile log-likelihoods, with nuisance
@@ -109,7 +114,7 @@ each point on the grid).
 Each candidate initializes its measurement optimizer independently,
   so serial and parallel grids give the same values. Read \code{status}
   before using a score, and a warning flags any candidate that is not
-  \code{"ok"}. \code{summary()} returns a data frame with one row per
+  \code{"OK"}. \code{summary()} returns a data frame with one row per
   candidate that binds \code{theta}, the \code{status} columns, and
   \code{loglik}. \code{print()} shows that table and returns its input
   invisibly.

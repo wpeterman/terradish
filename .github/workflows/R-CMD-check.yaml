@@ -28,6 +28,9 @@ jobs:
           - {os: ubuntu-latest, r: 'devel', http-user-agent: 'release'}
           - {os: ubuntu-latest, r: 'release'}
           - {os: ubuntu-latest, r: 'oldrel-1'}
+          # DESCRIPTION allows R 4.3, whose base crossprod() cannot dispatch to
+          # Matrix; CRAN's oldrel checks no longer cover it.
+          - {os: ubuntu-latest, r: '4.3'}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
@@ -69,13 +72,11 @@ jobs:
             check/*.Rcheck/tests/*.Rout*
           if-no-files-found: ignore
 
+      # Run against the library R CMD check installed, so the matrix tests the
+      # built package and its exports rather than the source tree.
       - name: Check measurement and plotting compatibility
         if: matrix.config.os == 'ubuntu-latest' && matrix.config.r == 'release'
-        shell: Rscript {0}
-        run: |
-          pkgload::load_all(".")
-          source("dev/method-audit/compatibility.R")
-          run_matrix("compatibility-results.tsv")
+        run: Rscript --vanilla dev/method-audit/compatibility.R check/terradish.Rcheck compatibility-results.tsv
 
       - name: Upload compatibility results
         if: always() && matrix.config.os == 'ubuntu-latest' && matrix.config.r == 'release'
@@ -85,7 +86,8 @@ jobs:
           path: compatibility-results.tsv
           if-no-files-found: ignore
 
+      # Runs even when the compatibility step fails, so both results are seen.
       - name: Rebuild full executable vignette sources
-        if: matrix.config.os == 'ubuntu-latest' && matrix.config.r == 'release'
+        if: ${{ !cancelled() && matrix.config.os == 'ubuntu-latest' && matrix.config.r == 'release' }}
         run: |
-          Rscript -e 'pkgload::load_all("."); for (source in list.files("inst/vignette-source", pattern = "[.]Rmd$", full.names = TRUE)) rmarkdown::render(source, output_dir = tempdir(), quiet = TRUE)'
+          Rscript -e '.libPaths(c("check/terradish.Rcheck", .libPaths())); for (source in list.files("inst/vignette-source", pattern = "[.]Rmd$", full.names = TRUE)) rmarkdown::render(source, output_dir = tempdir(), quiet = TRUE)'

@@ -24,7 +24,8 @@ An object of class \code{"terradish_scale_optim"}, a list with:
   \code{coef()} the same way as any other fit; they are on the
   log-conductance scale.}
 \item{surface}{The conductance surface built from the rasters smoothed at
-  \code{par}, ready to pass to \code{conductance()} or \code{plot()}.}
+  \code{par}, ready to pass to \code{conductance()} or \code{plot()}, or
+  \code{NULL} when no candidate converged.}
 \item{evaluations}{A data frame with one row per candidate scale
   combination: the scale for each layer, the \code{objective} value,
   \code{aic}, \code{loglik}, the \code{outer_convergence} and

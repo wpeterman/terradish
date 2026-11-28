@@ -36,7 +36,7 @@ test_that("categorical CV completes and refuses a changed spatial class layout",
   moved$x$cover <- rev(moved$x$cover)
   expect_error(suppressWarnings(terradish_cv_folds(moved, S ~ cover, fx$folds,
     model = wishart_covariance, nu = 200, baseline = FALSE, checkpoint = checkpoint,
-    nuisance = "fixed", leverage = FALSE)), "not compatible")
+    nuisance = "fixed", leverage = FALSE)), "Changed: .*(covariates|conductance)")
 })
 
 test_that("uniform predictive scores use unit conductance and fixed training nuisance", {
@@ -78,7 +78,7 @@ test_that("explicit optimizer changes invalidate CV checkpoints", {
   expect_true(all(cv$results$error == ''))
   expect_error(suppressWarnings(terradish_cv_folds(fx$graph, S ~ cover, fx$folds,
     model = wishart_covariance, nu = 200, baseline = FALSE, nuisance = 'fixed',
-    optimizer = 'newton', checkpoint = path)), 'not compatible')
+    optimizer = 'newton', checkpoint = path)), 'Changed: fit arguments')
 })
 
 test_that("Gaussian profiles refuse failed final measurement convergence", {

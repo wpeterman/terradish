@@ -80,6 +80,7 @@ pairwise_covariates <- function(...) {
   if (any(!is.finite(out)) || is.null(colnames(out)) ||
       any(!nzchar(colnames(out))) || anyDuplicated(colnames(out)))
     stop("Covariates must have finite values and unique, nonempty names.", call. = FALSE)
+  .check_varying_pairwise(out)
   structure(out, n_sites = n_sites, site_names = site_names,
             class = c("terradish_pairwise_covariates", "matrix", "array"))
 }

@@ -128,6 +128,10 @@ MLPE shared-site correlation when the model estimates it.}
     of focal sites as its penalty. With multiple models both functions
     return a data frame and verify a common response, likelihood, and graph
     domain. Nonconverged candidates have missing criteria in that table.
+    For a single fit that did not converge in both optimizations,
+    \code{AIC()} and \code{BIC()} warn that the value is not comparable
+    with those of converged fits, and \code{logLik()} carries a
+    \code{status} attribute that says so.
   \item \code{residuals()} returns a numeric matrix of observed minus
     fitted responses, centered on both site dimensions for
     covariance-response models.
@@ -167,10 +171,13 @@ Covariance-response residuals are centered on both site dimensions:
 covariance matrices retain their full \eqn{n\times n} form.
 
 \code{anova()} is a likelihood-ratio test for nested conductance formulas
-fitted to the same response, sites, graph domain, conductance-model factory,
+fitted to the same response, sites, graph, conductance-model factory,
 and measurement model; Wishart fits must also use the same
-\code{nu}. Both fits must record successful outer and final nuisance
-convergence; missing diagnostics require refitting. The function checks
+\code{nu}. Unlike \code{\link{aic_table}}, which needs only a common graph
+domain, it requires the same covariate values, so fit both models to one
+graph. Both fits must record successful outer and final nuisance
+convergence and keep their model closures, and fits with missing
+diagnostics must be refit. The function checks
 formula-term nesting, but the analyst must
 still verify that the full measurement and conductance parameterization is
 substantively nested. Its chi-squared reference distribution assumes the

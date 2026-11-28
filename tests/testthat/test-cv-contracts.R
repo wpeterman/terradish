@@ -47,7 +47,7 @@ test_that("checkpoint signatures reject changed responses and repeated folds poo
   old <- saved; old$metadata$convergence_contract <- NULL
   saveRDS(old, path)
   expect_error(terradish_cv_folds(fx$graph, list(one = S ~ x, two = S ~ x), folds,
-    model = wishart_covariance, nu = 25, checkpoint = path), "not compatible")
+    model = wishart_covariance, nu = 25, checkpoint = path), "earlier version")
   saveRDS(saved, path)
   expect_equal(cv$repeats, 2L)
   expect_equal(cv$summary$n_folds_ok, c(6L, 6L))
@@ -55,7 +55,7 @@ test_that("checkpoint signatures reject changed responses and repeated folds poo
   expect_equal(cv$summary$mean_difference, c(0, 0))
   S <- S * 1.01
   expect_error(terradish_cv_folds(fx$graph, list(one = S ~ x, two = S ~ x), folds,
-    model = wishart_covariance, nu = 25, checkpoint = path), "not compatible")
+    model = wishart_covariance, nu = 25, checkpoint = path), "Changed: response")
 })
 
 test_that("fixed predictive scores retain training nuisance parameters", {

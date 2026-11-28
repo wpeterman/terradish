@@ -160,7 +160,17 @@ A uniform candidate can contribute to likelihood selection. Its
 coefficient and surface recovery entries are unavailable. Read
 \code{likelihood_eligible} and \code{surface_recovery_available} in the
 replicate table before interpreting recovery rates. The scenario summary
-counts the eligible likelihoods and usable surface correlations.
+counts the eligible likelihoods and usable surface correlations. Surface
+recovery is also unavailable when the generating surface is uniform, because
+it has no spatial pattern to recover.
+
+Each replicate selects the best candidate among those with a finite
+criterion, so a candidate can win because a competitor failed.
+\code{selection_complete} in the replicate table and
+\code{n_selection_complete} in the summary identify the replicates in which
+every candidate had a finite AIC. When \code{n_selection_complete} is below
+\code{n_replicates}, read \code{selected_AIC_rate} and
+\code{selected_AICc_rate} with that in mind.
 
 Parameter power and \code{coverage} use all attempted replicates.
 Failed fits and unavailable intervals contribute zero to those rates.

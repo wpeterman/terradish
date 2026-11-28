@@ -117,6 +117,9 @@ gaussian_scale_profile <- function(fit, layer, n = 25, level = 0.95) {
   cache <- new.env(parent = emptyenv())
   cache_key <- function(value) sprintf("%.17g", value)
   parent_theta <- coef(fit)
+  # Each refit rebuilds the factory, which repeats the same bound warning.
+  warned <- new.env(parent = emptyenv())
+  warned$sigma_upper <- FALSE
   refit <- function(value, initial) {
     initial[parameter] <- value
     candidate <- tryCatch(withCallingHandlers(
@@ -129,9 +132,15 @@ gaussian_scale_profile <- function(fit, layer, n = 25, level = 0.95) {
         solver = settings$solver, solver_control = settings$solver_control,
         cores = settings$cores),
       warning = function(w) {
+        message <- conditionMessage(w)
         # The final outcome below reports optimization failure if retries fail.
-        if (startsWith(conditionMessage(w), "Optimizer stalled:"))
+        if (startsWith(message, "Optimizer stalled:"))
           invokeRestart("muffleWarning")
+        if (startsWith(message, "`sigma_upper` exceeds"))
+        {
+          if (warned$sigma_upper) invokeRestart("muffleWarning")
+          warned$sigma_upper <- TRUE
+        }
       }), error = identity)
     if (inherits(candidate, "error"))
       return(list(value = value, loglik = NA_real_, theta = NULL,

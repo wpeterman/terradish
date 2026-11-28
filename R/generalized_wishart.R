@@ -148,21 +148,20 @@ generalized_wishart <- function(E, S, phi, nu, gradient = TRUE, hessian = TRUE, 
 {
   symm <- function(X) (X + t(X))/2
 
+  # Check and coerce the response first, so direct calls accept dist and
+  # Matrix responses and the start values never see an inadmissible one.
+  S <- .prepare_gw_response(S)
   if (missing(phi)) #return starting values and boundaries for optimization of phi
   {
     # Named like the other measurement models; values are unchanged.
     return(list(phi = c(tau = 1, sigma = 0), lower = c(0, -Inf), upper = c(Inf, Inf)))
   }
-  else if (!(is.matrix(E)    & 
-             is.matrix(S)    & 
-             all(dim(E)  == dim(S)) &
-             is.numeric(phi) & 
-             length(phi) == 2 ))
-    stop ("invalid inputs")
-  if (anyNA(E) || anyNA(S) || anyNA(phi))
+  else if (!(is.matrix(E) && is.numeric(E) && all(dim(E) == dim(S)) &&
+             is.numeric(phi) && length(phi) == 2L))
+    stop("`E` must be a numeric matrix with the dimensions of `S`, and `phi` ",
+         "must hold two values (tau and sigma).", call. = FALSE)
+  if (anyNA(E) || anyNA(phi))
     stop("missing values are not supported")
-
-  S <- .prepare_gw_response(S)
 
   if (!is.numeric(nu) || length(nu) != 1L || !is.finite(nu) || nu <= 0)
     stop("`nu` must be supplied as one finite positive number.", call. = FALSE)

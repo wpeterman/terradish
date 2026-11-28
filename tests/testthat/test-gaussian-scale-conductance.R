@@ -115,6 +115,8 @@ test_that("gaussian scale-aware conductance fits jointly with bounded sigma", {
   expect_gte(unname(coef(fit)[["sigma.altitude"]]), 0.5)
   expect_lte(unname(coef(fit)[["sigma.altitude"]]), 1)
   expect_null(fit$leverage$S)
+  expect_match(fit$leverage$status$predictor, "predictor derivatives")
+  expect_match(fit$leverage$status$response, "only with predictor leverage")
 
   cond <- conductance(surface, fit)
   expect_s4_class(cond, "SpatRaster")
@@ -215,7 +217,7 @@ test_that("gaussian marginal plots work on the fitted smoothed covariate scale",
   marg_response_first <- if (inherits(marg_response, "ggplot")) marg_response else marg_response[[1]]
   marg_response_data <- if (inherits(marg_response, "ggplot")) marg_response$data else do.call(rbind, lapply(marg_response, function(p) p$data))
   expect_equal(marg_response_first$labels$y,
-               "Predicted genetic distance")
+               "Mean fitted genetic distance")
   expect_true(all(is.finite(marg_response_data$est)))
 
   sigma_plot <- plot(fit, type = "sigma", n = 40)

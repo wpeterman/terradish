@@ -91,113 +91,129 @@ export(terradish_solver_benchmark)
 export(wishart_covariance)
 export(wishart_covariates)
 importFrom(MASS,ginv)
-importFrom(Matrix,Cholesky)
-importFrom(Matrix,Diagonal)
-importFrom(Matrix,forceSymmetric)
-importFrom(Matrix,rowSums)
-importFrom(Matrix,solve)
-importFrom(Matrix,sparseMatrix)
-importFrom(Matrix,t)
-importFrom(Matrix,update)
+importFrom(Matrix,
+  Cholesky,
+  Diagonal,
+  forceSymmetric,
+  rowSums,
+  solve,
+  sparseMatrix,
+  t,
+  update
+)
 importFrom(Rcpp,evalCpp)
-importFrom(ggplot2,aes)
-importFrom(ggplot2,coord_equal)
-importFrom(ggplot2,element_blank)
-importFrom(ggplot2,element_line)
-importFrom(ggplot2,element_rect)
-importFrom(ggplot2,element_text)
-importFrom(ggplot2,geom_abline)
-importFrom(ggplot2,geom_line)
-importFrom(ggplot2,geom_point)
-importFrom(ggplot2,geom_raster)
-importFrom(ggplot2,geom_rect)
-importFrom(ggplot2,geom_ribbon)
-importFrom(ggplot2,geom_rug)
-importFrom(ggplot2,geom_text)
-importFrom(ggplot2,geom_vline)
-importFrom(ggplot2,ggplot)
-importFrom(ggplot2,labs)
-importFrom(ggplot2,margin)
-importFrom(ggplot2,scale_fill_gradientn)
-importFrom(ggplot2,scale_x_continuous)
-importFrom(ggplot2,scale_y_continuous)
-importFrom(ggplot2,theme)
-importFrom(ggplot2,theme_bw)
+importFrom(ggplot2,
+  aes,
+  coord_equal,
+  element_blank,
+  element_line,
+  element_rect,
+  element_text,
+  geom_abline,
+  geom_line,
+  geom_point,
+  geom_raster,
+  geom_rect,
+  geom_ribbon,
+  geom_rug,
+  geom_text,
+  geom_vline,
+  ggplot,
+  labs,
+  margin,
+  scale_fill_gradientn,
+  scale_x_continuous,
+  scale_y_continuous,
+  theme,
+  theme_bw
+)
 importFrom(grDevices,terrain.colors)
-importFrom(landgraph,cov_from_biallelic)
-importFrom(landgraph,cov_from_genetic_data)
-importFrom(landgraph,dist_from_biallelic)
-importFrom(landgraph,dist_from_cov)
-importFrom(landgraph,fst_from_biallelic)
-importFrom(methods,as)
-importFrom(methods,new)
-importFrom(methods,setRefClass)
+importFrom(landgraph,
+  cov_from_biallelic,
+  cov_from_genetic_data,
+  dist_from_biallelic,
+  dist_from_cov,
+  fst_from_biallelic
+)
+importFrom(methods,
+  as,
+  new,
+  setRefClass
+)
 importFrom(nlme,gls)
-importFrom(parallel,clusterEvalQ)
-importFrom(parallel,clusterExport)
-importFrom(parallel,makeCluster)
-importFrom(parallel,parLapply)
-importFrom(parallel,stopCluster)
-importFrom(stats,AIC)
-importFrom(stats,BIC)
-importFrom(stats,D)
-importFrom(stats,anova)
-importFrom(stats,as.dist)
-importFrom(stats,as.formula)
-importFrom(stats,coef)
-importFrom(stats,confint)
-importFrom(stats,cov2cor)
-importFrom(stats,delete.response)
-importFrom(stats,dist)
-importFrom(stats,dnorm)
-importFrom(stats,fft)
-importFrom(stats,fitted)
-importFrom(stats,formula)
-importFrom(stats,lm)
-importFrom(stats,logLik)
-importFrom(stats,model.matrix)
-importFrom(stats,nobs)
-importFrom(stats,optim)
-importFrom(stats,optimize)
-importFrom(stats,pchisq)
-importFrom(stats,plogis)
-importFrom(stats,pnorm)
-importFrom(stats,prcomp)
-importFrom(stats,printCoefmat)
-importFrom(stats,qlogis)
-importFrom(stats,qnorm)
-importFrom(stats,rWishart)
-importFrom(stats,reformulate)
-importFrom(stats,residuals)
-importFrom(stats,rnorm)
-importFrom(stats,sd)
-importFrom(stats,setNames)
-importFrom(stats,sigma)
-importFrom(stats,simulate)
-importFrom(stats,terms)
-importFrom(stats,vcov)
-importFrom(terra,"values<-")
-importFrom(terra,adjacent)
-importFrom(terra,aggregate)
-importFrom(terra,cellFromXY)
-importFrom(terra,crop)
-importFrom(terra,ext)
-importFrom(terra,extract)
-importFrom(terra,geom)
-importFrom(terra,global)
-importFrom(terra,is.factor)
-importFrom(terra,is.lonlat)
-importFrom(terra,levels)
-importFrom(terra,ncell)
-importFrom(terra,nlyr)
-importFrom(terra,patches)
-importFrom(terra,rast)
-importFrom(terra,res)
-importFrom(terra,rowColFromCell)
-importFrom(terra,unwrap)
-importFrom(terra,values)
-importFrom(terra,xyFromCell)
-importFrom(utils,globalVariables)
-importFrom(utils,modifyList)
-importFrom(utils,write.csv)
+importFrom(parallel,
+  clusterEvalQ,
+  clusterExport,
+  makeCluster,
+  parLapply,
+  stopCluster
+)
+importFrom(stats,
+  AIC,
+  BIC,
+  D,
+  anova,
+  as.dist,
+  as.formula,
+  coef,
+  confint,
+  cov2cor,
+  delete.response,
+  dist,
+  dnorm,
+  fft,
+  fitted,
+  formula,
+  lm,
+  logLik,
+  model.matrix,
+  nobs,
+  optim,
+  optimize,
+  pchisq,
+  plogis,
+  pnorm,
+  prcomp,
+  printCoefmat,
+  qlogis,
+  qnorm,
+  rWishart,
+  reformulate,
+  residuals,
+  rnorm,
+  sd,
+  setNames,
+  sigma,
+  simulate,
+  terms,
+  vcov
+)
+importFrom(terra,
+  "values<-",
+  adjacent,
+  aggregate,
+  cellFromXY,
+  crop,
+  ext,
+  extract,
+  geom,
+  global,
+  is.factor,
+  is.lonlat,
+  levels,
+  ncell,
+  nlyr,
+  patches,
+  rast,
+  res,
+  rowColFromCell,
+  unwrap,
+  values,
+  xyFromCell
+)
+importFrom(utils,
+  globalVariables,
+  modifyList,
+  write.csv
+)
 useDynLib(terradish, .registration = TRUE)

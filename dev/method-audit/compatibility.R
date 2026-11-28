@@ -187,10 +187,16 @@ run_matrix <- function(path = "compatibility-results.tsv") {
   failures <- results[results$status != "returned", ]
   if (nrow(failures))
     print(failures, row.names = FALSE)
+  fits <- results[results$method == "terradish", ]
+  converged <- sum(grepl("^outer=0 \\(.*\\), nuisance=0,", fits$detail))
+  cat("Fits converged in both optimizations:", converged, "of", nrow(fits), "\n")
   stopifnot(
     nrow(results) == 1092L,
     length(unique(results$context)) == length(configurations) * length(families),
-    nrow(failures) == 0L
+    nrow(failures) == 0L,
+    # 46 of the 49 fits converged on every runtime checked when this matrix was
+    # introduced. Fewer would mean a fitting regression.
+    converged >= 46L
   )
   invisible(results)
 }

@@ -49,8 +49,10 @@
 #'     fitted Gaussian kernel against distance for each \code{sigma} term,
 #'     with a dashed line at the distance containing 90\% of the
 #'     one-dimensional kernel mass and a shaded confidence interval for that
-#'     distance when one is available. These distances summarize the
-#'     smoothing kernel and are not movement or dispersal distances.}
+#'     distance when one is available. The label names the interval as a
+#'     profile interval, stored by \code{\link{gaussian_scale_profile}} at the
+#'     same level, or a Wald interval. These distances summarize the smoothing
+#'     kernel and are not movement or dispersal distances.}
 #' }
 #'
 #' For \code{type = "surface"}, \code{"marginal"}, and
@@ -77,6 +79,8 @@
 #'   \code{type = "marginal"}, the x-axis of each panel is back-transformed to
 #'   the original units using the corresponding per-layer offset and divisor.
 #'   Layer names must match the covariate names used in the model formula.
+#'   Gaussian scale-aware fits ignore \code{covariates}, with a warning, and
+#'   label their axes from the scaling stored with the fitted rasters.
 #' @param marginal_covariates Optional character vector used with
 #'   \code{type = "marginal"} or \code{type = "marginal_response"} to plot only
 #'   selected covariate panels. Values should usually be raw formula variable
@@ -134,9 +138,12 @@
 #'   and marginal plots need the fitted model closures.
 #'   \code{\link{slim_terradish}} removes the closures by default and the
 #'   response on request, and the sigma plot still works on slim fits. When a
-#'   plot needs a component that slimming removed, it stops with a condition
-#'   of class \code{terradish_unavailable}, described in
-#'   \code{\link{slim_terradish}}.
+#'   plot needs a component that slimming removed, or the fit or graph cannot
+#'   support it (a sigma plot of a model without Gaussian scales, or a
+#'   marginal-response or Gaussian plot on a graph other than the fitted one),
+#'   it stops with a condition of class \code{terradish_unavailable},
+#'   described in \code{\link{slim_terradish}}. Argument errors, such as a
+#'   missing \code{data}, are ordinary errors.
 #'
 #' @section Worked examples:
 #' \code{vignette("v01-getting-started", package = "terradish")},
@@ -433,8 +440,10 @@ print.terradish_plot_list <- function(x, ...)
   rows <- .support_rows(data, support = support)
   out <- data
 
+  # By default clamp numeric layers only, as documented; factor levels have no
+  # range to clamp, so warn only when a user names one.
   if (is.null(clamp_covariates))
-    clamp_covariates <- names(out$x)
+    clamp_covariates <- names(out$x)[vapply(out$x, is.numeric, logical(1))]
   clamp_covariates <- intersect(unique(as.character(clamp_covariates)),
                                 names(out$x))
   if (!length(clamp_covariates))
@@ -504,6 +513,10 @@ print.terradish_plot_list <- function(x, ...)
                                   distance_per_map_unit = NULL,
                                   distance_unit = NULL)
 {
+  if (is.null(fit$gaussian_scale_info) &&
+      is.null(attr(fit$submodels$f, "gaussian_scale_info", exact = TRUE)))
+    .terradish_unavailable("Sigma plotting", "not_gaussian",
+      "The sigma plot needs a fit from gaussian_smoothed_loglinear_conductance().")
   sigma_table <- gaussian_scale_summary(fit, distance_per_map_unit = distance_per_map_unit,
                                        distance_unit = distance_unit)
   sigma_names <- paste0("sigma.", sigma_table$covariate)
@@ -511,6 +524,14 @@ print.terradish_plot_list <- function(x, ...)
   status <- attr(ci, "status", exact = TRUE)
   sigma_lower <- ci[, 1L]
   sigma_upper <- ci[, 2L]
+  # confint() uses a stored profile interval when its level matches, so say
+  # which kind each panel shows and keep the exact level, such as 92.5%.
+  profiled <- vapply(as.character(sigma_table$covariate), function(layer) {
+    profile <- fit$scale_profiles[[layer]]
+    !is.null(profile) && isTRUE(all.equal(profile$level, quantile))
+  }, logical(1))
+  interval_kind <- ifelse(profiled, "profile", "Wald")
+  level_text <- format(100 * quantile, digits = 10L, trim = TRUE, scientific = FALSE)
 
   kernel_mass <- 0.9
   z_mass <- qnorm((1 + kernel_mass) / 2)
@@ -553,10 +574,10 @@ print.terradish_plot_list <- function(x, ...)
   summary_data$ymax <- unname(panel_ymax[as.character(summary_data$covariate)])
   summary_data$label_y <- summary_data$ymax * 0.98
   summary_data$label <- sprintf(
-    "sigma = %.2f %s\neffective 90%% = %.2f %s\n%.0f%% CI: [%.2f, %.2f] %s",
+    "sigma = %.2f %s\neffective 90%% = %.2f %s\n%s%% %s CI: [%.2f, %.2f] %s",
     summary_data$sigma, distance_label,
     summary_data$distance, distance_label,
-    round(quantile * 100),
+    level_text, interval_kind,
     summary_data$distance_lower, summary_data$distance_upper,
     distance_label
   )
@@ -730,10 +751,17 @@ print.terradish_plot_list <- function(x, ...)
     return(NULL)
   }
 
+  # The original units come from matching cells of the saved stack.
+  if (is.null(data_stack))
+  {
+    warning("Cannot recover original units because the graph has no saved raster stack. ",
+            "Build it with conductance_surface(..., saveStack = TRUE).", call. = FALSE)
+    return(NULL)
+  }
   out <- list()
   for (nm in matched)
   {
-    if (is.null(data_stack) || !nm %in% names(data_stack) ||
+    if (!nm %in% names(data_stack) ||
         !isTRUE(terra::compareGeom(data_stack[[nm]], covariates[[nm]], stopOnError = FALSE)))
     {
       warning("Cannot recover original units for '", nm,
@@ -979,16 +1007,27 @@ print.terradish_plot_list <- function(x, ...)
     .terradish_unavailable("Marginal plotting", "no_coefficients",
       "Marginal plots require estimated conductance coefficients. This fit is uniform or its conductance response is unidentified.")
 
-  if (response_scale && !is.null(fit$comparison$graph_domain) &&
-      !identical(.graph_domain_fingerprint(data), fit$comparison$graph_domain))
-    .terradish_unavailable("Marginal response", "different_graph_domain",
-      "Marginal response uses the fitted graph and its ordered sampling sites.")
+  # The response mean averages over the fitted sites and covariate values, so
+  # require the fitted graph itself, covariates included, when it is recorded.
+  if (response_scale)
+  {
+    same_graph <- if (!is.null(fit$comparison$graph))
+      identical(.graph_fingerprint(data), fit$comparison$graph)
+    else if (!is.null(fit$comparison$graph_domain))
+      identical(.graph_domain_fingerprint(data, sites = fit$fit$site_ids),
+                fit$comparison$graph_domain)
+    else TRUE
+    if (!same_graph)
+      .terradish_unavailable("Marginal response", "different_graph",
+        "Marginal response needs the fitted graph, with the same cells, sampling sites, and covariate values.")
+  }
   components <- if (response_scale) .marginal_response_components(fit, covariance_view,
     theta_scale = if (!is.null(fit$gaussian_scale_info)) "internal" else "external")
+  # Response curves and their bands describe the mean over modeled entries.
   axis_label <- if (!response_scale) "Conductance" else if (components$slope_name == "beta")
-    "Predicted genetic distance" else if (.fit_uses_covariance_response(fit))
-    if (covariance_view == "contrast") "Predicted genetic contrast covariance" else "Predicted genetic covariance"
-  else "Predicted squared genetic distance"
+    "Mean fitted genetic distance" else if (.fit_uses_covariance_response(fit))
+    if (covariance_view == "contrast") "Mean fitted contrast covariance" else "Mean fitted genetic covariance"
+  else "Mean fitted squared genetic distance"
   V <- .terradish_conductance_vcov(fit)
   plot_status <- attr(V, "status", exact = TRUE)
   if (is.null(plot_status) && !is.null(components))
@@ -999,7 +1038,13 @@ print.terradish_plot_list <- function(x, ...)
                                 exact = TRUE)
   if (!is.null(gaussian_plot_context))
   {
-    .validate_conductance_graph(fit$submodels$f_factory, data)
+    tryCatch(.validate_conductance_graph(fit$submodels$f_factory, data),
+      error = function(e) .terradish_unavailable("Gaussian marginal plotting",
+        "different_graph", conditionMessage(e)))
+    # Gaussian axes come from the scaling stored with the fitted rasters.
+    if (!is.null(covariates))
+      warning("`covariates` is ignored for Gaussian scale-aware fits. Axes use the ",
+              "scaling stored with the fitted rasters.", call. = FALSE)
     parameters <- names(fit$mle$theta_internal)
     internal_vcov <- .information_covariance(fit$fit$hessian_internal, parameters,
                                               omit = gaussian_plot_context$sigma_names)
@@ -1054,9 +1099,9 @@ print.terradish_plot_list <- function(x, ...)
          "(e.g. loglinear_conductance).",
          call. = FALSE)
   if (isTRUE(attr(conductance_model_factory, "requires_fixed_graph", exact = TRUE)))
-    stop("Marginal-association plots are not yet implemented for conductance models ",
-         "that require the original raster graph during evaluation.",
-         call. = FALSE)
+    .terradish_unavailable("Marginal plotting", "unsupported_factory",
+      paste("Marginal plots are not implemented for conductance models that",
+            "require the original raster graph during evaluation."))
 
   theta     <- coef(fit)
   formula   <- fit$formula
@@ -1190,8 +1235,13 @@ print.terradish_plot_list <- function(x, ...)
       .terradish_plot_theme()
     limits <- curve_i[is.finite(curve_i$lower) & is.finite(curve_i$upper), , drop = FALSE]
     if (is.factor(curve_i$x))
+    {
+      # A level with no uncertainty of its own, such as the reference level of
+      # a single-factor model, gets a point without a zero-width bar.
+      limits <- limits[limits$upper > limits$lower, , drop = FALSE]
       panel + geom_point() +
         ggplot2::geom_errorbar(data = limits, aes(ymin = lower, ymax = upper), width = .18)
+    }
     else
       panel + geom_ribbon(data = limits, aes(ymin = lower, ymax = upper),
                           fill = "grey80", alpha = 0.5) +

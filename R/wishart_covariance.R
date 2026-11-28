@@ -136,15 +136,17 @@ wishart_covariance <- function(E, S, phi, nu,
 {
   symm <- function(X) (X + t(X)) / 2
 
+  # Check and coerce the response first, so direct calls accept dist and
+  # Matrix responses on the same terms as terradish().
+  S <- .prepare_covariance_response(S)
+  if (!(is.matrix(E) && is.numeric(E) && all(dim(E) == dim(S))))
+    stop("`E` must be a numeric matrix with the dimensions of `S`.", call. = FALSE)
   if (missing(phi))
   {
-    if (!(is.matrix(E) && is.matrix(S) && all(dim(E) == dim(S))))
-      stop("invalid inputs")
-    if (anyNA(E) || anyNA(S))
+    if (anyNA(E))
       stop("missing values are not supported")
 
     E <- symm(E)
-    S <- .prepare_covariance_response(S)
     L <- qr.Q(qr(stats::contr.helmert(nrow(E))))
     Ec <- crossprod(L, E %*% L)
     Sc <- crossprod(L, S %*% L)
@@ -160,14 +162,10 @@ wishart_covariance <- function(E, S, phi, nu,
                 lower = c(0, -Inf),
                 upper = c(Inf, Inf)))
   }
-  else if (!(is.matrix(E) &&
-             is.matrix(S) &&
-             all(dim(E) == dim(S)) &&
-             is.numeric(phi) &&
-             length(phi) == 2))
-    stop("invalid inputs")
+  else if (!(is.numeric(phi) && length(phi) == 2L))
+    stop("`phi` must hold two values (tau and sigma).", call. = FALSE)
 
-  if (anyNA(E) || anyNA(S) || anyNA(phi))
+  if (anyNA(E) || anyNA(phi))
     stop("missing values are not supported")
   if (!is.numeric(nu) || length(nu) != 1L || !is.finite(nu) || nu <= 0)
     stop("`nu` must be supplied as one finite positive number.", call. = FALSE)

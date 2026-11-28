@@ -1,7 +1,15 @@
 .as_spatraster <- function(covariates)
 {
   if (inherits(covariates, "SpatRaster"))
+  {
+    # A SpatRaster read back with readRDS(), such as the stack of a saved
+    # graph, has lost its data in the new session.
+    if (inherits(tryCatch(terra::nlyr(covariates), error = identity), "error"))
+      stop("This raster is no longer valid because terra rasters do not survive ",
+           "saveRDS(). Rebuild the graph with conductance_surface() in this session.",
+           call. = FALSE)
     return(covariates)
+  }
   if (inherits(covariates, "PackedSpatRaster"))
     return(unwrap(covariates))
   if (inherits(covariates, c("Raster", "RasterStack", "RasterBrick", "RasterLayer")))
@@ -16,10 +24,16 @@
   {
     if (terra::geomtype(coords) != "points")
       stop("Focal coordinates must be points.", call. = FALSE)
-    has_crs <- nzchar(terra::crs(coords)) && nzchar(terra::crs(template))
-    if (has_crs && !isTRUE(terra::same.crs(coords, template)))
+    point_crs <- nzchar(terra::crs(coords))
+    raster_crs <- nzchar(terra::crs(template))
+    if (point_crs && raster_crs && !isTRUE(terra::same.crs(coords, template)))
       stop("Focal points and rasters have different coordinate reference systems. ",
            "Project the points to the raster CRS.", call. = FALSE)
+    # With one side unlabeled the match cannot be checked, only assumed.
+    if (xor(point_crs, raster_crs))
+      warning(if (point_crs) "The rasters" else "The focal points",
+              " have no coordinate reference system, so terradish cannot check that ",
+              "points and rasters use the same one.", call. = FALSE)
     xy <- terra::crds(coords)
     if (nrow(xy) != length(coords))
       stop("Each focal feature must supply exactly one point.", call. = FALSE)
@@ -109,7 +123,8 @@
 #'   frames are used if they are unique and are not plain row numbers, such
 #'   as those left by subsetting or sorting a data frame. Inputs without
 #'   identifiers use positional order. Point vectors with a known CRS must
-#'   match the raster.
+#'   match the raster. When only the points or only the rasters have a CRS, a
+#'   warning says that the match cannot be checked.
 #' @param directions Adjacency rule for the graph.  \code{4} connects each
 #'   cell to its four horizontal/vertical neighbors (rook adjacency);
 #'   \code{8} additionally includes the four diagonal neighbors (queen
@@ -120,7 +135,9 @@
 #'   \code{SpatRaster} is stored inside the returned \code{terradish_graph}
 #'   object. Gaussian smoothing and coarse-raster warm starts need the saved
 #'   stack. An ordinary surface plot can use retained vertex coordinates when
-#'   \code{saveStack = FALSE}.
+#'   \code{saveStack = FALSE}. A terra raster does not survive
+#'   \code{saveRDS()}, so rebuild a saved graph with
+#'   \code{conductance_surface()} before using functions that need its stack.
 #' @param crop_buffer Optional nonnegative map-unit buffer to crop
 #'   \code{covariates} around the focal coordinates before graph construction.
 #'   When supplied, \code{\link{crop_to_focal_buffer}} is called internally.
@@ -323,8 +340,8 @@ conductance_surface <- function(covariates, coords, directions=8, saveStack=TRUE
 
   categorical <- .raster_factors(covariates)
   if (any(categorical))
-    warning("Treating covariates \"", paste(layer_names[categorical], collapse = "\" \""),
-            "\"", call. = FALSE)
+    warning("Treating covariates \"", paste(layer_names[categorical], collapse = "\", \""),
+            "\" as factors.", call. = FALSE)
   spdat <- .decode_raster_factors(as.data.frame(spdat), covariates, categorical)
 
   # form and factorize Laplacian
@@ -508,8 +525,9 @@ conductance <- function(x, ...)
     graph_eval <- .clamp_graph_covariates(x, support, support_probs, clamp_covariates)
     reference <- fit$submodels$f_internal
     factory <- fit$submodels$f_factory
-    same_graph <- support == "none" && !is.null(fit$comparison$graph) &&
+    fitted_graph <- !is.null(fit$comparison$graph) &&
       identical(fit$comparison$graph, .graph_fingerprint(x))
+    same_graph <- support == "none" && fitted_graph
     if (same_graph)
       model <- fit$submodels$f
     else
@@ -546,7 +564,12 @@ conductance <- function(x, ...)
         inner <- .loglinear_prediction_model(reference, graph_eval$x)
       else
         .terradish_unavailable("Conductance prediction", "unsupported_factory",
-          "Prediction to a different graph requires a log-linear, spline, or Gaussian conductance factory.")
+          if (fitted_graph)
+            paste("Focal support limits reevaluate the model on clamped covariates, which",
+                  "needs a log-linear, spline, or Gaussian conductance factory.",
+                  "Use support = 'none' with this factory.")
+          else
+            "Prediction to a different graph requires a log-linear, spline, or Gaussian conductance factory.")
       model <- .externalize_conductance_model(inner)
     }
 

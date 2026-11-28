@@ -37,7 +37,9 @@ is less sensitive to grid orientation artifacts.}
 \code{SpatRaster} is stored inside the returned \code{terradish_graph}
 object. Gaussian smoothing and coarse-raster warm starts need the saved
 stack. An ordinary surface plot can use retained vertex coordinates when
-\code{saveStack = FALSE}.}
+\code{saveStack = FALSE}. A terra raster does not survive
+\code{saveRDS()}, so rebuild a saved graph with
+\code{conductance_surface()} before using functions that need its stack.}
 
 \item{crop_buffer}{Optional nonnegative map-unit buffer to crop
 \code{covariates} around the focal coordinates before graph construction.
@@ -52,7 +54,8 @@ See Details.}
 frames are used if they are unique and are not plain row numbers, such
 as those left by subsetting or sorting a data frame. Inputs without
 identifiers use positional order. Point vectors with a known CRS must
-match the raster.}
+match the raster. When only the points or only the rasters have a CRS, a
+warning says that the match cannot be checked.}
 }
 \value{
 An object of class \code{"terradish_graph"} (also inheriting

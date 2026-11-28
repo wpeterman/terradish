@@ -185,6 +185,15 @@
          stop("Unknown optimizer candidate: ", candidate, call. = FALSE))
 }
 
+# Probes stop after `probe_maxit` steps, so their outer code measures speed,
+# not convergence. A usable probe ran without error, reached a finite
+# likelihood, and finished its final measurement optimization.
+.terradish_assessment_usable <- function(benchmark)
+{
+  benchmark$status == "OK" & benchmark$nuisance_convergence %in% 0L &
+    is.finite(benchmark$loglik)
+}
+
 .terradish_assessment_pick_fit <- function(fit_benchmark,
                                            fallback_optimizer,
                                            loglik_tolerance)
@@ -194,8 +203,7 @@
                 line_search = "hager_zhang",
                 reason = "profile heuristic"))
 
-  usable <- fit_benchmark$status == "OK" &
-    fit_benchmark$nuisance_convergence %in% 0L & is.finite(fit_benchmark$loglik)
+  usable <- .terradish_assessment_usable(fit_benchmark)
   ok <- fit_benchmark[usable, , drop = FALSE]
   if (!nrow(ok))
     return(list(optimizer = fallback_optimizer,
@@ -696,13 +704,14 @@ terradish_assess_settings <- function(formula,
 
   approximation <- "none"
   approximation_control <- NULL
+  # Compare the coarse probe only with exact probes usable by the same rule.
   if (!is.null(coarse_benchmark) &&
       nrow(coarse_benchmark) &&
-      identical(coarse_benchmark$status[[1]], "OK") &&
+      isTRUE(.terradish_assessment_usable(coarse_benchmark)[[1]]) &&
       !is.null(fit_benchmark) &&
-      any(fit_benchmark$status == "OK"))
+      any(.terradish_assessment_usable(fit_benchmark)))
   {
-    exact_ok <- fit_benchmark[fit_benchmark$status == "OK", , drop = FALSE]
+    exact_ok <- fit_benchmark[.terradish_assessment_usable(fit_benchmark), , drop = FALSE]
     best_exact_loglik <- max(exact_ok$loglik, na.rm = TRUE)
     best_exact_elapsed <- min(exact_ok$elapsed, na.rm = TRUE)
     if (coarse_benchmark$elapsed[[1]] < best_exact_elapsed &&
@@ -915,15 +924,15 @@ print.terradish_setting_assessment <- function(x,
   if (!is.null(x$benchmarks$optimizer))
   {
     cat("Optimizer probes:\n")
-    print(format(x$benchmarks$optimizer[, c("label", "elapsed", "loglik",
-                                            "gradient_evaluations",
-                                            "hessian_evaluations",
-                                            "line_search_trials",
-                                            "status"),
-                                      drop = FALSE],
-                 digits = digits),
-          row.names = FALSE)
-    cat("\n")
+    probes <- x$benchmarks$optimizer
+    columns <- intersect(c("label", "elapsed", "loglik", "gradient_evaluations",
+                           "hessian_evaluations", "line_search_trials",
+                           "outer_convergence", "nuisance_convergence", "status"),
+                         names(probes))
+    print(format(probes[, columns, drop = FALSE], digits = digits), row.names = FALSE)
+    # A short probe usually stops at its step limit, so "OK" means it ran.
+    cat("Probes stop after `probe_maxit` steps, so an outer code of 1 is expected.",
+        "They measure speed, not convergence.\n\n")
   }
 
   if (!is.null(x$benchmarks$solver))

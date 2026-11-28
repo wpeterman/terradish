@@ -14,7 +14,9 @@ values are \code{"submodels"}, \code{"response"}, and
 \code{"leverage"}. Dropping \code{"submodels"} removes the fitted
 conductance and measurement-model closures, which usually account for most
 of the serialized object size. Dropping \code{"response"} also removes the
-response copy stored in the comparison contract.}
+response copy stored in the comparison contract. Dropping
+\code{"leverage"} removes the leverage arrays and records the removal in
+\code{leverage$status}.}
 }
 \value{
 A fitted \code{terradish} object with a \code{storage} element that

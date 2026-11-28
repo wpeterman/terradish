@@ -17,8 +17,10 @@ terradish_distance(
 }
 \arguments{
 \item{theta}{A numeric matrix with one row per candidate and one column
-per conductance parameter. Named columns are matched to the model.
-A uniform model (\code{~1}) takes a column of zeros or zero columns.}
+per conductance parameter, or a data frame of the same shape. Named
+columns are matched to the model, and a named vector is read as one
+candidate. A uniform model (\code{~1}) takes a column of zeros or zero
+columns.}
 
 \item{formula}{A formula whose right-hand side names the covariates used
 to create \code{data}. A left-hand side, if supplied, is not used, so a
@@ -36,7 +38,10 @@ one-sided formula such as \code{~ forestcover + altitude} is sufficient.}
 
 \item{covariance}{If \code{TRUE}, instead of a matrix of resistance distances, return the associated submatrix of the generalized inverse of graph Laplacian}
 
-\item{cores}{Number of worker processes to use. \code{1} evaluates the grid serially.}
+\item{cores}{Number of worker processes to use. \code{1} evaluates the grid
+serially. Workers receive the conductance model built in your session,
+but a custom measurement model must not rely on objects in the global
+environment, because workers start in fresh R sessions.}
 
 \item{theta_scale}{Units of \code{theta}. The default \code{"external"}
 uses the units reported by \code{coef()}, including map units for
@@ -47,9 +52,10 @@ A list of class \code{c("terradish_grid", "radish_grid")}, with
   \code{print()} and \code{summary()} methods as described in
   \code{\link{terradish_grid}}:
   \item{status}{Data frame with one row per candidate. Its \code{status}
-    column is \code{"ok"} or \code{"error"}, and \code{reason} gives the
-    error message. An \code{"error"} candidate has missing distances, and
-    a warning flags it.}
+    column is \code{"OK"} or \code{"ERROR"}, and \code{reason} gives the
+    error message, such as conductance too extreme for usable resistance
+    distances. An \code{"ERROR"} candidate has missing distances, and a
+    warning flags it.}
   \item{theta}{Data frame of the evaluated conductance coefficients, one
     row per grid point.}
   \item{distance}{When \code{covariance = FALSE}, a focal-site by

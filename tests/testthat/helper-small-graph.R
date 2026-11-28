@@ -1,4 +1,4 @@
-method_audit_fixture <- function() {
+small_graph_fixture <- function() {
   r <- terra::rast(nrows = 6, ncols = 6, xmin = 0, xmax = 12,
                     ymin = 0, ymax = 12, crs = "EPSG:32617")
   cells <- c(1, 4, 6, 10, 12, 18, 19, 23, 25, 28, 32, 36)

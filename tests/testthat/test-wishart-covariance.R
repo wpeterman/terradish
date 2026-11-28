@@ -159,7 +159,7 @@ test_that("plot methods handle covariance responses and smooth conductance", {
   marginal_response_first <- if (inherits(marginal_response_plot, "ggplot")) marginal_response_plot else marginal_response_plot[[1]]
   marginal_response_data <- if (inherits(marginal_response_plot, "ggplot")) marginal_response_plot$data else do.call(rbind, lapply(marginal_response_plot, function(p) p$data))
   expect_equal(marginal_response_first$labels$y,
-               "Predicted genetic contrast covariance")
+               "Mean fitted contrast covariance")
   expect_true("altitude (original scale)" %in%
                 unique(as.character(marginal_response_data$covariate)))
   expect_true(all(is.finite(marginal_response_data$est)))

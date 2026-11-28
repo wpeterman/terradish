@@ -139,25 +139,31 @@
 
 .terradish_distance_worker <- function(idx, state)
 {
-  worker_formula <- state$model_formula
   use_namespace_workers <- isTRUE(state$use_namespace_workers)
-  conductance_model_factory <- state$conductance_model_factory
-  if (!is.null(state$conductance_model_factory_name))
-  {
-    if (use_namespace_workers)
-      conductance_model_factory <- get(state$conductance_model_factory_name,
-                                       envir = asNamespace("terradish"),
-                                       inherits = FALSE)
+  # The main session evaluates the model and the serial path uses it as is.
+  # Workers that load the installed package receive the same model, so formula
+  # constants and caller objects need not exist there. Source-loaded
+  # development workers rebuild it from the factory.
+  setup <- tryCatch({
+    conductance_model_factory <- state$conductance_model_factory
+    if (!is.null(state$conductance_model_factory_name))
+      conductance_model_factory <- if (use_namespace_workers)
+        get(state$conductance_model_factory_name, envir = asNamespace("terradish"),
+            inherits = FALSE)
+      else
+        get(state$conductance_model_factory_name, envir = globalenv(),
+            mode = "function", inherits = TRUE)
+    conductance_model_local <- if (isTRUE(state$worker_rebuild) &&
+                                   !is.null(conductance_model_factory))
+      conductance_model_factory(state$model_formula, state$data$x)
     else
-      conductance_model_factory <- get(state$conductance_model_factory_name,
-                                       envir = globalenv(),
-                                       mode = "function",
-                                       inherits = TRUE)
-  }
-  conductance_model_local <- if (!is.null(conductance_model_factory))
-    conductance_model_factory(worker_formula, state$data$x)
-  else
-    state$conductance_model
+      state$conductance_model
+    NULL
+  }, error = identity)
+  # A worker that cannot start reports the reason for each of its candidates.
+  if (inherits(setup, "error"))
+    return(lapply(idx, function(i)
+      list(i = i, error = paste("Worker setup failed:", conditionMessage(setup)))))
   out <- vector("list", length(idx))
   for (j in seq_along(idx))
   {
@@ -174,7 +180,13 @@
                                     partial = FALSE,
                                     nonnegative = TRUE)
       cov_i <- as.matrix(obj$covariance)
-      list(i = i, value = if (state$covariance) cov_i else state$dist_from_cov(cov_i))
+      value <- if (state$covariance) cov_i else state$dist_from_cov(cov_i)
+      # Extreme conductance can underflow every resistance distance to zero.
+      if (!all(is.finite(value)) ||
+          (!state$covariance && nrow(value) > 1L && all(value[upper.tri(value)] == 0)))
+        stop("Conductance at this candidate is too extreme for usable resistance distances.",
+             call. = FALSE)
+      list(i = i, value = value)
     }, error = function(e) list(i = i, error = conditionMessage(e)))
   }
   out
@@ -235,6 +247,19 @@
     file.exists(file.path(ns_path, "R", namespace))
 }
 
+# Read a named vector as one candidate and a data frame as a grid. An unnamed
+# vector is ambiguous (one candidate or one value per candidate), so it stops.
+.as_theta_grid <- function(theta)
+{
+  if (is.data.frame(theta)) theta <- as.matrix(theta)
+  if (is.numeric(theta) && is.null(dim(theta)) && !is.null(names(theta)))
+    theta <- matrix(theta, nrow = 1L, dimnames = list(NULL, names(theta)))
+  if (!is.matrix(theta))
+    stop("Supply `theta` as a numeric matrix with one row per candidate. ",
+         "A named vector is read as one candidate.", call. = FALSE)
+  theta
+}
+
 .validate_theta_grid <- function(theta, parameter_names)
 {
   if (!is.matrix(theta) || !is.numeric(theta) || !nrow(theta) ||
@@ -292,14 +317,14 @@
 
 .grid_status <- function(results, n, profile = FALSE)
 {
-  status <- data.frame(status = rep("ok", n), reason = rep("", n))
+  status <- data.frame(status = rep("OK", n), reason = rep("", n))
   if (profile) status$nuisance_convergence <- rep(NA_integer_, n)
   for (res in results)
   {
     i <- res$i
     if (!is.null(res$error))
     {
-      status$status[i] <- "error"
+      status$status[i] <- "ERROR"
       status$reason[i] <- res$error
     }
     else if (profile)
@@ -307,7 +332,7 @@
       status$nuisance_convergence[i] <- res$nuisance
       if (!isTRUE(res$nuisance == 0L) || !is.finite(res$loglik))
       {
-        status$status[i] <- "nonconverged"
+        status$status[i] <- "NONCONVERGED"
         status$reason[i] <- "Nuisance optimization did not produce a converged finite likelihood."
       }
     }
@@ -341,16 +366,23 @@
     }
     fun
   }
-  conductance_model_factory <- resolve_fun(conductance_model_factory,
-                                           conductance_model_factory_name)
-  measurement_model <- resolve_fun(measurement_model,
-                                   measurement_model_name)
-  radish_algorithm <- if (use_namespace_workers)
-    get("terradish_algorithm", envir = asNamespace("terradish"), inherits = FALSE)
-  else
-    get("terradish_algorithm", mode = "function", inherits = TRUE)
-  conductance_model_local <- if (is.null(fitted_model))
-    conductance_model_factory(model_formula, data$x) else fitted_model
+  setup <- tryCatch({
+    conductance_model_factory <- resolve_fun(conductance_model_factory,
+                                             conductance_model_factory_name)
+    measurement_model <- resolve_fun(measurement_model,
+                                     measurement_model_name)
+    radish_algorithm <- if (use_namespace_workers)
+      get("terradish_algorithm", envir = asNamespace("terradish"), inherits = FALSE)
+    else
+      get("terradish_algorithm", mode = "function", inherits = TRUE)
+    conductance_model_local <- if (is.null(fitted_model))
+      conductance_model_factory(model_formula, data$x) else fitted_model
+    NULL
+  }, error = identity)
+  # A worker that cannot start reports the reason for each of its candidates.
+  if (inherits(setup, "error"))
+    return(lapply(idx, function(i)
+      list(i = i, error = paste("Worker setup failed:", conditionMessage(setup)))))
   out <- vector("list", length(idx))
   for (j in seq_along(idx))
   {
@@ -512,7 +544,8 @@
   phi <- matrix(NA_real_, length(phi_template), nrow(theta),
                 dimnames = list(names(phi_template), NULL))
   if (covariance)
-    cv <- array(NA_real_, c(length(data_eval$demes), length(data_eval$demes), nrow(theta)))
+    cv <- array(NA_real_, c(length(data_eval$demes), length(data_eval$demes), nrow(theta)),
+                dimnames = list(data_eval$site_ids, data_eval$site_ids, NULL))
 
   idx <- seq_len(nrow(theta))
   if (as.integer(cores) <= 1L || nrow(theta) <= 1L)
@@ -546,7 +579,10 @@
       cores = cores,
       use_namespace_workers = use_namespace_workers,
       worker_libpaths = .libPaths(),
-      fitted_model = if (isTRUE(attr(conductance_model_factory, "requires_fixed_graph")))
+      # Workers that load the installed package receive the model built here,
+      # so formula constants and caller objects need not exist on them.
+      fitted_model = if (use_namespace_workers ||
+                         isTRUE(attr(conductance_model_factory, "requires_fixed_graph")))
         conductance_model else NULL,
       bounds = .conductance_model_bounds(conductance_model)
     )
@@ -562,7 +598,7 @@
       cv[, , res$i] <- res$covariance
   }
   status <- .grid_status(results, nrow(theta), profile = TRUE)
-  if (any(status$status != "ok"))
+  if (any(status$status != "OK"))
     warning("Some grid candidates failed. See the status table for reasons.", call. = FALSE)
 
   df <- list(theta = data.frame(theta, check.names = FALSE),
@@ -582,8 +618,10 @@
 #' each point on the grid).
 #'
 #' @param theta A numeric matrix with one row per candidate and one column
-#'   per conductance parameter. Named columns are matched to the model.
-#'   A uniform model (\code{~1}) takes a column of zeros or zero columns.
+#'   per conductance parameter, or a data frame of the same shape. Named
+#'   columns are matched to the model, and a named vector is read as one
+#'   candidate. A uniform model (\code{~1}) takes a column of zeros or zero
+#'   columns.
 #' @param theta_scale Units of \code{theta}. The default \code{"external"}
 #'   uses the units reported by \code{coef()}, including map units for
 #'   Gaussian sigma. Use \code{"internal"} for values in optimizer units.
@@ -606,7 +644,10 @@
 #' @param conductance Retained for backward compatibility. Only
 #'   \code{conductance = TRUE} is currently implemented.
 #' @param covariance If \code{TRUE}, additionally return (a submatrix of) the generalized inverse of graph Laplacian across the grid
-#' @param cores Number of worker processes to use. \code{1} evaluates the grid serially.
+#' @param cores Number of worker processes to use. \code{1} evaluates the grid
+#'   serially. Workers receive the conductance model built in your session,
+#'   but a custom measurement model must not rely on objects in the global
+#'   environment, because workers start in fresh R sessions.
 #' @param approximation Only \code{"none"} is supported; every grid point
 #'   uses the full graph and focal set.
 #' @param approximation_control Reserved for compatibility; unused.
@@ -614,7 +655,7 @@
 #' @details Each candidate initializes its measurement optimizer independently,
 #'   so serial and parallel grids give the same values. Read \code{status}
 #'   before using a score, and a warning flags any candidate that is not
-#'   \code{"ok"}. \code{summary()} returns a data frame with one row per
+#'   \code{"OK"}. \code{summary()} returns a data frame with one row per
 #'   candidate that binds \code{theta}, the \code{status} columns, and
 #'   \code{loglik}. \code{print()} shows that table and returns its input
 #'   invisibly.
@@ -622,13 +663,13 @@
 #' @return A list of class \code{c("terradish_grid", "radish_grid")}, with one
 #'   entry per row of \code{theta}:
 #'   \item{status}{Data frame with one row per candidate. Its \code{status}
-#'     column is \code{"ok"}, \code{"nonconverged"} when the nuisance
+#'     column is \code{"OK"}, \code{"NONCONVERGED"} when the nuisance
 #'     optimization did not reach a converged, finite likelihood, or
-#'     \code{"error"}, and \code{reason} explains the last two.
+#'     \code{"ERROR"}, and \code{reason} explains the last two.
 #'     \code{nuisance_convergence} holds the final nuisance optimization code
-#'     (0 means converged). An \code{"error"} candidate has missing
+#'     (0 means converged). An \code{"ERROR"} candidate has missing
 #'     \code{loglik} and \code{phi}, and the values of a
-#'     \code{"nonconverged"} candidate are not profile maxima.}
+#'     \code{"NONCONVERGED"} candidate are not profile maxima.}
 #'   \item{theta}{Data frame of the evaluated conductance coefficients (log
 #'     conductance per unit of each covariate).}
 #'   \item{loglik}{Numeric vector of profile log-likelihoods, with nuisance
@@ -696,7 +737,7 @@ terradish_grid <- function(theta,
                         approximation_control = NULL,
                         theta_scale = c("external", "internal"))
 {
-  stopifnot(is.matrix(theta))
+  theta <- .as_theta_grid(theta)
   stopifnot(length(cores) == 1, is.numeric(cores), cores >= 1)
   if (!isTRUE(conductance))
     stop("`conductance = FALSE` is not currently supported.", call. = FALSE)
@@ -761,8 +802,10 @@ radish_grid <- function(...)
 #' a grid of parameter values.
 #'
 #' @param theta A numeric matrix with one row per candidate and one column
-#'   per conductance parameter. Named columns are matched to the model.
-#'   A uniform model (\code{~1}) takes a column of zeros or zero columns.
+#'   per conductance parameter, or a data frame of the same shape. Named
+#'   columns are matched to the model, and a named vector is read as one
+#'   candidate. A uniform model (\code{~1}) takes a column of zeros or zero
+#'   columns.
 #' @param theta_scale Units of \code{theta}. The default \code{"external"}
 #'   uses the units reported by \code{coef()}, including map units for
 #'   Gaussian sigma. Use \code{"internal"} for values in optimizer units.
@@ -777,15 +820,19 @@ radish_grid <- function(...)
 #' @param conductance Retained for backward compatibility. Only
 #'   \code{conductance = TRUE} is currently implemented.
 #' @param covariance If \code{TRUE}, instead of a matrix of resistance distances, return the associated submatrix of the generalized inverse of graph Laplacian
-#' @param cores Number of worker processes to use. \code{1} evaluates the grid serially.
+#' @param cores Number of worker processes to use. \code{1} evaluates the grid
+#'   serially. Workers receive the conductance model built in your session,
+#'   but a custom measurement model must not rely on objects in the global
+#'   environment, because workers start in fresh R sessions.
 #'
 #' @return A list of class \code{c("terradish_grid", "radish_grid")}, with
 #'   \code{print()} and \code{summary()} methods as described in
 #'   \code{\link{terradish_grid}}:
 #'   \item{status}{Data frame with one row per candidate. Its \code{status}
-#'     column is \code{"ok"} or \code{"error"}, and \code{reason} gives the
-#'     error message. An \code{"error"} candidate has missing distances, and
-#'     a warning flags it.}
+#'     column is \code{"OK"} or \code{"ERROR"}, and \code{reason} gives the
+#'     error message, such as conductance too extreme for usable resistance
+#'     distances. An \code{"ERROR"} candidate has missing distances, and a
+#'     warning flags it.}
 #'   \item{theta}{Data frame of the evaluated conductance coefficients, one
 #'     row per grid point.}
 #'   \item{distance}{When \code{covariance = FALSE}, a focal-site by
@@ -836,7 +883,7 @@ terradish_distance <- function(theta,
                             cores = 1L,
                             theta_scale = c("external", "internal"))
 {
-  stopifnot(is.matrix(theta))
+  theta <- .as_theta_grid(theta)
   stopifnot(length(cores) == 1, is.numeric(cores), cores >= 1)
   if (!isTRUE(conductance))
     stop("`conductance = FALSE` is not currently supported.", call. = FALSE)
@@ -890,6 +937,7 @@ terradish_distance <- function(theta,
     worker_libpaths <- .libPaths()
     use_namespace_workers <- .use_namespace_workers()
     worker_state$use_namespace_workers <- use_namespace_workers
+    worker_state$worker_rebuild <- !use_namespace_workers
     if (use_namespace_workers)
     {
       clusterExport(cl, varlist = c("worker_libpaths"), envir = environment())
@@ -927,7 +975,7 @@ terradish_distance <- function(theta,
   }
 
   status <- .grid_status(results, nrow(theta))
-  if (any(status$status != "ok"))
+  if (any(status$status != "OK"))
     warning("Some distance candidates failed. See the status table for reasons.", call. = FALSE)
   df <- list(theta = data.frame(theta, check.names = FALSE), status = status)
   if (covariance) df$covariance <- cv else df$distance <- cv

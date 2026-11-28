@@ -40,8 +40,11 @@ test_that("S3 methods for terradish objects return consistent outputs", {
   expect_true(is.matrix(resid(fit)))
   expect_equal(dim(simulate(fit, nsim = 2)), c(nrow(fit$fit$response), ncol(fit$fit$response), 2))
   expect_s3_class(logLik(fit), "logLik")
-  expect_equal(AIC(fit), fit$aic)
-  expect_equal(AIC(fit, k = log(fit$dim[["focal"]])),
+  # The short fixture fit may stop early; only the convergence notice is muffled.
+  expect_equal(expect_fixture_warnings(AIC(fit), "did not converge", character()),
+               fit$aic)
+  expect_equal(expect_fixture_warnings(AIC(fit, k = log(fit$dim[["focal"]])),
+                                       "did not converge", character()),
                -2 * fit$loglik + log(fit$dim[["focal"]]) * fit$df)
 })
 
@@ -187,7 +190,7 @@ test_that("plot methods return expected objects", {
   expect_true(all((marg_response_data$upper - marg_response_data$lower) > 0))
   expect_gt(min(marg_response_data$upper - marg_response_data$lower), 1e-4)
   expect_equal(marg_response_first$labels$y,
-               "Predicted genetic distance")
+               "Mean fitted genetic distance")
   # The default y title comes from labs(), not a named scale, so a user's
   # labs(y = ...) is not silently overridden.
   expect_true(inherits(marg_response_first$scales$get_scales("y")$name, "waiver"))
@@ -331,7 +334,8 @@ test_that("legacy-only radish classes dispatch S3 methods", {
   expect_equal(dim(simulate(fit, nsim = 2)),
                c(nrow(fit$fit$response), ncol(fit$fit$response), 2))
   expect_s3_class(logLik(fit), "logLik")
-  expect_equal(AIC(fit), fit$aic)
+  expect_equal(expect_fixture_warnings(AIC(fit), "did not converge", character()),
+               fit$aic)
   expect_true(inherits(conductance(surface, fit), "SpatRaster"))
 
   expect_s3_class(plot(fit, type = "fit"), "ggplot")

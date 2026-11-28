@@ -149,9 +149,12 @@ NULL
   unname(tools::md5sum(path))
 }
 
-.graph_domain_fingerprint <- function(graph)
+# Fits pass the site labels they actually used, which may come from the
+# response when the graph has none, so graphs that differ only in whether
+# they carry those labels describe the same domain.
+.graph_domain_fingerprint <- function(graph, sites = graph$site_ids)
 {
-  .cv_signature(list(adj = graph$adj, demes = graph$demes, sites = graph$site_ids,
+  .cv_signature(list(adj = graph$adj, demes = graph$demes, sites = sites,
                      coordinates = graph$vertex_coordinates, crs = graph$crs))
 }
 

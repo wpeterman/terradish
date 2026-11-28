@@ -399,7 +399,8 @@
     return(paste0(var, " (smoothed scale)"))
   if (has_original_scale)
     return(paste0(var, " (original scale)"))
-  paste0(var, " (scaled)")
+  # Without scaling metadata the axis shows the layer's own values.
+  var
 }
 
 .gaussian_scale_plot_mapping <- function(values, var, scaled, scale_meta)

@@ -8,7 +8,9 @@ test_that("slim_terradish reduces storage and retains inference methods", {
 
   expect_s3_class(slim, "terradish")
   expect_null(slim$submodels)
-  expect_null(slim$leverage)
+  expect_null(slim$leverage$S)
+  expect_null(slim$leverage$X)
+  expect_match(slim$leverage$status$predictor, "slim_terradish")
   expect_lt(as.numeric(object.size(slim)), as.numeric(object.size(fit)))
   expect_equal(coef(slim), coef(fit))
   expect_equal(as.numeric(logLik(slim)), as.numeric(logLik(fit)))

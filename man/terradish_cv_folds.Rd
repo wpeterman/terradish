@@ -65,8 +65,9 @@ inspected or resumed.}
 \item{resume}{Logical. If \code{TRUE} and \code{checkpoint} exists, continue
 a compatible run without reevaluating completed formula-fold combinations.
 A checkpoint binds graph data, site order, response, folds, models,
-and fitting controls. Use a new file or \code{resume = FALSE} when
-those inputs change.}
+fitting controls, and \code{keep_fits}, but not \code{cores}. When any
+bound input changes, the error names it. Use a new file or
+\code{resume = FALSE} after such a change.}
 
 \item{cores}{Number of workers used inside each model fit. Fold evaluation is
 serial to avoid nested parallel clusters.}

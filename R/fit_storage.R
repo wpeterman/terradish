@@ -11,7 +11,9 @@
 #'   \code{"leverage"}. Dropping \code{"submodels"} removes the fitted
 #'   conductance and measurement-model closures, which usually account for most
 #'   of the serialized object size. Dropping \code{"response"} also removes the
-#'   response copy stored in the comparison contract.
+#'   response copy stored in the comparison contract. Dropping
+#'   \code{"leverage"} removes the leverage arrays and records the removal in
+#'   \code{leverage$status}.
 #'
 #' @details
 #' What a later operation needs decides which components you can drop:
@@ -94,7 +96,11 @@ slim_terradish <- function(object,
   if ("submodels" %in% drop)
     object$submodels <- NULL
   if ("leverage" %in% drop)
-    object$leverage <- NULL
+  {
+    # Keep the reason, as fitted objects do for any absent leverage array.
+    removed <- "Leverage was removed by slim_terradish()."
+    object$leverage <- list(status = list(response = removed, predictor = removed))
+  }
   if ("response" %in% drop)
   {
     if (is.null(object$comparison$observations_id) && !is.null(object$fit$response))

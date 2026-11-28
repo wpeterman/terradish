@@ -1384,6 +1384,11 @@ terradish <- function(formula,
     else if (!conductance_supports_partial) "The conductance factory does not supply the required predictor derivatives."
     else if (no_coef) "The fit has no estimated conductance coefficients."
     else NULL
+  # Both arrays are skipped together, so name the predictor limit as the cause
+  # when it also removes response leverage.
+  response_leverage_reason <- if (isTRUE(requested_leverage) && !conductance_supports_partial)
+    "Response leverage is computed only with predictor leverage, which this conductance factory does not support."
+    else leverage_reason
   num_leverage_S <- NULL
   num_leverage_X <- NULL
 
@@ -1436,7 +1441,7 @@ terradish <- function(formula,
                 nu = nu
               ),
               leverage       = list("S" = if(!leverage) NULL else leverage_S,
-                                    "status" = list(response = leverage_reason, predictor = leverage_reason),
+                                    "status" = list(response = response_leverage_reason, predictor = leverage_reason),
                                     "X" = if(!leverage) NULL else leverage_X,
                                     "validate" = if(!validate || !leverage) NULL 
                                                  else list("S" = num_leverage_S,
@@ -1444,7 +1449,7 @@ terradish <- function(formula,
               )
   class(out) <- c("terradish", "radish")
   out$comparison$graph <- .graph_fingerprint(data)
-  out$comparison$graph_domain <- .graph_domain_fingerprint(data)
+  out$comparison$graph_domain <- .graph_domain_fingerprint(data, sites = out$fit$site_ids)
   out$comparison$observations_id <- .response_fingerprint(out$fit$response)
   out$comparison$measurement_columns <- .measurement_columns(measurement_model)
   if (.no_structure_boundary(fit) && !started_at_default && !is_ibd) {
@@ -1553,10 +1558,13 @@ radish <- function(...)
 #' covariance matrices retain their full \eqn{n\times n} form.
 #'
 #' \code{anova()} is a likelihood-ratio test for nested conductance formulas
-#' fitted to the same response, sites, graph domain, conductance-model factory,
+#' fitted to the same response, sites, graph, conductance-model factory,
 #' and measurement model; Wishart fits must also use the same
-#' \code{nu}. Both fits must record successful outer and final nuisance
-#' convergence; missing diagnostics require refitting. The function checks
+#' \code{nu}. Unlike \code{\link{aic_table}}, which needs only a common graph
+#' domain, it requires the same covariate values, so fit both models to one
+#' graph. Both fits must record successful outer and final nuisance
+#' convergence and keep their model closures, and fits with missing
+#' diagnostics must be refit. The function checks
 #' formula-term nesting, but the analyst must
 #' still verify that the full measurement and conductance parameterization is
 #' substantively nested. Its chi-squared reference distribution assumes the
@@ -1616,6 +1624,10 @@ radish <- function(...)
 #'     of focal sites as its penalty. With multiple models both functions
 #'     return a data frame and verify a common response, likelihood, and graph
 #'     domain. Nonconverged candidates have missing criteria in that table.
+#'     For a single fit that did not converge in both optimizations,
+#'     \code{AIC()} and \code{BIC()} warn that the value is not comparable
+#'     with those of converged fits, and \code{logLik()} carries a
+#'     \code{status} attribute that says so.
 #'   \item \code{residuals()} returns a numeric matrix of observed minus
 #'     fitted responses, centered on both site dimensions for
 #'     covariance-response models.
@@ -1750,9 +1762,16 @@ print.radish <- function(x, digits = max(3L, getOption("digits") - 3L), ...)
   if (!is.null(x$convergence))
     cat("Convergence:", x$convergence$message, "| projected gradient:",
         format(x$convergence$max_abs_projected_gradient, digits = 3), "\n")
-  if (!is.null(x$fit$subproblem$convergence))
-    cat("Final measurement optimization code:", x$fit$subproblem$convergence, "\n")
+  cat("Final measurement optimization code:",
+      .measurement_code_text(x$fit$subproblem$convergence), "\n")
   invisible(x)
+}
+
+# Fits from older versions lack the measurement code; say so instead of
+# leaving the outer convergence message to stand for the whole fit.
+.measurement_code_text <- function(code)
+{
+  if (is.null(code)) "not recorded (refit to verify convergence)" else code
 }
 
 #' @rdname legacy_radish_methods
@@ -1861,12 +1880,13 @@ print.summary.radish <- function(x, digits = max(3L, getOption("digits") - 3L), 
   if (!is.null(x$convergence))
     cat("Convergence:", x$convergence$message, "| projected gradient:",
         format(x$convergence$max_abs_projected_gradient, digits = 3), "\n")
-  if (!is.null(x$nuisance_convergence))
-    cat("Final measurement optimization code:", x$nuisance_convergence, "\n")
+  cat("Final measurement optimization code:",
+      .measurement_code_text(x$nuisance_convergence), "\n")
   cat("Norm of gradient at MLE:", x$gradnorm, "\n\n")
-  for (block in c("conductance", "nuisance"))
+  labels <- c(conductance = "Conductance uncertainty:", nuisance = "Nuisance uncertainty:")
+  for (block in names(labels))
     if (!is.null(x$inference[[block]]))
-      cat(x$inference[[block]]$reason, "\n")
+      cat(labels[[block]], x$inference[[block]]$reason, "\n")
   if (!is.null(x$sigma_table)) {
     cat("Gaussian scales (map units; no Wald test against zero):\n")
     print(x$sigma_table, row.names = FALSE)
@@ -2066,9 +2086,13 @@ anova.radish <- function(object, ..., alternative = NULL)
   contracts <- .terradish_assert_comparable_fits(
     list(object, alternative), purpose = "likelihood-ratio test"
   )
+  # Nesting needs the same covariate values for shared terms, not only the same
+  # domain that information criteria require, so compare the full graphs.
   if (is.null(contracts[[1]]$graph) || is.null(contracts[[2]]$graph) ||
       !identical(contracts[[1]]$graph, contracts[[2]]$graph))
-    stop("Likelihood-ratio tests require the same graph and focal sites.", call. = FALSE)
+    stop("Likelihood-ratio tests require both fits to use the same graph, including its ",
+         "covariate values, so that the models are nested. Fit both to one graph.",
+         call. = FALSE)
   model_names <- vapply(contracts,
                         function(x) if (is.null(x$measurement_model)) NA_character_ else x$measurement_model,
                         character(1))
@@ -2076,8 +2100,11 @@ anova.radish <- function(object, ..., alternative = NULL)
     stop("Likelihood-ratio tests require the same measurement model; use information criteria or cross-validation for non-nested alternatives.",
          call. = FALSE)
 
+  .terradish_require_submodels(object, "Likelihood-ratio nesting check")
+  .terradish_require_submodels(alternative, "Likelihood-ratio nesting check")
   if (!is.function(object$submodels$f_factory) || !is.function(alternative$submodels$f_factory))
-    stop("Likelihood-ratio nesting checks require the full fits with retained model factories.", call. = FALSE)
+    .terradish_unavailable("Likelihood-ratio nesting check", "missing_factory",
+      "Likelihood-ratio nesting checks require fits with retained model factories.")
   if (!identical(object$submodels$f_factory,
                  alternative$submodels$f_factory))
     stop("Likelihood-ratio tests require the same conductance-model factory; ",
@@ -2163,9 +2190,14 @@ anova.radish <- function(object, ..., alternative = NULL)
 #' @export
 logLik.radish <- function(object, ...)
 {
-  val <- object$loglik
+  # The stored value can carry a parameter name from the optimizer.
+  val <- unname(object$loglik)
   attr(val, "df") <- object$df
   attr(val, "nobs") <- nobs.terradish(object)
+  # Multistart audits read every attempt, so mark rather than warn here.
+  if (!.terradish_fit_converged(object))
+    val <- .with_result_status(val, "nonconverged_fit",
+      "This fit did not converge in both optimizations, so its log-likelihood is not a maximum.")
   class(val) <- "logLik"
   val
 }
@@ -2176,7 +2208,11 @@ logLik.radish <- function(object, ...)
 AIC.radish <- function(object, ..., k = 2)
 {
   fits <- list(object, ...)
-  if (length(fits) == 1L) return(-2 * object$loglik + k * object$df)
+  if (length(fits) == 1L)
+  {
+    .warn_unconverged_value(object, "AIC")
+    return(unname(-2 * object$loglik + k * object$df))
+  }
   labels <- vapply(match.call(expand.dots = TRUE)[-1L], deparse1, character(1))
   .information_criterion(fits, labels, "AIC", k)
 }
@@ -2188,9 +2224,23 @@ BIC.radish <- function(object, ...)
 {
   fits <- list(object, ...)
   k <- log(nobs.terradish(object))
-  if (length(fits) == 1L) return(-2 * object$loglik + k * object$df)
+  if (length(fits) == 1L)
+  {
+    .warn_unconverged_value(object, "BIC")
+    return(unname(-2 * object$loglik + k * object$df))
+  }
   labels <- vapply(match.call(expand.dots = TRUE)[-1L], deparse1, character(1))
   .information_criterion(fits, labels, "BIC", k)
+}
+
+# A single value has no table in which to mark a failed fit, so warn instead.
+# Package code reads `fit$loglik` directly and never triggers this warning.
+.warn_unconverged_value <- function(object, what)
+{
+  if (!.terradish_fit_converged(object))
+    warning("This fit did not converge in both optimizations, so its ", what,
+            " is not comparable with those of converged fits.", call. = FALSE)
+  invisible(NULL)
 }
 
 .information_criterion <- function(fits, labels, criterion, k)

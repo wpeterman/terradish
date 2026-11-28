@@ -1,5 +1,7 @@
+# Fast input contracts run on CRAN; slower regressions skip there and run in CI.
+
 test_that("raster graph construction validates CRS, IDs, and available cells", {
-  d <- method_audit_fixture()
+  d <- small_graph_fixture()
   wrong_crs <- terra::vect(d$pts, crs = "EPSG:4326")
   expect_error(conductance_surface(d$rasters, terra::wrap(wrong_crs)),
                "different coordinate reference systems")
@@ -12,7 +14,8 @@ test_that("raster graph construction validates CRS, IDs, and available cells", {
 })
 
 test_that("masked graphs and scaling preserve terra categories with custom ID names", {
-  d <- method_audit_fixture()
+  skip_on_cran()  # extended regression; the fast contract checks stay on CRAN
+  d <- small_graph_fixture()
   land <- terra::setValues(d$rasters[[1L]], rep(c(10L, 30L, 70L), 12))
   levels(land) <- data.frame(code = c(10L, 30L, 70L), cover = c("Forest", "Marsh", "Open"))
   names(land) <- "cover"
@@ -31,7 +34,7 @@ test_that("masked graphs and scaling preserve terra categories with custom ID na
 })
 
 test_that("labeled responses and measurement covariates match graph site order", {
-  d <- method_audit_fixture()
+  d <- small_graph_fixture()
   ids <- paste0("site", seq_len(nrow(d$pts)))
   graph <- conductance_surface(d$rasters, d$pts, site_ids = ids)
   S <- d$D_gaussian
@@ -49,7 +52,7 @@ test_that("labeled responses and measurement covariates match graph site order",
 })
 
 test_that("likelihood validation checks symmetry and the modeled contrast space", {
-  d <- method_audit_fixture()
+  d <- small_graph_fixture()
   bad <- d$D_gaussian
   bad[1, 2] <- bad[1, 2] + 1
   expect_error(terradish(bad ~ x + z, d$graph), "symmetric")
@@ -69,7 +72,7 @@ test_that("likelihood validation checks symmetry and the modeled contrast space"
 })
 
 test_that("formulas keep their defining environment and theta uses parameter names", {
-  d <- method_audit_fixture()
+  d <- small_graph_fixture()
   F <- local({ S <- d$D_gaussian; degree <- 2; S ~ I(x^degree) + z })
   fit <- terradish(F, d$graph, measurement_model = leastsquares,
                    control = NewtonRaphsonControl(maxit = 100))
@@ -85,7 +88,7 @@ test_that("formulas keep their defining environment and theta uses parameter nam
 })
 
 test_that("Gaussian grids and simulations agree at nonunit raster resolution", {
-  d <- method_audit_fixture()
+  d <- small_graph_fixture()
   f <- gaussian_smoothed_loglinear_conductance(d$graph, scale_vars = "x",
                                                 sigma_lower = 1, sigma_upper = 2)
   theta <- c(x = .6, z = -.2, sigma.x = 1.5)
@@ -118,7 +121,7 @@ test_that("pairwise constructors reject ambiguous names and nonfinite endpoint v
 })
 
 test_that("grid evaluation preserves failure status and the caller's random stream", {
-  d <- method_audit_fixture()
+  d <- small_graph_fixture()
   theta <- rbind(d$tgrid, c(5000, 0))
   S <- d$D_gaussian
   set.seed(14)
@@ -129,7 +132,7 @@ test_that("grid evaluation preserves failure status and the caller's random stre
                                         measurement_model = leastsquares),
                  "grid candidates failed")
   expect_identical(.Random.seed, before)
-  expect_identical(dists$status$status, c("ok", "error"))
+  expect_identical(dists$status$status, c("OK", "ERROR"))
   expect_true(all(is.na(dists$distance[, , 2L])))
   expect_match(grid$status$reason[2L], "non-finite")
   expect_true(is.finite(grid$loglik[1L]))
@@ -138,7 +141,8 @@ test_that("grid evaluation preserves failure status and the caller's random stre
 })
 
 test_that("row numbers and repeated labels leave sites positional", {
-  d <- method_audit_fixture()
+  skip_on_cran()  # extended regression; the fast contract checks stay on CRAN
+  d <- small_graph_fixture()
   n <- nrow(d$pts)
   pops <- paste0("pop", seq_len(n))
   # Dropping a row leaves integer row names that are row numbers, not IDs.
@@ -167,7 +171,8 @@ test_that("row numbers and repeated labels leave sites positional", {
 })
 
 test_that("the response is read in user frames and design variables are layers", {
-  d <- method_audit_fixture()
+  skip_on_cran()  # extended regression; the fast contract checks stay on CRAN
+  d <- small_graph_fixture()
   graph <- d$graph
   # A response that exists only in the caller is not replaced by stats::D.
   formula <- D ~ x + z
@@ -187,4 +192,25 @@ test_that("the response is read in user frames and design variables are layers",
                "`forest` is not a raster layer")
   expect_error(terradish(S ~ x + absent, graph, measurement_model = leastsquares),
                "`absent` is not a raster layer")
+})
+
+test_that("inputs name constant covariates, unchecked CRS, and stale rasters", {
+  skip_on_cran()  # extended regression; the fast contract checks stay on CRAN
+  d <- small_graph_fixture()
+  site <- data.frame(env = rep(2, 12), other = sin(1:12))
+  expect_error(pairwise_endpoint_covariates(site, scale = FALSE), "constant: env")
+  expect_error(pairwise_covariates(flat = dist(rep(1, 12)) + 1), "constant: flat")
+  # Fold and landmark subsets can make a covariate constant; they still build.
+  varied <- data.frame(env = c(rep(0, 6), 1, 1, 0, 1, 1, 0), wet = sin(1:12))
+  model <- mlpe_covariates(pairwise_endpoint_covariates(varied))
+  expect_s3_class(attr(model, "subsetter")(1:6), "terradish_measurement_model")
+  expect_warning(conductance_surface(d$rasters, terra::vect(d$pts), directions = 4),
+                 "no coordinate reference system")
+  # Serializing drops the raster's pointer, as saveRDS() does across sessions.
+  stale <- d$graph
+  stale$stack <- unserialize(serialize(d$graph$stack, NULL))
+  expect_error(gaussian_smoothed_loglinear_conductance(stale, scale_vars = "x"),
+               "saveRDS")
+  expect_named(wishart_covariance(d$E, Matrix::Matrix(d$S))$phi, c("tau", "sigma"))
+  expect_named(generalized_wishart(d$E, stats::as.dist(d$D))$phi, c("tau", "sigma"))
 })

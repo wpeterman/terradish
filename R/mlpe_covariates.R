@@ -35,7 +35,10 @@
 #'   }
 #' @param scale Logical.  If \code{TRUE}, standardize (z-score) site-level
 #'   covariates before computing the pairwise transform.  Recommended when
-#'   covariates are on different scales.
+#'   covariates are on different scales. Either way, a covariate that is equal
+#'   at every site stops with an error, because its coefficient could not be
+#'   estimated. Site subsets made for cross-validation folds and landmark
+#'   starts are exempt, since a covariate can be constant there by chance.
 #'
 #' @details
 #' The function produces a \eqn{n(n-1)/2 \times p} matrix of pairwise
@@ -233,6 +236,8 @@ mlpe_covariates <- function(x,
                                  scale = scale)
 
   Z <- .as_pairwise_covariate_matrix(pairwise_covariates)
+  if (!isTRUE(attr(pairwise_covariates, "site_subset", exact = TRUE)))
+    .check_varying_pairwise(Z)
   reserved <- intersect(colnames(Z), c("alpha", "beta", "tau", "rho"))
   if (length(reserved))
     stop("Rename reserved MLPE covariate names: ", paste(reserved, collapse = ", "),
@@ -474,6 +479,12 @@ mlpe_covariates <- function(x,
 
   if (is.null(colnames(site_covariates)))
     colnames(site_covariates) <- paste0("var", seq_len(ncol(site_covariates)))
+  # A covariate that is equal at every site gives the same pairwise value for
+  # every pair, scaled or not, and so cannot be estimated.
+  constant <- apply(site_covariates, 2L, function(z) length(z) > 1L && max(z) == min(z))
+  if (any(constant))
+    stop("Endpoint covariates must vary among sites, but these are constant: ",
+         paste(colnames(site_covariates)[constant], collapse = ", "), ".", call. = FALSE)
 
   if (isTRUE(scale))
   {
@@ -562,10 +573,15 @@ mlpe_covariates <- function(x,
     }, numeric(length(index) * (length(index) - 1) / 2))
     out <- matrix(out, ncol = ncol(x), dimnames = list(NULL, colnames(x)))
     return(structure(out, site_names = attr(x, "site_names", exact = TRUE)[index],
+      site_subset = TRUE,
       class = c("terradish_pairwise_covariates", "matrix", "array")))
   }
-  .make_pairwise_endpoint_covariates(site_covariates[index, , drop = FALSE],
-                                     transform = transform)
+  out <- .make_pairwise_endpoint_covariates(site_covariates[index, , drop = FALSE],
+                                            transform = transform)
+  # Fold and landmark subsets can make a covariate constant by chance, so
+  # the constant-covariate check applies only to the model a user builds.
+  attr(out, "site_subset") <- TRUE
+  out
 }
 
 .as_pairwise_covariate_matrix <- function(x)
@@ -581,6 +597,17 @@ mlpe_covariates <- function(x,
   if (anyNA(colnames(Z)) || any(!nzchar(colnames(Z))) || anyDuplicated(colnames(Z)))
     stop("Pairwise covariate names must be unique and nonempty.", call. = FALSE)
   Z
+}
+
+# A pairwise column that does not vary among site pairs duplicates the
+# measurement intercept, so its coefficient and any IBE ratio are unidentified.
+.check_varying_pairwise <- function(Z)
+{
+  constant <- apply(Z, 2L, function(z) length(z) > 1L && max(z) == min(z))
+  if (any(constant))
+    stop("Pairwise covariates must vary among site pairs, but these are constant: ",
+         paste(colnames(Z)[constant], collapse = ", "), ".", call. = FALSE)
+  invisible(Z)
 }
 
 .mlpe_covariate_start <- function(X, y, nonnegative = TRUE)

@@ -153,7 +153,7 @@ simulate_covariance_response <- function(theta,
   distances <- terradish_distance(
     theta = theta, formula = model_formula, data = data,
     conductance_model = conductance_model, covariance = TRUE, cores = cores)
-  if (distances$status$status[1L] != "ok")
+  if (distances$status$status[1L] != "OK")
     stop("Cannot simulate the covariance response. ", distances$status$reason[1L],
          call. = FALSE)
   theta <- as.matrix(distances$theta)

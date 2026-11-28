@@ -202,6 +202,8 @@ wishart_covariates <- function(x,
 
 .make_wishart_kernel_covariates <- function(pairwise)
 {
+  # Fold and landmark subsets can make a covariate constant by chance.
+  check_constant <- !isTRUE(attr(pairwise, "site_subset", exact = TRUE))
   pairwise <- as.matrix(pairwise)
   if (!is.numeric(pairwise) || any(!is.finite(pairwise)))
     stop("missing values are not supported in Wishart kernel covariates")
@@ -209,6 +211,8 @@ wishart_covariates <- function(x,
   if (n < 2 || n != as.integer(n) || !ncol(pairwise))
     stop("Pairwise covariates must contain one row per unordered site pair.", call. = FALSE)
   if (is.null(colnames(pairwise))) colnames(pairwise) <- paste0("var", seq_len(ncol(pairwise)))
+  # On site contrasts a constant kernel is a multiple of the nugget.
+  if (check_constant) .check_varying_pairwise(pairwise)
   H <- diag(n) - matrix(1 / n, n, n)
   kernels <- array(0, c(n, n, ncol(pairwise)),
                     dimnames = list(NULL, NULL, paste0("kernel_", colnames(pairwise))))

@@ -136,3 +136,29 @@ test_that("terradish_grid and terradish_distance match across cores", {
   expect_equal(grid1$loglik, grid2$loglik, tolerance = 1e-8)
   expect_equal(dist1$distance, dist2$distance, tolerance = 1e-8)
 })
+
+test_that("parallel grids use the session's model for formula constants", {
+  if (requireNamespace("pkgload", quietly = TRUE) &&
+      pkgload::is_dev_package("terradish"))
+    skip("parallel workers are validated against the installed package")
+
+  dat <- melip_fixture(1:12)
+  Fst <- dat$melip.Fst
+  surface <- conductance_surface(dat$covariates, dat$coords, directions = 8)
+  # Objects in the global environment are not sent to workers with a formula,
+  # so workers must receive the model evaluated in this session.
+  assign("terradish_test_multiplier", 2, envir = globalenv())
+  on.exit(rm("terradish_test_multiplier", envir = globalenv()), add = TRUE)
+  rhs <- "I(altitude * terradish_test_multiplier) + forestcover"
+  form <- stats::as.formula(paste("Fst ~", rhs), env = globalenv())
+  theta <- matrix(c(-0.3, 0.3, 0.2, 0.2), 2L, 2L)
+  serial <- terradish_grid(theta, form, data = surface,
+                           measurement_model = leastsquares, cores = 1)
+  parallel <- terradish_grid(theta, form, data = surface,
+                             measurement_model = leastsquares, cores = 2)
+  expect_identical(parallel$status$status, c("OK", "OK"))
+  expect_equal(parallel$loglik, serial$loglik, tolerance = 1e-8)
+  distances <- terradish_distance(theta, stats::as.formula(paste("~", rhs), env = globalenv()),
+                                  data = surface, cores = 2)
+  expect_identical(distances$status$status, c("OK", "OK"))
+})

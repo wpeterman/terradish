@@ -81,7 +81,17 @@
 #' coefficient and surface recovery entries are unavailable. Read
 #' \code{likelihood_eligible} and \code{surface_recovery_available} in the
 #' replicate table before interpreting recovery rates. The scenario summary
-#' counts the eligible likelihoods and usable surface correlations.
+#' counts the eligible likelihoods and usable surface correlations. Surface
+#' recovery is also unavailable when the generating surface is uniform, because
+#' it has no spatial pattern to recover.
+#'
+#' Each replicate selects the best candidate among those with a finite
+#' criterion, so a candidate can win because a competitor failed.
+#' \code{selection_complete} in the replicate table and
+#' \code{n_selection_complete} in the summary identify the replicates in which
+#' every candidate had a finite AIC. When \code{n_selection_complete} is below
+#' \code{n_replicates}, read \code{selected_AIC_rate} and
+#' \code{selected_AICc_rate} with that in mind.
 #'
 #' Parameter power and \code{coverage} use all attempted replicates.
 #' Failed fits and unavailable intervals contribute zero to those rates.
@@ -772,6 +782,9 @@ print.terradish_covariance_power <- function(x, ...)
   conductance_cor      <- safe_cor(true_conductance, fitted_conductance)
   conductance_spearman <- safe_cor(true_conductance, fitted_conductance,
                                    method = "spearman")
+  # A uniform generating surface has no spatial pattern to recover, so its
+  # rows are unavailable rather than failures.
+  constant_truth <- isTRUE(stats::sd(true_conductance, na.rm = TRUE) == 0)
 
   aicc <- if (ok && n_focal > fit$df + 1)
     -2 * fit$loglik + 2 * fit$df * (n_focal / (n_focal - fit$df - 1))
@@ -790,7 +803,8 @@ print.terradish_covariance_power <- function(x, ...)
     status = status,
     fit_ok = ok,
     likelihood_eligible = ok && isTRUE(is.finite(fit$aic)),
-    surface_recovery_available = ok && !uniform && is.finite(conductance_cor),
+    surface_recovery_available = ok && !uniform && !constant_truth &&
+      is.finite(conductance_cor),
     elapsed = elapsed,
     loglik = if (ok) fit$loglik else NA_real_,
     df = if (ok) fit$df else NA_real_,
@@ -800,9 +814,10 @@ print.terradish_covariance_power <- function(x, ...)
     Delta_AICc = NA_real_,
     selected_AIC = FALSE,
     selected_AICc = FALSE,
+    selection_complete = NA,
     conductance_cor = conductance_cor,
     conductance_spearman = conductance_spearman,
-    conductance_recovered = if (uniform) NA else
+    conductance_recovered = if (uniform || constant_truth) NA else
       isTRUE(is.finite(conductance_cor) && conductance_cor >= conductance_cor_threshold),
     stringsAsFactors = FALSE
   )
@@ -810,22 +825,19 @@ print.terradish_covariance_power <- function(x, ...)
 
 .covariance_power_mark_selection <- function(x)
 {
-  ok_aic <- is.finite(x$AIC)
-  if (any(ok_aic))
+  for (criterion in c("AIC", "AICc"))
   {
-    min_aic <- min(x$AIC[ok_aic])
-    x$Delta_AIC[ok_aic] <- x$AIC[ok_aic] - min_aic
-    x$selected_AIC[ok_aic] <- x$AIC[ok_aic] == min_aic
+    value <- x[[criterion]]
+    ok <- is.finite(value)
+    if (any(ok))
+    {
+      x[[paste0("Delta_", criterion)]][ok] <- value[ok] - min(value[ok])
+      x[[paste0("selected_", criterion)]][ok] <- value[ok] == min(value[ok])
+    }
   }
-
-  ok_aicc <- is.finite(x$AICc)
-  if (any(ok_aicc))
-  {
-    min_aicc <- min(x$AICc[ok_aicc])
-    x$Delta_AICc[ok_aicc] <- x$AICc[ok_aicc] - min_aicc
-    x$selected_AICc[ok_aicc] <- x$AICc[ok_aicc] == min_aicc
-  }
-
+  # Selection ranks the eligible candidates. Record whether every candidate
+  # was eligible, so a win over a failed competitor can be told apart.
+  x$selection_complete <- all(is.finite(x$AIC))
   x
 }
 
@@ -892,6 +904,7 @@ print.terradish_covariance_power <- function(x, ...)
       mean_conductance_cor = .covariance_power_mean(x$conductance_cor),
       mean_conductance_spearman = .covariance_power_mean(
         x$conductance_spearman),
+      n_selection_complete = sum(x$selection_complete, na.rm = TRUE),
       selected_AIC_rate = mean(x$selected_AIC),
       selected_AICc_rate = mean(x$selected_AICc),
       mean_elapsed = .covariance_power_mean(x$elapsed),

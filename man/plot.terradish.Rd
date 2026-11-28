@@ -41,7 +41,9 @@ Marginal-response plots and Gaussian marginal plots need the fitted graph.}
 \strong{original (unscaled)} scale. When supplied for
 \code{type = "marginal"}, the x-axis of each panel is back-transformed to
 the original units using the corresponding per-layer offset and divisor.
-Layer names must match the covariate names used in the model formula.}
+Layer names must match the covariate names used in the model formula.
+Gaussian scale-aware fits ignore \code{covariates}, with a warning, and
+label their axes from the scaling stored with the fitted rasters.}
 
 \item{marginal_covariates}{Optional character vector used with
 \code{type = "marginal"} or \code{type = "marginal_response"} to plot only
@@ -160,8 +162,10 @@ without \code{data} stops with an error. The \code{"fit"},
     fitted Gaussian kernel against distance for each \code{sigma} term,
     with a dashed line at the distance containing 90\% of the
     one-dimensional kernel mass and a shaded confidence interval for that
-    distance when one is available. These distances summarize the
-    smoothing kernel and are not movement or dispersal distances.}
+    distance when one is available. The label names the interval as a
+    profile interval, stored by \code{\link{gaussian_scale_profile}} at the
+    same level, or a Wald interval. These distances summarize the smoothing
+    kernel and are not movement or dispersal distances.}
 }
 }
 \details{
@@ -174,9 +178,12 @@ Fit and resistance plots need the observed response, and surface
   and marginal plots need the fitted model closures.
   \code{\link{slim_terradish}} removes the closures by default and the
   response on request, and the sigma plot still works on slim fits. When a
-  plot needs a component that slimming removed, it stops with a condition
-  of class \code{terradish_unavailable}, described in
-  \code{\link{slim_terradish}}.
+  plot needs a component that slimming removed, or the fit or graph cannot
+  support it (a sigma plot of a model without Gaussian scales, or a
+  marginal-response or Gaussian plot on a graph other than the fitted one),
+  it stops with a condition of class \code{terradish_unavailable},
+  described in \code{\link{slim_terradish}}. Argument errors, such as a
+  missing \code{data}, are ordinary errors.
 }
 \section{Worked examples}{
 

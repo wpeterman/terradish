@@ -24,29 +24,29 @@ Baseline is 9117a7dc5beeb446d68668ac0b5fadda4d14cb15 (terradish 1.1.1). This rec
 
 | Audit | Resulting behavior | Regression coverage |
 | --- | --- | --- |
-| 1. Site identity | Point vectors check known CRS. Explicit coordinate IDs, response labels, and endpoint IDs are checked in order. Returned focal matrices retain identifiers. | audit-input-contracts, graph-constructor, terra-workflow |
-| 2. Response support | Shared finite and symmetric matrix ingress. Wishart covariance uses contrast PSD and generalized Wishart uses squared-Euclidean support. Caches validate the entries they describe. | audit-input-contracts, distance-response, wishart-contrasts, analytic-derivatives |
-| 3. Raster categories | Read terra's code and active label columns by position. Preserve categories through numeric scaling and masks. Reject duplicate layer names and empty active domains. | audit-input-contracts, layer-scaling, graph-constructor |
-| 4. Theta units | Named starts and grids align to the fitted design. External sigma uses map units. Explicit internal units remain available. | audit-input-contracts, gaussian-alignment, power-gaussian-units |
-| 5. Gaussian graph identity | Bind a factory to its raster and geometry. Keep a portable packed stack and check projected units on new graphs. | audit-input-contracts, audit-methods, new-surface-prediction |
-| 6. Fit diagnostic | Use the modeled genetic response and an equality line. Select resistance geometry explicitly. Center covariance by default. | audit-methods, plot-default-fallback, wishart-covariance |
-| 7. Response curves | Common mean calculation uses fitted slopes, nugget and environmental terms. Reuse the model's solver settings. Distinguish mean uncertainty from predictive dispersion. | audit-methods, gaussian-scale-conductance, s3-methods |
-| 8. Marginal transforms | Use the stored model frame, spline basis and/or smoothing context. Verify original raster alignment before back-transforming axes. | audit-methods, s3-methods, spline-reuse |
-| 9. Scale profiles | Reuse recorded constraints and settings. Reevaluate the center under the same fitting path. | audit-methods, amphibian-cv-regressions, executable Gaussian guide |
-| 10. Comparison | AIC and BIC handle multiple fits. Verify response and graph identity, including slim fits. Reject extra anova candidates and distinguish nonconverged rows. | audit-methods, model-selection, convergence-guards |
-| 11. CV checkpoints | Bind graph, values, settings, and models to the checkpoint. Replace a complete file by rename. Retry failed rows explicitly. | audit-methods, cv-contracts, amphibian-cv-regressions |
-| 12. Simulation | Add Gaussian and contrast-Wishart draws. Preserve diagnostic permutations with per-draw admissibility. Handle singular Wishart scales on their positive-variance subspace. | audit-methods, removed-dead-options, wishart-covariance |
-| 13. Environmental roles | Reject reserved or repeated MLPE names and unusable endpoint values. Link IBE ratios and kernel boundary flags to measurement family. | audit-input-contracts, core-inference, environmental-kernels |
-| 14. Inference | Assess observed information once per return path. Keep estimates with missing limits and a reason where necessary. Report both optimizer codes. | audit-methods, core-inference, nuisance-variance-boundaries |
-| 15. Surface and factors | Support fractional levels and raster-free geometry. A uniform fit returns unit conductance. Categorical plots show one estimate per level. | audit-methods, terra-workflow, new-surface-prediction |
-| 16. Fitted-object storage | Typed conditions for dropped responses or models. Continue scale plots, parametric simulation and supported effect contrasts using retained fields. Add inference dispatch for legacy radish classes. | audit-methods, fit-storage, legacy-wrappers |
-| 17. Formula environments | Preserve the defining environment across fitting, grids, CV, standalone scale search, profiles and power. | audit-input-contracts, cv-contracts, settings-assessment |
-| 18. Landmark subsets | Subset measurement covariates with response and sites, then restore the full specification for exact refinement. | audit-methods, landmark-approximation |
-| 19. Grid outcomes | Record failures by candidate, including nuisance convergence. Eliminate the random template and use independent starts across worker splits. | audit-input-contracts, parallel, session-state |
-| 20. Scale search | Preserve a common raster geometry, retain failed candidate reasons, and select an eligible fit. Settings probes report both convergence codes. | audit-methods, scale-optim, settings-assessment |
-| 21. Covariance power | Permit uniform candidates for likelihood comparison. Count eligible fits, usable surface recoveries, and available intervals. Report both coverage across attempts and coverage conditional on an interval. | audit-methods, covariance-response-power, nu-fit-power |
+| 1. Site identity | Point vectors check known CRS. Explicit coordinate IDs, response labels, and endpoint IDs are checked in order. Returned focal matrices retain identifiers. | input-contracts, graph-constructor, terra-workflow |
+| 2. Response support | Shared finite and symmetric matrix ingress. Wishart covariance uses contrast PSD and generalized Wishart uses squared-Euclidean support. Caches validate the entries they describe. | input-contracts, distance-response, wishart-contrasts, analytic-derivatives |
+| 3. Raster categories | Read terra's code and active label columns by position. Preserve categories through numeric scaling and masks. Reject duplicate layer names and empty active domains. | input-contracts, layer-scaling, graph-constructor |
+| 4. Theta units | Named starts and grids align to the fitted design. External sigma uses map units. Explicit internal units remain available. | input-contracts, gaussian-alignment, power-gaussian-units |
+| 5. Gaussian graph identity | Bind a factory to its raster and geometry. Keep a portable packed stack and check projected units on new graphs. | input-contracts, method-contracts, new-surface-prediction |
+| 6. Fit diagnostic | Use the modeled genetic response and an equality line. Select resistance geometry explicitly. Center covariance by default. | method-contracts, plot-default-fallback, wishart-covariance |
+| 7. Response curves | Common mean calculation uses fitted slopes, nugget and environmental terms. Reuse the model's solver settings. Distinguish mean uncertainty from predictive dispersion. | method-contracts, gaussian-scale-conductance, s3-methods |
+| 8. Marginal transforms | Use the stored model frame, spline basis and/or smoothing context. Verify original raster alignment before back-transforming axes. | method-contracts, s3-methods, spline-reuse |
+| 9. Scale profiles | Reuse recorded constraints and settings. Reevaluate the center under the same fitting path. | method-contracts, amphibian-cv-regressions, executable Gaussian guide |
+| 10. Comparison | AIC and BIC handle multiple fits. Verify response and graph identity, including slim fits. Reject extra anova candidates and distinguish nonconverged rows. | method-contracts, model-selection, convergence-guards |
+| 11. CV checkpoints | Bind graph, values, settings, and models to the checkpoint. Replace a complete file by rename. Retry failed rows explicitly. | method-contracts, cv-contracts, amphibian-cv-regressions |
+| 12. Simulation | Add Gaussian and contrast-Wishart draws. Preserve diagnostic permutations with per-draw admissibility. Handle singular Wishart scales on their positive-variance subspace. | method-contracts, removed-dead-options, wishart-covariance |
+| 13. Environmental roles | Reject reserved or repeated MLPE names and unusable endpoint values. Link IBE ratios and kernel boundary flags to measurement family. | input-contracts, core-inference, environmental-kernels |
+| 14. Inference | Assess observed information once per return path. Keep estimates with missing limits and a reason where necessary. Report both optimizer codes. | method-contracts, core-inference, nuisance-variance-boundaries |
+| 15. Surface and factors | Support fractional levels and raster-free geometry. A uniform fit returns unit conductance. Categorical plots show one estimate per level. | method-contracts, terra-workflow, new-surface-prediction |
+| 16. Fitted-object storage | Typed conditions for dropped responses or models. Continue scale plots, parametric simulation and supported effect contrasts using retained fields. Add inference dispatch for legacy radish classes. | method-contracts, fit-storage, legacy-wrappers |
+| 17. Formula environments | Preserve the defining environment across fitting, grids, CV, standalone scale search, profiles and power. | input-contracts, cv-contracts, settings-assessment |
+| 18. Landmark subsets | Subset measurement covariates with response and sites, then restore the full specification for exact refinement. | method-contracts, landmark-approximation |
+| 19. Grid outcomes | Record failures by candidate, including nuisance convergence. Eliminate the random template and use independent starts across worker splits. | input-contracts, parallel, session-state |
+| 20. Scale search | Preserve a common raster geometry, retain failed candidate reasons, and select an eligible fit. Settings probes report both convergence codes. | method-contracts, scale-optim, settings-assessment |
+| 21. Covariance power | Permit uniform candidates for likelihood comparison. Count eligible fits, usable surface recoveries, and available intervals. Report both coverage across attempts and coverage conditional on an interval. | method-contracts, covariance-response-power, nu-fit-power |
 | 22. Leverage | Label dimensions and record why each leverage array is absent. Gaussian predictor derivatives still require an explicit extension. | s3-methods, gaussian-scale-conductance, analytical derivative tests |
-| 23. Available operations | Document method requirements. Grid and scale searches gain compact print and summary methods. Conditions and returned status identify unavailable operations. | audit-input-contracts, audit-methods, generated help and pkgdown |
+| 23. Available operations | Document method requirements. Grid and scale searches gain compact print and summary methods. Conditions and returned status identify unavailable operations. | input-contracts, method-contracts, generated help and pkgdown |
 
 ## Deliberate statistical choices
 
@@ -74,7 +74,7 @@ zero. Profiles retain refit counts or return the terminal optimizer reason.
 
 The changes start from the audited 1.1.1 candidate. Entries are under the development heading in NEWS. The preview uses pkgdown development mode. The release instructions in AGENTS.md govern version selection and deployment.
 
-The Ubuntu release-R CI workflow runs the compatibility matrix and attaches its TSV. The seven designs cover continuous, nominal, mixed, masked, spline, mixed spline, and Gaussian raster inputs. Each is fit with seven measurement specifications. The script requires the full set of returns and prints fit convergence and individual condition messages. Unit tests cover explicit limitations and edge cases separately.
+The Ubuntu release-R CI workflow runs the compatibility matrix against the library that R CMD check installed and attaches its TSV. The seven designs cover continuous, nominal, mixed, masked, spline, mixed spline, and Gaussian raster inputs. Each is fit with seven measurement specifications. The script requires the full set of returns and at least 46 of the 49 fits converged in both optimizations, and it prints fit convergence and individual condition messages. A failure there does not skip the later guide rebuild. An Ubuntu R 4.3 job covers the oldest R that DESCRIPTION allows. Unit tests cover explicit limitations and edge cases separately.
 
 
 ## Validation of the final source archive

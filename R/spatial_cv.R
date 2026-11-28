@@ -225,6 +225,29 @@ terradish_folds <- function(pts, k = 5L,
   unname(tools::md5sum(path))
 }
 
+# Name what differs between a saved checkpoint and the current run.
+.check_cv_checkpoint <- function(saved, meta)
+{
+  advice <- " Use a new file or resume = FALSE."
+  if (!is.list(saved) || is.null(saved$metadata) || is.null(saved$results))
+    stop("The checkpoint file does not contain terradish cross-validation results.", advice,
+         call. = FALSE)
+  old <- saved$metadata
+  if (!identical(old$convergence_contract, meta$convergence_contract) ||
+      is.null(old$signature_parts))
+    stop("The checkpoint was written by an earlier version of terradish and cannot be resumed.",
+         advice, call. = FALSE)
+  if (identical(old, meta)) return(invisible(TRUE))
+  parts <- names(meta$signature_parts)
+  changed <- parts[!vapply(parts, function(p) identical(old$signature_parts[[p]],
+                                                        meta$signature_parts[[p]]), logical(1))]
+  settings <- setdiff(names(meta), c("convergence_contract", "signature", "signature_parts"))
+  changed <- unique(c(changed, settings[!vapply(settings, function(p)
+    identical(old[[p]], meta[[p]]), logical(1))]))
+  stop("The checkpoint was written for a different run. Changed: ",
+       paste(gsub("_", " ", changed), collapse = ", "), ".", advice, call. = FALSE)
+}
+
 .write_cv_checkpoint <- function(value, path)
 {
   directory <- dirname(path)
@@ -279,8 +302,9 @@ terradish_folds <- function(pts, k = 5L,
 #' @param resume Logical. If \code{TRUE} and \code{checkpoint} exists, continue
 #'   a compatible run without reevaluating completed formula-fold combinations.
 #'   A checkpoint binds graph data, site order, response, folds, models,
-#'   and fitting controls. Use a new file or \code{resume = FALSE} when
-#'   those inputs change.
+#'   fitting controls, and \code{keep_fits}, but not \code{cores}. When any
+#'   bound input changes, the error names it. Use a new file or
+#'   \code{resume = FALSE} after such a change.
 #' @param retry_failed Logical. When resuming a compatible checkpoint, set
 #'   to \code{TRUE} to reevaluate rows with a failed held-out score or
 #'   baseline. Successful rows are reused.
@@ -443,6 +467,8 @@ terradish_cv_folds <- function(data, formulas, folds, model = "mlpe", nu = NULL,
 
   repeats <- if (is.list(folds)) folds else list(folds)
   if (!length(repeats)) stop("`folds` must contain at least one repeat.", call. = FALSE)
+  fold_site_ids <- lapply(repeats, function(x)
+    .inferred_site_ids(names(x), ignore_row_numbers = TRUE))
   repeats <- lapply(repeats, as.vector)
   tasks <- do.call(rbind, lapply(seq_along(repeats), function(i) {
     values <- repeats[[i]]
@@ -455,6 +481,11 @@ terradish_cv_folds <- function(data, formulas, folds, model = "mlpe", nu = NULL,
   }))
 
   gd_full <- .terradish_response(formulas[[1L]], parent.frame())
+  # Fold vectors named by site must list the focal sites in graph order.
+  focal_ids <- if (!is.null(data$site_ids)) data$site_ids else
+    .matrix_site_ids(if (inherits(gd_full, "dist")) as.matrix(gd_full) else gd_full,
+                     "Response")
+  for (ids in fold_site_ids) .check_site_order(focal_ids, ids, "Fold")
   factories <- .cv_named_models(conductance_model, names(formulas), "conductance_model")
   models <- lapply(.cv_named_models(model, names(formulas), "model"), .terradish_measurement_model)
   for (measurement in models)
@@ -482,7 +513,10 @@ terradish_cv_folds <- function(data, formulas, folds, model = "mlpe", nu = NULL,
   formula_labels <- vapply(formulas, function(x) paste(deparse(x), collapse = ""),
                            character(1))
   baseline_formula <- gd_mat ~ 1
-  signature <- .cv_signature(list(
+  # Hash each bound input separately so that a mismatch can be named. `cores`
+  # changes only speed, so it is not bound. `keep_fits` stays bound because a
+  # resumed run could not return fits that the checkpoint never stored.
+  signature_parts <- vapply(list(
     response = gd_full, graph = .graph_domain_fingerprint(data),
     covariates = .cv_prediction_metadata(data$x), formulas = formula_labels,
     conductance = lapply(seq_along(factories), function(i) {
@@ -494,12 +528,13 @@ terradish_cv_folds <- function(data, formulas, folds, model = "mlpe", nu = NULL,
       list(factory = .cv_function_identity(factory), model = .cv_function_identity(fitted_model))
     }),
     measurement = lapply(models, .cv_function_identity), nu = nu, folds = repeats,
-    fit_arguments = dots, cores = cores,
-    default_contrasts = getOption("contrasts")
-  ))
+    fit_arguments = dots, default_contrasts = getOption("contrasts")
+  ), .cv_signature, character(1))
+  signature <- .cv_signature(as.list(signature_parts))
   checkpoint_meta <- list(
-    convergence_contract = "outer_and_final_nuisance_v2",
+    convergence_contract = "outer_and_final_nuisance_v3",
     signature = signature,
+    signature_parts = signature_parts,
     folds = repeats,
     formulas = formula_labels,
     measurement_model = model_name,
@@ -513,11 +548,10 @@ terradish_cv_folds <- function(data, formulas, folds, model = "mlpe", nu = NULL,
   completed <- character()
   if (!is.null(checkpoint) && isTRUE(resume) && file.exists(checkpoint))
   {
-    saved <- readRDS(checkpoint)
-    if (!is.list(saved) || is.null(saved$metadata) || is.null(saved$results) ||
-        !identical(saved$metadata, checkpoint_meta))
-      stop("The existing checkpoint is not compatible with this cross-validation run.",
-           call. = FALSE)
+    saved <- tryCatch(readRDS(checkpoint), error = function(e)
+      stop("Could not read the checkpoint file (", conditionMessage(e), "). ",
+           "Use a new file or resume = FALSE.", call. = FALSE))
+    .check_cv_checkpoint(saved, checkpoint_meta)
     previous <- saved$results
     if (retry_failed)
       previous <- previous[is.finite(previous$loglik) & !nzchar(previous$error) &
