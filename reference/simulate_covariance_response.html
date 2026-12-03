@@ -11,7 +11,7 @@ fitted by wishart_covariance."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -135,7 +135,9 @@ sampling noise in the simulated covariance: larger <code>nu</code> gives tighter
 draws around <code>Sigma</code>. This is a model assumption, not a marker
 count or an estimate of information from biological data. Examine a range
 of plausible values. The simulation requires
-<code>nu</code> to be at least the covariance-matrix dimension. See
+<code>nu</code> to be at least the rank of the scale matrix, its number of
+positive eigenvalues. A rank-deficient scale is simulated only in the
+directions with positive variance. See
 <code><a href="wishart_covariance.html">wishart_covariance</a></code> for how <code>nu</code> propagates into
 estimation (it scales standard errors and model-selection statistics but
 not point estimates).</p></dd>
@@ -215,6 +217,7 @@ at the same incorrect <code>nu</code> cannot reveal that error. Use
 <span class="r-in"><span>                           <span class="fl">2.5</span>, <span class="fl">2.5</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">2</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                   type <span class="op">=</span> <span class="st">"points"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">surface</span> <span class="op">&lt;-</span> <span class="fu"><a href="conductance_surface.html">conductance_surface</a></span><span class="op">(</span><span class="va">covariates</span>, <span class="va">pts</span>, directions <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>The focal points have no coordinate reference system, so terradish cannot check that points and rasters use the same one.</span>
 <span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu">simulate_covariance_response</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>x1 <span class="op">=</span> <span class="fl">0.3</span>, x2 <span class="op">=</span> <span class="op">-</span><span class="fl">0.2</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  formula <span class="op">=</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span>,</span></span>

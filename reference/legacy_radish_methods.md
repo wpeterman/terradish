@@ -10,7 +10,7 @@ the older `"radish"` class names.
 print(x, digits = max(3L, getOption("digits") - 3L), ...)
 
 # S3 method for class 'radish'
-summary(object, conf.level = 0.95, ...)
+summary(object, conf.level = 0.95, seed = NULL, ...)
 
 # S3 method for class 'summary.radish'
 print(
@@ -37,6 +37,9 @@ logLik(object, ...)
 
 # S3 method for class 'radish'
 AIC(object, ..., k = 2)
+
+# S3 method for class 'radish'
+BIC(object, ...)
 
 # S3 method for class 'radish'
 residuals(object, ...)
@@ -67,6 +70,13 @@ residuals(object, ...)
   [`summary()`](https://rspatial.github.io/terra/reference/summary.html).
   These intervals are conditional on the fitted conductance surface.
 
+- seed:
+
+  Optional random seed used by
+  [`simulate()`](https://rdrr.io/r/stats/simulate.html) and by the
+  spline peak draws of
+  [`summary()`](https://rspatial.github.io/terra/reference/summary.html).
+
 - signif.stars:
 
   Should significance stars be printed in coefficient tables?
@@ -78,11 +88,6 @@ residuals(object, ...)
 - nsim:
 
   Number of simulated response matrices to generate.
-
-- seed:
-
-  Optional random seed used by
-  [`simulate()`](https://rdrr.io/r/stats/simulate.html).
 
 - method:
 

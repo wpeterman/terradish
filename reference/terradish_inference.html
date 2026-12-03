@@ -11,7 +11,7 @@ log-likelihood at the estimate. They work on a full or slim fit."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -82,7 +82,16 @@ log-likelihood at the estimate. They work on a full or slim fit.</p>
 <span><span class="co"># S3 method for class 'terradish'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># S3 method for class 'radish'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'radish'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
 <span><span class="co"># S3 method for class 'terradish'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">parm</span>, level <span class="op">=</span> <span class="fl">0.95</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'radish'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">parm</span>, level <span class="op">=</span> <span class="fl">0.95</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -141,6 +150,14 @@ The observation count is the number of focal sites (individuals or
 populations), the sample size that AICc and BIC use in
 <code><a href="aic_table.html">aic_table</a></code>. Pairwise observations are not counted, because
 pairs that share a site are not independent.</p>
+<p>When the observed information is singular, ill-conditioned, or indefinite,
+covariance and interval matrices keep their dimensions with missing
+entries, and their <code>status</code> attribute gives the reason. Conditioning
+is judged after scaling the information to a unit diagonal, so changing a
+covariate's units rescales its standard errors without making them
+unavailable. A fit that stopped before convergence reports its local
+curvature as a diagnostic, with a status that says so. <code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code>
+reports outer and final measurement convergence together.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -149,6 +166,7 @@ pairs that share a site are not independent.</p>
 <p>Other inference and model comparison:
 <code><a href="aic_table.html">aic_table()</a></code>,
 <code><a href="mlpe_response_change.html">mlpe_response_change()</a></code>,
+<code><a href="spline_peak_summary.html">spline_peak_summary()</a></code>,
 <code><a href="terradish_cv_folds.html">terradish_cv_folds()</a></code>,
 <code><a href="terradish_folds.html">terradish_folds()</a></code>,
 <code><a href="terradish_ibe_ratio.html">terradish_ibe_ratio()</a></code>,

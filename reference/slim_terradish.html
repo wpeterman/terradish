@@ -13,7 +13,7 @@ and approximation metadata are retained unless explicitly dropped."></head><body
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -96,7 +96,9 @@ values are <code>"submodels"</code>, <code>"response"</code>, and
 <code>"leverage"</code>. Dropping <code>"submodels"</code> removes the fitted
 conductance and measurement-model closures, which usually account for most
 of the serialized object size. Dropping <code>"response"</code> also removes the
-response copy stored in the comparison contract.</p></dd>
+response copy stored in the comparison contract. Dropping
+<code>"leverage"</code> removes the leverage arrays and records the removal in
+<code>leverage$status</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -107,12 +109,37 @@ response copy stored in the comparison contract.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>A slim object remains suitable for <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code>,
-<code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, and fitted-value
-extraction and residual-permutation simulation. Operations that must
-reevaluate the conductance or measurement model, including conductance-
-surface prediction and most plot types, require the retained model closures
-and will stop with an informative error if those closures were dropped.</p>
+    <p>What a later operation needs decides which components you can drop:</p><dl><dt>Retained estimates only</dt>
+<dd><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code>,
+    <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>,
+    <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>, parametric <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code>,
+    <code><a href="gaussian_scale_summary.html">gaussian_scale_summary</a></code>, and the sigma plot. These work on
+    any slim fit.</p></dd>
+
+  <dt>The observed response</dt>
+<dd><p><code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code>, the fit and resistance
+    plots, and residual permutation in <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code>. Dropping
+    <code>"response"</code> disables them.</p></dd>
+
+  <dt>A checksum of the response</dt>
+<dd><p><code><a href="aic_table.html">aic_table</a></code>, and
+    <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> or <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> with several fits, compare responses
+    through a checksum that is kept when the response is dropped.</p></dd>
+
+  <dt>The model closures</dt>
+<dd><p><code><a href="conductance.html">conductance</a></code>, the surface and
+    marginal plots, and <code><a href="gaussian_scale_profile.html">gaussian_scale_profile</a></code>, which also
+    needs the response. Dropping <code>"submodels"</code>, the default, disables
+    them.</p></dd>
+
+
+</dl><p>An operation that needs a removed component stops with a condition of
+class <code>terradish_unavailable</code>. Some other limits use the same class,
+such as conductance prediction for a fit without resistance structure.
+The condition's <code>operation</code> element names the operation, and
+<code>reason</code> gives a short code such as <code>"missing_submodels"</code>, so a
+script can skip it with
+<code>tryCatch(expr, terradish_unavailable = function(e) NULL)</code>.</p>
 <p>Slimming is irreversible. Retain the original fit, model formula, graph, and
 response when later prediction, simulation, or refitting may be needed.</p>
     </div>
@@ -147,10 +174,10 @@ response when later prediction, simulation, or refitting may be needed.</p>
 <span class="r-in"><span><span class="va">fit_slim</span> <span class="op">&lt;-</span> <span class="fu">slim_terradish</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit_slim</span><span class="op">$</span><span class="va">storage</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bytes_before"</span>, <span class="st">"bytes_after"</span><span class="op">)</span><span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $bytes_before</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1508584</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1529672</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $bytes_after</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 49512</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 57680</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_slim</span><span class="op">)</span>     <span class="co"># estimates, summaries, and intervals still work</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    altitude forestcover </span>

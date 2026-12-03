@@ -11,7 +11,7 @@ coefficient in the additive measurement model."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,6 +93,9 @@ coefficient in the additive measurement model.</p>
     <p>A data frame with covariate, ratio, SE, lower, upper, and family.
   Intervals use a 95 percent delta-method approximation based on the joint
   covariance of both coefficients, including fitted-conductance uncertainty.
+  When that information is singular or ill-conditioned, the ratios are kept
+  with missing <code>SE</code> and limits, and the <code>"status"</code> attribute gives
+  the reason. A fit that did not converge carries a diagnostic status.
   Fits without environmental terms return a zero-row data frame.</p>
     </div>
     <div class="section level2">
@@ -124,6 +127,7 @@ coefficient in the additive measurement model.</p>
 <p>Other inference and model comparison:
 <code><a href="aic_table.html">aic_table()</a></code>,
 <code><a href="mlpe_response_change.html">mlpe_response_change()</a></code>,
+<code><a href="spline_peak_summary.html">spline_peak_summary()</a></code>,
 <code><a href="terradish_cv_folds.html">terradish_cv_folds()</a></code>,
 <code><a href="terradish_folds.html">terradish_folds()</a></code>,
 <code><a href="terradish_inference.html">terradish_inference</a></code>,

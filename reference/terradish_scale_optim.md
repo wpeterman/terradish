@@ -29,6 +29,12 @@ terradish_scale_optim(
   verbose = FALSE,
   ...
 )
+
+# S3 method for class 'terradish_scale_optim'
+summary(object, ...)
+
+# S3 method for class 'terradish_scale_optim'
+print(x, ...)
 ```
 
 ## Arguments
@@ -58,9 +64,12 @@ terradish_scale_optim(
   Lower and upper bounds for each scale parameter, in map units for both
   built-in smoothing methods. The default uses the same normalized,
   truncated Gaussian as the joint scale model. A useful upper bound is
-  one sixth of the smaller raster dimension times its cell width. Used
-  to construct `scale_grid` when that is not supplied, and required for
-  `search = "coordinate"`.
+  one sixth of the smaller raster dimension times its cell width. Each
+  `lower` must be less than its `upper`. With the built-in methods, a
+  coordinate search stops before it starts unless its starting scales
+  and bounds are positive, and a nonpositive grid value fails as its own
+  candidate. Used to construct `scale_grid` when that is not supplied,
+  and required for `search = "coordinate"`.
 
 - scale_grid:
 
@@ -128,6 +137,14 @@ terradish_scale_optim(
   Additional arguments passed to
   [`terradish`](https://wpeterman.github.io/terradish/reference/terradish.md).
 
+- object:
+
+  A result returned by terradish_scale_optim().
+
+- x:
+
+  A scale search result to print.
+
 ## Value
 
 An object of class `"terradish_scale_optim"`, a list with:
@@ -135,34 +152,41 @@ An object of class `"terradish_scale_optim"`, a list with:
 - par:
 
   The selected scale for each raster layer, in the units `scale_fun`
-  uses (map units for both built-in methods).
+  uses (map units for both built-in methods). Missing when no candidate
+  converged.
 
 - value:
 
   The outer objective at `par`. Lower is better, whichever objective was
-  used.
+  used. `Inf` when no candidate converged.
 
 - fit:
 
-  The fitted `terradish` model at `par`. Read its conductance
-  coefficients with [`coef()`](https://rdrr.io/r/stats/coef.html) the
-  same way as any other fit; they are on the log-conductance scale.
+  The fitted `terradish` model at `par`, or `NULL` when no candidate
+  converged. Read its conductance coefficients with
+  [`coef()`](https://rdrr.io/r/stats/coef.html) the same way as any
+  other fit; they are on the log-conductance scale.
 
 - surface:
 
   The conductance surface built from the rasters smoothed at `par`,
   ready to pass to
   [`conductance()`](https://wpeterman.github.io/terradish/reference/conductance.md)
-  or [`plot()`](https://rspatial.github.io/terra/reference/plot.html).
+  or [`plot()`](https://rspatial.github.io/terra/reference/plot.html),
+  or `NULL` when no candidate converged.
 
 - evaluations:
 
   A data frame with one row per candidate scale combination: the scale
-  for each layer, the `objective` value, `aic`, `loglik`, and a `status`
-  column that records `"OK"` or the error for candidates that failed to
-  fit. Inspect this to see how sharply the objective distinguishes the
-  scales; a flat column means the objective does not identify a
-  smoothing scale within the searched range.
+  for each layer, the `objective` value, `aic`, `loglik`, the
+  `outer_convergence` and `nuisance_convergence` codes, and `status`.
+  The status is `"OK"` for a candidate that converged in both
+  optimizations, a message beginning `"NONCONVERGED"` for one that did
+  not, or a message beginning `"ERROR"` for one that failed to fit. Only
+  `"OK"` candidates can be selected, and the others have an infinite
+  `objective`. Inspect this table to see how sharply the objective
+  distinguishes the scales; a flat column means the objective does not
+  identify a smoothing scale within the searched range.
 
 - search:
 
@@ -174,8 +198,14 @@ An object of class `"terradish_scale_optim"`, a list with:
 
 - iterations, convergence:
 
-  Number of outer iterations, and `0` if the coordinate search converged
-  (always `0` for a grid search).
+  Number of outer iterations (candidates, for a grid search) and a code:
+  `0` when the search finished with an eligible fit, `1` when the
+  coordinate search reached `maxit` with an eligible fit, and `2` when
+  no candidate converged.
+
+- status:
+
+  A sentence describing that outcome.
 
 ## Details
 
@@ -204,6 +234,20 @@ Coordinate search updates one raster scale at a time using
 others fixed. Grid search evaluates every combination in `scale_grid`.
 In both modes, failed terradish fits receive an infinite outer objective
 and are retained in the returned evaluation table.
+
+Scale candidates retain the original graph geometry and its active
+cells. The built-in smoothers require numeric raster layers. A custom
+smoother must also keep the graph geometry and supply values for every
+active cell. Candidates qualify for selection after both the final
+measurement and conductance optimizations converge. Read the evaluation
+table if the search returns no fit.
+
+[`summary()`](https://rspatial.github.io/terra/reference/summary.html)
+returns a list with `status`, `convergence`, `scales` (the selected
+`par`), `value`, and `evaluations`.
+[`print()`](https://rdrr.io/r/base/print.html) shows the status, the
+selected scales, and the evaluation table, and returns its input
+invisibly.
 
 ## See also
 
@@ -260,11 +304,16 @@ fit_scale$value        # objective value there (lower is better)
 fit_scale$objective    # which objective was minimized ("aic" by default)
 #> [1] "aic"
 fit_scale$evaluations  # every candidate tried, with its AIC and loglik
-#>   altitude forestcover objective       aic   loglik status
-#> 1    0.135       0.135 -2748.498 -2748.498 1381.249     OK
-#> 2    0.810       0.135 -2743.431 -2743.431 1378.716     OK
-#> 3    0.135       0.810 -2728.719 -2728.719 1371.360     OK
-#> 4    0.810       0.810 -2726.710 -2726.710 1370.355     OK
+#>   altitude forestcover objective       aic   loglik outer_convergence
+#> 1    0.135       0.135 -2748.498 -2748.498 1381.249                 0
+#> 2    0.810       0.135 -2743.431 -2743.431 1378.716                 0
+#> 3    0.135       0.810 -2728.719 -2728.719 1371.360                 0
+#> 4    0.810       0.810 -2726.710 -2726.710 1370.355                 0
+#>   nuisance_convergence status
+#> 1                    0     OK
+#> 2                    0     OK
+#> 3                    0     OK
+#> 4                    0     OK
 coef(fit_scale$fit)    # conductance coefficients at the selected scale
 #>    altitude forestcover 
 #>  -0.2419000   0.2382399 

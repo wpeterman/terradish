@@ -17,7 +17,7 @@ wishart_covariance (covariance-matrix responses)."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -252,10 +252,10 @@ Ratios are undefined when that denominator is zero.</p>
 
 <p>For Wishart likelihoods, <code>nu</code> scales the log likelihood. Point
 estimates do not depend on it, but standard errors, likelihood-ratio tests,
-and information criteria do. It is a dispersion parameter that you set,
-rather than the number of markers. Linkage and the population history
-shared by loci can make effective information much smaller than the SNP
-count. In unpublished forward-time simulations run during development, standard
+and information criteria do. It is a dispersion parameter that you set.
+The number of markers is a common working choice, but it is not a
+validated effective value: linkage and the population history shared by
+loci can make effective information much smaller than the SNP count. In unpublished forward-time simulations run during development, standard
 errors at the SNP count were three to five times smaller than the spread
 among replicate histories. Those model-based errors understated uncertainty.</p>
 <p>Use <code><a href="terradish_cv_folds.html">terradish_cv_folds</a></code> to compare conductance formulas, and
@@ -339,8 +339,10 @@ Sinica 19:631-649.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Number of function calls: 12 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Number of optimization steps: 4 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Convergence: converged | projected gradient: 9.42e-13 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Norm of gradient at MLE: 1.121993e-12 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Convergence: converged | projected gradient: 1e-12 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Final measurement optimization code: 0 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Starts: 1 (1 converged) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Norm of gradient at MLE: 1.188415e-12 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                          Estimate   Std. Error  Lower 95%  Upper 95%</span>

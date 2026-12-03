@@ -9,7 +9,7 @@ and measurement parameters on the fitted graph."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -100,7 +100,7 @@ The fitted estimate is also included if it is not already on the grid.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with layer, estimate, level, interval, grid, and fit. The grid
-  contains scale values and profile log likelihoods. The returned fit stores
+  contains scale values, profile log likelihoods, and refit counts. The returned fit stores
   the interval, so <code>confint(result$fit)</code> uses it at the matching level.</p>
     </div>
     <div class="section level2">
@@ -109,10 +109,17 @@ The fitted estimate is also included if it is not already on the grid.</p></dd>
   containing the fitted estimate, using the one-degree-of-freedom chi-square
   cutoff. Grid crossings are refined by root finding. Increase <code>n</code> to
   check for additional support regions. Limits stop at the original bounds.
-  At a boundary the usual chi-square calibration is an approximation.
-  Failed optimizations stop the calculation instead of silently dropping
-  profile points. Both conductance and final measurement-parameter convergence
-  are required. This can be substantially slower than Wald intervals.</p>
+  At a boundary the usual chi-square calibration is an approximation.</p>
+<p>Each profile point is refit with the constraints and solver controls
+  saved in the fit (<code>fit$fit_settings</code>). Fits from earlier versions
+  lack these settings and must be refit first. The factory keeps a portable
+  copy of the raster, so a full fit can be profiled after it is saved and
+  reloaded. A stalled refit is retried from its last coefficients or from a
+  nearby converged profile point. Every point requires both conductance and
+  final measurement-parameter convergence. If the retries fail, the
+  function stops with a <code>terradish_unavailable</code> condition that reports
+  the scale and fitting status. Profiles can be substantially slower than
+  Wald intervals.</p>
     </div>
     <div class="section level2">
     <h2 id="worked-example">Worked example<a class="anchor" aria-label="anchor" href="#worked-example"></a></h2>

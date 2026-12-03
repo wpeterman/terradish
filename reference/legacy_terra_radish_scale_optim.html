@@ -11,7 +11,7 @@ forwards its arguments unchanged."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,29 +94,36 @@ forwards its arguments unchanged.</p>
     <p>An object of class <code>"terradish_scale_optim"</code>, a list with:</p>
 <dl><dt>par</dt>
 <dd><p>The selected scale for each raster layer, in the units
-  <code>scale_fun</code> uses (map units for both built-in methods).</p></dd>
+  <code>scale_fun</code> uses (map units for both built-in methods). Missing when
+  no candidate converged.</p></dd>
 
 <dt>value</dt>
 <dd><p>The outer objective at <code>par</code>.  Lower is better, whichever
-  objective was used.</p></dd>
+  objective was used. <code>Inf</code> when no candidate converged.</p></dd>
 
 <dt>fit</dt>
-<dd><p>The fitted <code>terradish</code> model at <code>par</code>.  Read its
-  conductance coefficients with <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> the same way as any other fit;
-  they are on the log-conductance scale.</p></dd>
+<dd><p>The fitted <code>terradish</code> model at <code>par</code>, or <code>NULL</code>
+  when no candidate converged.  Read its conductance coefficients with
+  <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> the same way as any other fit; they are on the
+  log-conductance scale.</p></dd>
 
 <dt>surface</dt>
 <dd><p>The conductance surface built from the rasters smoothed at
-  <code>par</code>, ready to pass to <code><a href="conductance.html">conductance()</a></code> or <code><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot()</a></code>.</p></dd>
+  <code>par</code>, ready to pass to <code><a href="conductance.html">conductance()</a></code> or <code><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot()</a></code>, or
+  <code>NULL</code> when no candidate converged.</p></dd>
 
 <dt>evaluations</dt>
 <dd><p>A data frame with one row per candidate scale
   combination: the scale for each layer, the <code>objective</code> value,
-  <code>aic</code>, <code>loglik</code>, and a <code>status</code> column that records
-  <code>"OK"</code> or the error for candidates that failed to fit.  Inspect this
-  to see how sharply the objective distinguishes the scales; a flat column
-  means the objective does not identify a smoothing scale within the searched
-  range.</p></dd>
+  <code>aic</code>, <code>loglik</code>, the <code>outer_convergence</code> and
+  <code>nuisance_convergence</code> codes, and <code>status</code>. The status is
+  <code>"OK"</code> for a candidate that converged in both optimizations, a
+  message beginning <code>"NONCONVERGED"</code> for one that did not, or a
+  message beginning <code>"ERROR"</code> for one that failed to fit. Only
+  <code>"OK"</code> candidates can be selected, and the others have an infinite
+  <code>objective</code>.  Inspect this table to see how sharply the objective
+  distinguishes the scales; a flat column means the objective does not
+  identify a smoothing scale within the searched range.</p></dd>
 
 <dt>search</dt>
 <dd><p>The search strategy used, <code>"grid"</code> or
@@ -127,8 +134,13 @@ forwards its arguments unchanged.</p>
   <code>"logLik"</code>.</p></dd>
 
 <dt>iterations, convergence</dt>
-<dd><p>Number of outer iterations, and <code>0</code> if
-  the coordinate search converged (always <code>0</code> for a grid search).</p></dd>
+<dd><p>Number of outer iterations (candidates, for
+  a grid search) and a code: <code>0</code> when the search finished with an
+  eligible fit, <code>1</code> when the coordinate search reached <code>maxit</code>
+  with an eligible fit, and <code>2</code> when no candidate converged.</p></dd>
+
+<dt>status</dt>
+<dd><p>A sentence describing that outcome.</p></dd>
 
 </dl></div>
     <div class="section level2">

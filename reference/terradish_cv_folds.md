@@ -23,6 +23,7 @@ terradish_cv_folds(
   cores = 1L,
   measurement_control = NULL,
   nuisance = c("reprofile", "fixed"),
+  retry_failed = FALSE,
   ...
 )
 
@@ -94,7 +95,11 @@ print(x, ...)
 - resume:
 
   Logical. If `TRUE` and `checkpoint` exists, continue a compatible run
-  without reevaluating completed formula-fold combinations.
+  without reevaluating completed formula-fold combinations. A checkpoint
+  binds graph data, site order, response, folds, models, fitting
+  controls, and `keep_fits`, but not `cores`. When any bound input
+  changes, the error names it. Use a new file or `resume = FALSE` after
+  such a change.
 
 - cores:
 
@@ -112,6 +117,12 @@ print(x, ...)
   `"reprofile"` (default) estimates measurement parameters separately on
   each held-out block. `"fixed"` holds every measurement parameter,
   including environmental coefficients, at its training estimate.
+
+- retry_failed:
+
+  Logical. When resuming a compatible checkpoint, set to `TRUE` to
+  reevaluate rows with a failed held-out score or baseline. Successful
+  rows are reused.
 
 - ...:
 
@@ -193,9 +204,10 @@ fits remain scoreable because predictions do not depend on conductance.
 A failed uniform-baseline score is recorded separately: model scores
 remain usable, but baseline gains are unavailable for that fold. Models
 with failed folds receive NA totals and an explicit success count.
-Rankings use only folds successful for every model. Paired differences
-and their standard errors are descriptive; repeated folds share
-observations and are not independent replicates.
+Rankings use only folds successful for every model. Paired differences,
+their standard errors, and the one-standard-error flag are descriptive,
+because folds within and across repetitions reuse sites and are not
+independent replicates.
 
 `loglik_gain` is the trained model's held-out log-likelihood minus the
 uniform-conductance baseline log-likelihood. Larger values indicate
@@ -222,6 +234,7 @@ for individual sampling, matched markers, and spatial prediction plots.
 Other inference and model comparison:
 [`aic_table()`](https://wpeterman.github.io/terradish/reference/aic_table.md),
 [`mlpe_response_change()`](https://wpeterman.github.io/terradish/reference/mlpe_response_change.md),
+[`spline_peak_summary()`](https://wpeterman.github.io/terradish/reference/spline_peak_summary.md),
 [`terradish_folds()`](https://wpeterman.github.io/terradish/reference/terradish_folds.md),
 [`terradish_ibe_ratio()`](https://wpeterman.github.io/terradish/reference/terradish_ibe_ratio.md),
 [`terradish_inference`](https://wpeterman.github.io/terradish/reference/terradish_inference.md),

@@ -9,7 +9,7 @@ AIC, AICc, or BIC."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -119,7 +119,9 @@ is the number of added pairwise covariate columns.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with one row per model, sorted from best to worst:
+    <p>A data frame with one row per model, sorted from best to worst,
+  with candidates that did not converge in both optimizations listed last
+  with missing deltas and weights:
   <code>model</code> (the label), <code>K</code> (number of estimated parameters,
   conductance plus nuisance), the criterion (<code>AIC</code>, <code>AICc</code>, or
   <code>BIC</code>; smaller is better), its difference from the best model
@@ -144,9 +146,11 @@ pairwise-distance response and can be ranked when those conditions hold.
 <code>generalized_wishart</code> and <code>wishart_covariance</code> use different
 response representations and must not be ranked together. Cross-family
 rankings, such as <code>mlpe</code> versus <code>generalized_wishart</code>, are invalid.</p>
-<p>The function checks response values, model family, fitted dimensions,
-recorded <code>nu</code>, and retained graph signatures. Older fits without
-signatures require the user to verify the graph domain.</p>
+<p>The function checks response values, focal-site order, model family,
+recorded <code>nu</code>, and the graph domain, and stops if any of them differ.
+A fit records a checksum of its response, so the check still works after
+<code><a href="slim_terradish.html">slim_terradish</a></code> removes the response. Fits that lack these
+records stop with a request to refit them with the current package.</p>
     </div>
     <div class="section level2">
     <h2 id="worked-example">Worked example<a class="anchor" aria-label="anchor" href="#worked-example"></a></h2>
@@ -163,6 +167,7 @@ compatible model rankings, coefficient plots, and predictive comparisons.</p>
   tests.</p>
 <p>Other inference and model comparison:
 <code><a href="mlpe_response_change.html">mlpe_response_change()</a></code>,
+<code><a href="spline_peak_summary.html">spline_peak_summary()</a></code>,
 <code><a href="terradish_cv_folds.html">terradish_cv_folds()</a></code>,
 <code><a href="terradish_folds.html">terradish_folds()</a></code>,
 <code><a href="terradish_ibe_ratio.html">terradish_ibe_ratio()</a></code>,
@@ -197,19 +202,19 @@ compatible model rankings, coefficient plots, and predictive comparisons.</p>
 <span class="r-in"><span><span class="co"># One row per model, best first. K counts conductance plus nuisance</span></span></span>
 <span class="r-in"><span><span class="co"># parameters; Delta_AIC is the difference from the best model.</span></span></span>
 <span class="r-in"><span><span class="fu">aic_table</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">fit1</span>, <span class="va">fit2</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                           model K       AIC Delta_AIC AIC_wt</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 altitude + forestcover + altitude:forestcover 7 -3007.215    0.0000      1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1                        altitude + forestcover 6 -2978.092   29.1238      0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Cum.wt   loglik converged boundary</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      1 1510.608      TRUE    FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1 1495.046      TRUE    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                    model K       AIC Delta_AIC AIC_wt Cum.wt   loglik converged</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 altitude * forestcover 7 -3007.215    0.0000      1      1 1510.608      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 altitude + forestcover 6 -2978.092   29.1238      0      1 1495.046      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   boundary</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    FALSE</span>
 <span class="r-in"><span><span class="fu">aic_table</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">fit1</span>, <span class="va">fit2</span><span class="op">)</span>, AICc <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                           model K       AIC      AICc</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 altitude + forestcover + altitude:forestcover 7 -3007.215 -3002.346</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1                        altitude + forestcover 6 -2978.092 -2974.592</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Delta_AICc AICc_wt Cum.wt   loglik converged boundary</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     0.0000       1      1 1510.608      TRUE    FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    27.7542       0      1 1495.046      TRUE    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                    model K       AIC      AICc Delta_AICc AICc_wt Cum.wt</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 altitude * forestcover 7 -3007.215 -3002.346     0.0000       1      1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 altitude + forestcover 6 -2978.092 -2974.592    27.7542       0      1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     loglik converged boundary</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 1510.608      TRUE    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1495.046      TRUE    FALSE</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

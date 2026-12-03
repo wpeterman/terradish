@@ -29,7 +29,8 @@ terradish(
   approximation = c("none", "landmark", "coarse_raster"),
   approximation_control = NULL,
   measurement_control = NULL,
-  slim = FALSE
+  slim = FALSE,
+  starts = NULL
 )
 ```
 
@@ -37,9 +38,17 @@ terradish(
 
 - formula:
 
-  A formula with an observed genetic distance or covariance matrix on
-  the left-hand side and conductance covariates from `data` on the
-  right-hand side.
+  A formula with a genetic response on the left and raster predictors on
+  the right. The response can be a square numeric matrix, a numeric
+  Matrix object, or a `dist` object on the chosen measurement scale.
+  Site labels, when supplied, must agree in order across the response,
+  graph, and labeled environmental covariates. The response is read
+  where the formula was created, as in
+  [`model.frame()`](https://rdrr.io/r/stats/model.frame.html), and
+  otherwise where `terradish()` is called. If both places define it with
+  different values, the fit stops. Right-side variables must be raster
+  layers of `data`; other objects in the formula environment may supply
+  only constants, such as spline settings.
 
 - data:
 
@@ -63,9 +72,10 @@ terradish(
   [`generalized_wishart`](https://wpeterman.github.io/terradish/reference/generalized_wishart.md)
   and
   [`wishart_covariance`](https://wpeterman.github.io/terradish/reference/wishart_covariance.md).
-  It must be supplied and is not estimated. It controls effective
-  information, not a marker count. Report sensitivity across plausible
-  values with
+  It must be supplied and is not estimated. It sets effective
+  information; the marker count is a common working choice but not a
+  validated effective value. Report sensitivity across plausible values
+  with
   [`terradish_rescale_nu`](https://wpeterman.github.io/terradish/reference/terradish_rescale_nu.md).
   Ignored by non-Wishart measurement models.
 
@@ -73,8 +83,8 @@ terradish(
 
   Optional starting values for the conductance parameters, on the scale
   reported by [`coef()`](https://rdrr.io/r/stats/coef.html) (log
-  conductance per unit of each covariate; map units for Gaussian
-  `sigma.<layer>` terms) and in the order of the model terms. The
+  conductance per unit of each covariate and map units for Gaussian
+  `sigma.<layer>` terms). Names determine the order when supplied. The
   default `NULL` uses the conductance model's default start, which is
   zero for every log-linear coefficient.
 
@@ -85,9 +95,12 @@ terradish(
   giving the first-order change in each conductance estimate per unit
   change in each entry of the response matrix, and `leverage$X`, the
   corresponding array for the spatial covariates (the change in each
-  estimate per unit change in a covariate value at a graph vertex).
-  Large absolute values flag observations or cells that drive an
-  estimate. Unavailable for Gaussian scale-aware models.
+  estimate per unit change in a design column at a graph vertex). Dummy
+  and spline columns use the fitted design scale. Large absolute values
+  flag observations or cells that drive an estimate. Leverage is
+  unavailable for Gaussian scale-aware models and for fits without
+  conductance coefficients, and `leverage$status` gives the reason when
+  either array is absent.
 
 - nonnegative:
 
@@ -264,6 +277,19 @@ terradish(
   this for durable storage only when later conductance prediction and
   model reevaluation are unnecessary.
 
+- starts:
+
+  Optional named list of starting points, each `NULL` (the model's
+  default start) or a numeric vector on the scale of `theta`;
+  [`terradish_start_sets`](https://wpeterman.github.io/terradish/reference/terradish_starts.md)
+  builds one. The model is fitted once from each start with every other
+  argument unchanged. The returned fit is the converged start (both
+  optimizations at code 0) with the highest log likelihood; if none
+  converged, it is the start with the highest log likelihood, with a
+  warning. A start that stops with an error is recorded and skipped.
+  Warnings from every start are shown. Cannot be combined with `theta`.
+  The default `NULL` fits from one start.
+
 ## Value
 
 An object of class `c("terradish", "radish")`, a list. Most users need
@@ -285,6 +311,11 @@ The list elements are:
 - call, formula:
 
   The matched call and the model formula.
+
+- fit_settings:
+
+  Controls and constraints used for optimization. Gaussian profiling
+  uses these settings to reproduce the fitted model.
 
 - dim:
 
@@ -333,10 +364,12 @@ The list elements are:
 
 - comparison:
 
-  Measurement family, `nu`, graph fingerprint, and response columns that
+  The measurement model and likelihood family, `nu`, a copy and a
+  checksum of the response, checksums of the graph, and the measurement
+  covariate names.
   [`aic_table`](https://wpeterman.github.io/terradish/reference/aic_table.md)
-  and [`anova()`](https://rdrr.io/r/stats/anova.html) use to check that
-  fits are comparable.
+  and [`anova()`](https://rdrr.io/r/stats/anova.html) use them to check
+  that fits are comparable.
 
 - cost, diagnostics, approximation:
 
@@ -347,6 +380,12 @@ The list elements are:
 
   Metadata for Gaussian smoothing and spline conductance terms, or
   `NULL`.
+
+- starts:
+
+  Data frame recording each starting point, one row for a fit from one
+  start; see
+  [`terradish_starts`](https://wpeterman.github.io/terradish/reference/terradish_starts.md).
 
 - leverage:
 
@@ -439,6 +478,11 @@ including the number of derivative sign changes. A monotone curve
 increases or decreases throughout that range; a nonmonotone curve
 changes direction. This describes the fitted curve, not a confidence
 statement about its shape outside or within that range.
+[`summary()`](https://rspatial.github.io/terra/reference/summary.html)
+also reports whether the curve has a single interior peak, where it
+lies, and whether it persists across draws from the coefficient
+uncertainty; see
+[`spline_peak_summary`](https://wpeterman.github.io/terradish/reference/spline_peak_summary.md).
 
 **Gaussian scale-aware conductance.**
 [`gaussian_smoothed_loglinear_conductance`](https://wpeterman.github.io/terradish/reference/gaussian_smoothed_loglinear_conductance.md)
@@ -474,19 +518,64 @@ convergence does not establish model adequacy.
 If a user-supplied starting point reaches a no-structure boundary,
 fitting retries the default starting point and keeps the better
 likelihood. Report starting-value sensitivity when distinct solutions
-remain plausible.
+remain plausible: `starts` fits the model from several starting points
+and records each one.
+
+## What a fit records
+
+Every fit carries the evidence needed to judge whether its optimum can
+be trusted. Read these before the estimates.
+
+- Starts:
+
+  [`terradish_starts`](https://wpeterman.github.io/terradish/reference/terradish_starts.md)`(fit)`
+  lists each starting point with its convergence codes, log likelihood,
+  largest projected gradient, run time, and any error, and marks the one
+  reported. A fit from one start has one row. When several starts
+  converge, compare their log likelihoods: different optima mean the
+  surface has more than one local maximum.
+
+- Conductance optimization:
+
+  `fit$convergence` gives the outer optimizer's code (0 converged, 1
+  iteration limit, 2 stall or failed line search), the stopping
+  criterion, iterations, the largest absolute projected gradient,
+  whether an estimate sits on a bound, and whether a restart from the
+  default start was tried.
+
+- Nuisance optimization:
+
+  `fit$fit$subproblem` records the inner optimization of the
+  measurement-model parameters at the final estimate, including its
+  convergence code (`fit$fit$subproblem$convergence`, 0 means converged)
+  and iteration count.
+
+- Numerical solves:
+
+  `fit$fit$solver_info` records the linear solver of the final
+  evaluation: for direct solves, the relative residual of the graph
+  solve and the number of refinement steps; for AMG solves, the
+  iterations and residual norms. `fit$diagnostics` adds solver counts
+  and timing. A direct solve whose relative residual stays above
+  `residual_tolerance` after refinement, or an AMG solve that does not
+  converge, stops the fit instead of returning a result.
+
+[`print()`](https://rdrr.io/r/base/print.html) and
+[`summary()`](https://rspatial.github.io/terra/reference/summary.html)
+show the convergence codes and the number of starts that converged.
 
 ## Effective Wishart information
 
 For Wishart likelihoods, `nu` scales the log likelihood. Point estimates
 do not depend on it, but standard errors, likelihood-ratio tests, and
-information criteria do. It is a dispersion parameter that you set,
-rather than the number of markers. Linkage and the population history
-shared by loci can make effective information much smaller than the SNP
-count. In unpublished forward-time simulations run during development,
-standard errors at the SNP count were three to five times smaller than
-the spread among replicate histories. Those model-based errors
-understated uncertainty.
+information criteria do. It is a dispersion parameter that you set. The
+number of markers is a common working choice, but it is not a validated
+effective value: linkage and the population history shared by loci can
+make effective information much smaller than the SNP count. In
+unpublished forward-time simulations run during development, standard
+errors at the SNP count were three to five times smaller than the spread
+among replicate histories. Those model-based errors understated
+uncertainty.
 
 Use
 [`terradish_cv_folds`](https://wpeterman.github.io/terradish/reference/terradish_cv_folds.md)
@@ -533,7 +622,8 @@ Other model fitting:
 [`terradish_algorithm()`](https://wpeterman.github.io/terradish/reference/terradish_algorithm.md),
 [`terradish_distance()`](https://wpeterman.github.io/terradish/reference/terradish_distance.md),
 [`terradish_grid()`](https://wpeterman.github.io/terradish/reference/terradish_grid.md),
-[`terradish_methods`](https://wpeterman.github.io/terradish/reference/terradish_methods.md)
+[`terradish_methods`](https://wpeterman.github.io/terradish/reference/terradish_methods.md),
+[`terradish_starts()`](https://wpeterman.github.io/terradish/reference/terradish_starts.md)
 
 ## Examples
 
@@ -575,7 +665,9 @@ summary(fit_mlpe)
 #> Number of function calls: 22 
 #> Number of optimization steps: 6 
 #> Convergence: converged | projected gradient: 4.82e-08 
-#> Norm of gradient at MLE: 6.342084e-08 
+#> Final measurement optimization code: 0 
+#> Starts: 1 (1 converged) 
+#> Norm of gradient at MLE: 6.341307e-08 
 #> 
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
 #>        Estimate  Std. Error  Lower 95%  Upper 95%
@@ -611,7 +703,7 @@ fit_mlpe_interaction <- terradish(Fst ~ forestcover * altitude,
 anova(fit_mlpe, fit_mlpe_interaction)
 #> Likelihood ratio test: chi-square (1 df)
 #> Null: ~ altitude + forestcover
-#> Alt: ~ forestcover + altitude + forestcover:altitude
+#> Alt: ~ forestcover * altitude
 #>      logLik Df  ChiSq Df(ChiSq)  Pr(>Chi)    
 #> Null 1825.9  6                               
 #> Alt  1839.8  7 27.627         1 1.471e-07 ***
@@ -636,15 +728,15 @@ forestcover <- terra::unwrap(melip.forestcover)
 forestcover_class <- cut(terra::values(forestcover)[, 1],
                          breaks = c(0, 1/6, 1/3, 1))
 forestcover_cat <- terra::setValues(forestcover,
-                                    as.numeric(forestcover_class))
-forestcover_cat <- terra::as.factor(forestcover_cat)
-RAT <- levels(forestcover_cat)[[1]]
-RAT$VALUE <- levels(forestcover_class) # explicitly define level names
-levels(forestcover_cat) <- RAT
+                                    as.integer(forestcover_class))
+# The label column after ID becomes the active category and names the levels.
+levels(forestcover_cat) <- data.frame(ID = 1:3,
+                                      cover = levels(forestcover_class))
 
 covariates_cat <- c(forestcover_cat, covariates[["altitude"]])
 names(covariates_cat) <- c("forestcover", "altitude")
 surface_cat <- conductance_surface(covariates_cat, coords)
+#> Warning: Treating covariates "forestcover" as factors.
 
 # Coefficients for forestcover are contrasts against the first class.
 fit_mlpe_cat <- terradish(Fst ~ forestcover + altitude, surface_cat,
@@ -654,30 +746,34 @@ summary(fit_mlpe_cat)
 #> Call:   terradish(formula = Fst ~ forestcover + altitude, data = surface_cat, 
 #>     measurement_model = mlpe)
 #> 
-#> Loglikelihood: 1824.911 (6 degrees freedom)
-#> AIC: -3637.823 
+#> Loglikelihood: 1842.144 (7 degrees freedom)
+#> AIC: -3670.289 
 #> 
-#> Number of function calls: 22 
-#> Number of optimization steps: 6 
-#> Convergence: converged | projected gradient: 9.35e-08 
-#> Norm of gradient at MLE: 1.010707e-07 
+#> Number of function calls: 27 
+#> Number of optimization steps: 7 
+#> Convergence: converged | projected gradient: 1.87e-10 
+#> Final measurement optimization code: 0 
+#> Starts: 1 (1 converged) 
+#> Norm of gradient at MLE: 1.912295e-10 
 #> 
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
 #>        Estimate   Std. Error  Lower 95%  Upper 95%
-#> alpha  -0.042416   0.008777   -0.059619  -0.025212
-#> beta    0.474134   0.015981    0.442813   0.505456
-#> tau     6.598406   0.171054    6.263146   6.933665
-#> rho     0.729229   0.260313    0.219026   1.239433
+#> alpha  -0.047771   0.009221   -0.065844  -0.029699
+#> beta    0.477060   0.015438    0.446802   0.507318
+#> tau     6.522591   0.183318    6.163294   6.881887
+#> rho     0.944163   0.262310    0.430045   1.458282
 #> 
 #> Coefficients:
-#>             Estimate Std. Error z value Pr(>|z|)    
-#> forestcover   0.2105     0.1447   1.455    0.146    
-#> altitude     -0.4231     0.0634  -6.674 2.49e-11 ***
+#>                          Estimate Std. Error z value Pr(>|z|)    
+#> forestcover(0.167,0.333]  1.53623    0.20899   7.351 1.97e-13 ***
+#> forestcover(0.333,1]     -1.54693    0.48911  -3.163  0.00156 ** 
+#> altitude                 -0.52484    0.07798  -6.730 1.69e-11 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
 #> Correlation of Coefficients:
-#>          forestcover
-#> altitude   0.1410089
+#>                      forestcover(0.167,0.333] forestcover(0.333,1]
+#> forestcover(0.333,1]              -0.40649802                     
+#> altitude                          -0.01048478           0.62714766
 # }
 ```

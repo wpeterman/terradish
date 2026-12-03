@@ -202,7 +202,8 @@ model is not a real competitor. Here `forest` leads (weight 0.61).
 log-likelihood by only 0.24, so it is this exception, not a second
 supported model. `full` trails (3.5 units), and `uniform` has no
 support. `converged` is `TRUE` only when both optimizers finished, and
-`boundary` flags estimates at a limit.
+`boundary` flags estimates at a limit. A candidate that did not converge
+stays in the table, listed last without a delta or weight.
 
 AICc and BIC use the 24 ponds, not the 276 pairs or 2,500 SNPs, as the
 sample size. Under both, `forest_slope` falls more than 2 units behind

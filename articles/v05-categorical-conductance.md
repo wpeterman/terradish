@@ -171,8 +171,9 @@ summary(fit)
 #>
 #> Number of function calls: 14
 #> Number of optimization steps: 6
-#> Convergence: converged | projected gradient: 5.01e-13
-#> Norm of gradient at MLE: 5.011068e-13
+#> Convergence: converged | projected gradient: 4.37e-13
+#> Final measurement optimization code: 0
+#> Norm of gradient at MLE: 4.368802e-13
 #>
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
 #>        Estimate  Std. Error  Lower 95%  Upper 95%
@@ -241,30 +242,21 @@ model only when the design can identify those extra parameters.
 
 ## Plot a class contrast and its map
 
-The package’s `type = "marginal"` plot draws curves for continuous
-predictors only. In a mixed model it skips factor predictors with a
-warning, and for a class-only model such as this one it stops with an
-error because no continuous predictor remains. Plot the estimated class
-ratio directly instead. A line between forest and nonforest would have
-no meaning.
+Marginal plots show one point per class. Numeric predictors in a mixed
+model still get curves. Here the forest class has unit conductance
+because it is the fitted reference.
 
 ``` r
 
-ci <- exp(confint(fit))
-classes <- data.frame(class = c("forest", "nonforest"),
-  estimate = c(1, ratio), lower = c(1, ci[1, 1]), upper = c(1, ci[1, 2]))
-ggplot(classes, aes(class, estimate)) +
-  geom_hline(yintercept = 1, linetype = 2) +
-  geom_pointrange(aes(ymin = lower, ymax = upper)) +
-  theme_bw() + labs(x = "Land-cover class", y = "Conductance relative to forest")
+plot(fit, type = "marginal", data = surface, marginal_covariates = "landcover") +
+  labs(x = "Land-cover class", y = "Conductance relative to forest")
 ```
 
-![Nonforest conductance relative to forest. Forest is fixed at one as
-the reference; the nonforest interval comes from the fitted
-coefficient.](precomputed/v05-categorical-conductance-class-contrast-1.png)
+![Nonforest conductance relative to forest. The reference class has unit
+conductance.](precomputed/v05-categorical-conductance-class-contrast-1.png)
 
-Nonforest conductance relative to forest. Forest is fixed at one as the
-reference; the nonforest interval comes from the fitted coefficient.
+Nonforest conductance relative to forest. The reference class has unit
+conductance.
 
 **How to read the plot.** A ratio below one means nonforest conducts
 less than forest. The reference has no interval because it defines the
@@ -335,7 +327,7 @@ c(nonforest_over_forest = exp(coef(fit)[["landcovernonforest"]]),
 c(maximum_fitted_covariance_difference =
     max(abs(fitted(fit) - fitted(fit_reverse))))
 #> maximum_fitted_covariance_difference
-#>                         6.031287e-14
+#>                         5.884182e-14
 ```
 
 **How to read the output.** Reversing the reference flips the contrast’s

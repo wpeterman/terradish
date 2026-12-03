@@ -11,7 +11,7 @@ layer-by-layer using only the finite (non-NA) values."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -91,12 +91,15 @@ layer-by-layer using only the finite (non-<code>NA</code>) values.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An object of the same class as <code>x</code> with values in
-  <code>[0, 1]</code> (non-<code>NA</code> entries only).</p>
+    <p>An object like <code>x</code>. Finite numeric values are in
+  <code>[0, 1]</code>, and factor layers retain their categories. A packed
+  raster returns a SpatRaster.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The transformation applied to each element is
+    <p>Factor-valued raster layers keep their category codes and labels.</p>
+
+<p>The transformation applied to each element is
 \((x - \min) / (\max - \min)\), computed over non-<code>NA</code> values.
 <code>NA</code> values are propagated unchanged.</p>
 <p>If all non-missing values are identical (constant layer or vector), the

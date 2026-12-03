@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -376,11 +376,11 @@ along a linked 50 Mb chromosome.</p>
 <span><span class="co">#&gt; $n_sites</span></span>
 <span><span class="co">#&gt; [1] 24</span></span>
 <span><span class="fu"><a href="https://rspatial.github.io/terra/reference/math-generics.html" class="external-link">round</a></span><span class="op">(</span><span class="va">D</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;        P01   P02   P03   P04</span></span>
-<span><span class="co">#&gt; [1,] 0.000 0.490 0.442 0.658</span></span>
-<span><span class="co">#&gt; [2,] 0.490 0.000 0.281 0.490</span></span>
-<span><span class="co">#&gt; [3,] 0.442 0.281 0.000 0.386</span></span>
-<span><span class="co">#&gt; [4,] 0.658 0.490 0.386 0.000</span></span></code></pre></div>
+<span><span class="co">#&gt;       P01   P02   P03   P04</span></span>
+<span><span class="co">#&gt; P01 0.000 0.490 0.442 0.658</span></span>
+<span><span class="co">#&gt; P02 0.490 0.000 0.281 0.490</span></span>
+<span><span class="co">#&gt; P03 0.442 0.281 0.000 0.386</span></span>
+<span><span class="co">#&gt; P04 0.658 0.490 0.386 0.000</span></span></code></pre></div>
 <p><strong>How to read the output.</strong> <code>D</code> holds squared
 genetic distances,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>S</mi><mrow><mi>i</mi><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>S</mi><mrow><mi>j</mi><mi>j</mi></mrow></msub><mo>−</mo><mn>2</mn><msub><mi>S</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">D_{ij}=S_{ii}+S_{jj}-2S_{ij}</annotation></semantics></math>,
@@ -502,6 +502,7 @@ range.</p>
 <span><span class="co">#&gt; Number of function calls: 13</span></span>
 <span><span class="co">#&gt; Number of optimization steps: 6</span></span>
 <span><span class="co">#&gt; Convergence: converged | projected gradient: 1.7e-12</span></span>
+<span><span class="co">#&gt; Final measurement optimization code: 0</span></span>
 <span><span class="co">#&gt; Norm of gradient at MLE: 1.703684e-12</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):</span></span>
@@ -700,21 +701,23 @@ under <code>nu = 40</code>.</p>
 <span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_forest</span>, type <span class="op">=</span> <span class="st">"marginal_response"</span>, data <span class="op">=</span> <span class="va">surface</span>,</span>
 <span>     marginal_covariates <span class="op">=</span> <span class="st">"forest500"</span>, n <span class="op">=</span> <span class="fl">25</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Forest fraction after 500 m smoothing"</span>,</span>
-<span>       y <span class="op">=</span> <span class="st">"Mean fitted genetic covariance"</span><span class="op">)</span></span></code></pre></div>
+<span>       y <span class="op">=</span> <span class="st">"Mean fitted contrast covariance"</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="precomputed/v01-getting-started-forest-genetic-response-1.png" alt="Forest context and the fitted genetic response: the mean fitted covariance among ponds, including each pond’s variance, when every cell takes the forest value on the horizontal axis."><div class="figcaption">Forest context and the fitted genetic response:
-the mean fitted covariance among ponds, including each pond’s variance,
-when every cell takes the forest value on the horizontal axis.</div>
+<img src="precomputed/v01-getting-started-forest-genetic-response-1.png" alt="Forest context and the fitted genetic response: the mean fitted covariance among ponds on centered site contrasts, when every cell takes the forest value on the horizontal axis."><div class="figcaption">Forest context and the fitted genetic response:
+the mean fitted covariance among ponds on centered site contrasts, when
+every cell takes the forest value on the horizontal axis.</div>
 </div>
 <p><strong>How to read the genetic-response curve.</strong> At each
 forest value, <code>type = "marginal_response"</code> sets forest to
 that value in every cell, recalculates the fitted covariance among
-ponds, and averages it. More conductance shrinks the graph’s
-contribution to genetic covariance, so the curve falls as forest rises.
-With forest as the only predictor, one forest value makes conductance
-uniform, so this curve is the conductance curve inverted and rescaled.
-It is more informative in models where other predictors still vary
-across the landscape. The band is an approximate interval for the
+ponds, centers it on site contrasts (the scale the Wishart likelihood
+fits), and averages it. This average is proportional to the mean fitted
+squared genetic distance between ponds. More conductance shrinks the
+graph’s contribution to genetic covariance, so the curve falls as forest
+rises. With forest as the only predictor, one forest value makes
+conductance uniform, so this curve is the conductance curve inverted and
+rescaled. It is more informative in models where other predictors still
+vary across the landscape. The band is an approximate interval for the
 average, not for any one pond pair. <code><a href="../reference/plot.terradish.html">?plot.terradish</a></code>
 describes each plot type.</p>
 <p>The package also draws the observed-versus-fitted check and interval
@@ -722,15 +725,14 @@ maps:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_forest</span>, type <span class="op">=</span> <span class="st">"fit"</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="precomputed/v01-getting-started-package-fit-1.png" alt="Built-in diagnostic: observed versus fitted covariance for every pond pair and every pond variance."><div class="figcaption">Built-in diagnostic: observed versus fitted
-covariance for every pond pair and every pond variance.</div>
+<img src="precomputed/v01-getting-started-package-fit-1.png" alt="Observed and fitted genetic contrast covariance."><div class="figcaption">Observed and fitted genetic contrast
+covariance.</div>
 </div>
-<p><strong>How to read the plot.</strong> This covariance-scale version
-of the distance plot separates pond variances (the diagonal of
-<code>S</code>) from between-pond covariances, so judge agreement within
-each cluster. Fitted values are on the horizontal axis, and the blue
-line is a least-squares fit of observed on fitted values, not the 1:1
-line.</p>
+<p><strong>How to read the plot.</strong> The fit uses covariance after
+centering both site dimensions. Each point is an entry in that centered
+matrix. The blue line marks equality. Set
+<code>covariance_view = "full"</code> to inspect the uncentered
+entries.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">for</span> <span class="op">(</span><span class="va">p</span> <span class="kw">in</span> <span class="va">maps</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">p</span> <span class="op">+</span> <span class="va">map_colors</span><span class="op">)</span></span></code></pre></div>
 <div class="float">

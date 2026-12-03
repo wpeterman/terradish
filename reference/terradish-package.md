@@ -155,8 +155,9 @@ meanings. Read each one on the scale of the model that reports it.
 
   Effective Wishart degrees of freedom, supplied by the user and never
   estimated. It scales the log-likelihood, so standard errors scale as
-  `1 / sqrt(nu)` while point estimates do not change. It is not the
-  marker count. Unused by the distance models.
+  `1 / sqrt(nu)` while point estimates do not change. The marker count
+  is a common working choice, not a validated effective value. Unused by
+  the distance models.
 
 - `alpha`, `beta`:
 

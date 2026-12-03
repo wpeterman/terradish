@@ -15,7 +15,16 @@ vcov(object, ...)
 # S3 method for class 'terradish'
 nobs(object, ...)
 
+# S3 method for class 'radish'
+nobs(object, ...)
+
+# S3 method for class 'radish'
+vcov(object, ...)
+
 # S3 method for class 'terradish'
+confint(object, parm, level = 0.95, ...)
+
+# S3 method for class 'radish'
 confint(object, parm, level = 0.95, ...)
 ```
 
@@ -86,6 +95,16 @@ level matches. The observation count is the number of focal sites
 Pairwise observations are not counted, because pairs that share a site
 are not independent.
 
+When the observed information is singular, ill-conditioned, or
+indefinite, covariance and interval matrices keep their dimensions with
+missing entries, and their `status` attribute gives the reason.
+Conditioning is judged after scaling the information to a unit diagonal,
+so changing a covariate's units rescales its standard errors without
+making them unavailable. A fit that stopped before convergence reports
+its local curvature as a diagnostic, with a status that says so.
+[`summary()`](https://rspatial.github.io/terra/reference/summary.html)
+reports outer and final measurement convergence together.
+
 ## See also
 
 [`terradish`](https://wpeterman.github.io/terradish/reference/terradish.md),
@@ -96,6 +115,7 @@ are not independent.
 Other inference and model comparison:
 [`aic_table()`](https://wpeterman.github.io/terradish/reference/aic_table.md),
 [`mlpe_response_change()`](https://wpeterman.github.io/terradish/reference/mlpe_response_change.md),
+[`spline_peak_summary()`](https://wpeterman.github.io/terradish/reference/spline_peak_summary.md),
 [`terradish_cv_folds()`](https://wpeterman.github.io/terradish/reference/terradish_cv_folds.md),
 [`terradish_folds()`](https://wpeterman.github.io/terradish/reference/terradish_folds.md),
 [`terradish_ibe_ratio()`](https://wpeterman.github.io/terradish/reference/terradish_ibe_ratio.md),

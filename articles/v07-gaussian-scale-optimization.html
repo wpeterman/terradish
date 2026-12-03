@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -206,6 +206,7 @@ comparable.</p>
 <span><span class="co">#&gt; Number of function calls: 24</span></span>
 <span><span class="co">#&gt; Number of optimization steps: 9</span></span>
 <span><span class="co">#&gt; Convergence: converged | projected gradient: 4.65e-10</span></span>
+<span><span class="co">#&gt; Final measurement optimization code: 0</span></span>
 <span><span class="co">#&gt; Norm of gradient at MLE: 4.653653e-10</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; Gaussian scales (map units; no Wald test against zero):</span></span>
@@ -402,12 +403,12 @@ jointly with scale.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Distance (m)"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>plot.margin <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">margin</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">18</span>, <span class="fl">6</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="precomputed/v07-gaussian-scale-optimization-kernel-plot-1.png" alt="Fitted Gaussian kernel. The curve shows the weight given to forest at each distance from a cell. The dashed line marks the distance holding 90% of the weight along one axis. The shaded band and printed interval are Wald intervals for that distance, not the profile interval above."><div class="figcaption">
+<img src="precomputed/v07-gaussian-scale-optimization-kernel-plot-1.png" alt="Fitted Gaussian kernel. The curve shows the weight given to forest at each distance from a cell. The dashed line marks the distance holding 90% of the weight along one axis. The shaded band uses the profile interval at the same confidence level."><div class="figcaption">
 <strong><em>Fitted Gaussian
 kernel.</em></strong> The curve shows the weight given to forest at each
 distance from a cell. The dashed line marks the distance holding 90% of
-the weight along one axis. The shaded band and printed interval are Wald
-intervals for that distance, not the profile interval above.</div>
+the weight along one axis. The shaded band uses the profile interval at
+the same confidence level.</div>
 </div>
 </div>
 <div class="section level2">
@@ -590,7 +591,11 @@ each held-out block. The <a href="v04-model-comparison.html#compare-spatial-pred
 prediction section of the model-comparison guide</a> explains that
 scoring rule and these summary columns. For long runs,
 <code>checkpoint</code> saves completed folds to a file you supply so an
-interrupted run can resume.</p>
+interrupted run can resume. The file also records the data, folds,
+models, and fitting controls, so use a new file or
+<code>resume = FALSE</code> after changing any of them. Set
+<code>retry_failed = TRUE</code> to rerun failed folds when
+resuming.</p>
 </div>
 <div class="section level2">
 <h2 id="what-to-take-to-your-own-study">What to take to your own study<a class="anchor" aria-label="anchor" href="#what-to-take-to-your-own-study"></a>

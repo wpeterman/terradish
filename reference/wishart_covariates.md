@@ -198,13 +198,14 @@ uncertainty. Ratios are undefined when that denominator is zero.
 
 For Wishart likelihoods, `nu` scales the log likelihood. Point estimates
 do not depend on it, but standard errors, likelihood-ratio tests, and
-information criteria do. It is a dispersion parameter that you set,
-rather than the number of markers. Linkage and the population history
-shared by loci can make effective information much smaller than the SNP
-count. In unpublished forward-time simulations run during development,
-standard errors at the SNP count were three to five times smaller than
-the spread among replicate histories. Those model-based errors
-understated uncertainty.
+information criteria do. It is a dispersion parameter that you set. The
+number of markers is a common working choice, but it is not a validated
+effective value: linkage and the population history shared by loci can
+make effective information much smaller than the SNP count. In
+unpublished forward-time simulations run during development, standard
+errors at the SNP count were three to five times smaller than the spread
+among replicate histories. Those model-based errors understated
+uncertainty.
 
 Use
 [`terradish_cv_folds`](https://wpeterman.github.io/terradish/reference/terradish_cv_folds.md)
@@ -292,8 +293,10 @@ summary(fit_joint_w)
 #> 
 #> Number of function calls: 12 
 #> Number of optimization steps: 4 
-#> Convergence: converged | projected gradient: 9.42e-13 
-#> Norm of gradient at MLE: 1.121993e-12 
+#> Convergence: converged | projected gradient: 1e-12 
+#> Final measurement optimization code: 0 
+#> Starts: 1 (1 converged) 
+#> Norm of gradient at MLE: 1.188415e-12 
 #> 
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
 #>                          Estimate   Std. Error  Lower 95%  Upper 95%

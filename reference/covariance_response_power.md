@@ -218,6 +218,28 @@ usually the most interpretable recovery target. Inspect
 model-selection rates when judging whether the non-linear conductance
 surface was recovered.
 
+A uniform candidate can contribute to likelihood selection. Its
+coefficient and surface recovery entries are unavailable. Read
+`likelihood_eligible` and `surface_recovery_available` in the replicate
+table before interpreting recovery rates. The scenario summary counts
+the eligible likelihoods and usable surface correlations. Surface
+recovery is also unavailable when the generating surface is uniform,
+because it has no spatial pattern to recover.
+
+Each replicate selects the best candidate among those with a finite
+criterion, so a candidate can win because a competitor failed.
+`selection_complete` in the replicate table and `n_selection_complete`
+in the summary identify the replicates in which every candidate had a
+finite AIC. When `n_selection_complete` is below `n_replicates`, read
+`selected_AIC_rate` and `selected_AICc_rate` with that in mind.
+
+Parameter power and `coverage` use all attempted replicates. Failed fits
+and unavailable intervals contribute zero to those rates.
+`parameter_results$interval_available` identifies usable Wald intervals.
+The parameter summary reports their count in `n_intervals` and their
+coverage in `coverage_given_interval`. That coverage is missing when no
+interval is available.
+
 ## See also
 
 [`simulate_covariance_response`](https://wpeterman.github.io/terradish/reference/simulate_covariance_response.md),
@@ -279,21 +301,26 @@ power <- covariance_response_power(
   control = NewtonRaphsonControl(maxit = 12, verbose = FALSE)
 )
 power$summary
-#>    strategy sample_size    model n_replicates  fit_rate conductance_power
-#> 1 spacefill           8 gaussian            3 0.3333333                 0
-#> 3 spacefill           8   spline            3 0.0000000                 0
-#> 2 spacefill          12 gaussian            3 0.3333333                 0
-#> 4 spacefill          12   spline            3 0.0000000                 0
-#>   mean_conductance_cor mean_conductance_spearman selected_AIC_rate
-#> 1           0.80717294                 0.8034099         0.3333333
-#> 3                   NA                        NA         0.0000000
-#> 2           0.07965052                 0.1233909         0.3333333
-#> 4                   NA                        NA         0.0000000
+#>    strategy sample_size    model n_replicates  fit_rate n_likelihood_eligible
+#> 1 spacefill           8 gaussian            3 0.3333333                     1
+#> 3 spacefill           8   spline            3 0.0000000                     0
+#> 2 spacefill          12 gaussian            3 0.3333333                     1
+#> 4 spacefill          12   spline            3 0.0000000                     0
+#>   n_surface_recovery_available conductance_power mean_conductance_cor
+#> 1                            1                 0           0.80717294
+#> 3                            0                 0                   NA
+#> 2                            1                 0           0.07965052
+#> 4                            0                 0                   NA
+#>   mean_conductance_spearman n_selection_complete selected_AIC_rate
+#> 1                 0.8034099                    0         0.3333333
+#> 3                        NA                    0         0.0000000
+#> 2                 0.1233909                    0         0.3333333
+#> 4                        NA                    0         0.0000000
 #>   selected_AICc_rate mean_elapsed conductance_cor_threshold all_parameter_power
-#> 1          0.3333333    0.7513333                       0.9                   0
-#> 3          0.0000000    0.4936667                       0.9                   0
-#> 2          0.3333333    0.7746667                       0.9                   0
-#> 4          0.0000000    0.4483333                       0.9                   0
+#> 1          0.3333333    0.5546667                       0.9                   0
+#> 3          0.0000000    0.3923333                       0.9                   0
+#> 2          0.3333333    0.6766667                       0.9                   0
+#> 4          0.0000000    0.3520000                       0.9                   0
 power$parameter_summary
 #>     strategy sample_size    model     parameter  true n_replicates  fit_rate
 #> 1  spacefill           8 gaussian   forestcover -0.15            3 0.3333333
@@ -308,31 +335,31 @@ power$parameter_summary
 #> 8  spacefill          12   spline s(altitude).2  1.10            3 0.0000000
 #> 10 spacefill          12   spline s(altitude).3 -0.90            3 0.0000000
 #> 12 spacefill          12   spline s(altitude).4  0.45            3 0.0000000
-#>    power correct_sign_rate significant_rate  coverage mean_estimate      bias
-#> 1      0         0.3333333        0.0000000 0.3333333     -0.219626 -0.069626
-#> 3      0         0.0000000        0.0000000 0.0000000            NA        NA
-#> 5      0         0.0000000        0.0000000 0.0000000            NA        NA
-#> 7      0         0.0000000        0.0000000 0.0000000            NA        NA
-#> 9      0         0.0000000        0.0000000 0.0000000            NA        NA
-#> 11     0         0.0000000        0.0000000 0.0000000            NA        NA
-#> 2      0         0.0000000        0.3333333 0.0000000      0.297118  0.447118
-#> 4      0         0.0000000        0.0000000 0.0000000            NA        NA
-#> 6      0         0.0000000        0.0000000 0.0000000            NA        NA
-#> 8      0         0.0000000        0.0000000 0.0000000            NA        NA
-#> 10     0         0.0000000        0.0000000 0.0000000            NA        NA
-#> 12     0         0.0000000        0.0000000 0.0000000            NA        NA
-#>        rmse
-#> 1  0.069626
-#> 3        NA
-#> 5        NA
-#> 7        NA
-#> 9        NA
-#> 11       NA
-#> 2  0.447118
-#> 4        NA
-#> 6        NA
-#> 8        NA
-#> 10       NA
-#> 12       NA
+#>    power correct_sign_rate significant_rate  coverage n_intervals
+#> 1      0         0.3333333                0 0.3333333           1
+#> 3      0         0.0000000                0 0.0000000           0
+#> 5      0         0.0000000                0 0.0000000           0
+#> 7      0         0.0000000                0 0.0000000           0
+#> 9      0         0.0000000                0 0.0000000           0
+#> 11     0         0.0000000                0 0.0000000           0
+#> 2      0         0.0000000                0 0.0000000           0
+#> 4      0         0.0000000                0 0.0000000           0
+#> 6      0         0.0000000                0 0.0000000           0
+#> 8      0         0.0000000                0 0.0000000           0
+#> 10     0         0.0000000                0 0.0000000           0
+#> 12     0         0.0000000                0 0.0000000           0
+#>    coverage_given_interval mean_estimate      bias     rmse
+#> 1                        1     -0.219626 -0.069626 0.069626
+#> 3                       NA            NA        NA       NA
+#> 5                       NA            NA        NA       NA
+#> 7                       NA            NA        NA       NA
+#> 9                       NA            NA        NA       NA
+#> 11                      NA            NA        NA       NA
+#> 2                       NA      0.297118  0.447118 0.447118
+#> 4                       NA            NA        NA       NA
+#> 6                       NA            NA        NA       NA
+#> 8                       NA            NA        NA       NA
+#> 10                      NA            NA        NA       NA
+#> 12                      NA            NA        NA       NA
 # }
 ```

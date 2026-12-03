@@ -11,7 +11,7 @@ and refitting terradish."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -96,7 +96,13 @@ and refitting <code><a href="terradish.html">terradish</a></code>.</p>
 <span>  theta <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  <span class="va">...</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'terradish_scale_optim'</span></span>
+<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'terradish_scale_optim'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -126,6 +132,10 @@ whose smoothing scales will be optimized.</p></dd>
 map units for both built-in smoothing methods. The default uses the same
 normalized, truncated Gaussian as the joint scale model. A useful upper
 bound is one sixth of the smaller raster dimension times its cell width.
+Each <code>lower</code> must be less than its <code>upper</code>. With the built-in
+methods, a coordinate search stops before it starts unless its starting
+scales and bounds are positive, and a nonpositive grid value fails as its
+own candidate.
 Used to construct <code>scale_grid</code> when that is not
 supplied, and required for <code>search = "coordinate"</code>.</p></dd>
 
@@ -195,35 +205,50 @@ each outer evaluation.</p></dd>
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Additional arguments passed to <code><a href="terradish.html">terradish</a></code>.</p></dd>
 
+
+<dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
+<dd><p>A result returned by terradish_scale_optim().</p></dd>
+
+
+<dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
+<dd><p>A scale search result to print.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"terradish_scale_optim"</code>, a list with:</p>
 <dl><dt>par</dt>
 <dd><p>The selected scale for each raster layer, in the units
-  <code>scale_fun</code> uses (map units for both built-in methods).</p></dd>
+  <code>scale_fun</code> uses (map units for both built-in methods). Missing when
+  no candidate converged.</p></dd>
 
 <dt>value</dt>
 <dd><p>The outer objective at <code>par</code>.  Lower is better, whichever
-  objective was used.</p></dd>
+  objective was used. <code>Inf</code> when no candidate converged.</p></dd>
 
 <dt>fit</dt>
-<dd><p>The fitted <code>terradish</code> model at <code>par</code>.  Read its
-  conductance coefficients with <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> the same way as any other fit;
-  they are on the log-conductance scale.</p></dd>
+<dd><p>The fitted <code>terradish</code> model at <code>par</code>, or <code>NULL</code>
+  when no candidate converged.  Read its conductance coefficients with
+  <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> the same way as any other fit; they are on the
+  log-conductance scale.</p></dd>
 
 <dt>surface</dt>
 <dd><p>The conductance surface built from the rasters smoothed at
-  <code>par</code>, ready to pass to <code><a href="conductance.html">conductance()</a></code> or <code><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot()</a></code>.</p></dd>
+  <code>par</code>, ready to pass to <code><a href="conductance.html">conductance()</a></code> or <code><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot()</a></code>, or
+  <code>NULL</code> when no candidate converged.</p></dd>
 
 <dt>evaluations</dt>
 <dd><p>A data frame with one row per candidate scale
   combination: the scale for each layer, the <code>objective</code> value,
-  <code>aic</code>, <code>loglik</code>, and a <code>status</code> column that records
-  <code>"OK"</code> or the error for candidates that failed to fit.  Inspect this
-  to see how sharply the objective distinguishes the scales; a flat column
-  means the objective does not identify a smoothing scale within the searched
-  range.</p></dd>
+  <code>aic</code>, <code>loglik</code>, the <code>outer_convergence</code> and
+  <code>nuisance_convergence</code> codes, and <code>status</code>. The status is
+  <code>"OK"</code> for a candidate that converged in both optimizations, a
+  message beginning <code>"NONCONVERGED"</code> for one that did not, or a
+  message beginning <code>"ERROR"</code> for one that failed to fit. Only
+  <code>"OK"</code> candidates can be selected, and the others have an infinite
+  <code>objective</code>.  Inspect this table to see how sharply the objective
+  distinguishes the scales; a flat column means the objective does not
+  identify a smoothing scale within the searched range.</p></dd>
 
 <dt>search</dt>
 <dd><p>The search strategy used, <code>"grid"</code> or
@@ -234,8 +259,13 @@ each outer evaluation.</p></dd>
   <code>"logLik"</code>.</p></dd>
 
 <dt>iterations, convergence</dt>
-<dd><p>Number of outer iterations, and <code>0</code> if
-  the coordinate search converged (always <code>0</code> for a grid search).</p></dd>
+<dd><p>Number of outer iterations (candidates, for
+  a grid search) and a code: <code>0</code> when the search finished with an
+  eligible fit, <code>1</code> when the coordinate search reached <code>maxit</code>
+  with an eligible fit, and <code>2</code> when no candidate converged.</p></dd>
+
+<dt>status</dt>
+<dd><p>A sentence describing that outcome.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -262,6 +292,16 @@ when both scales are expressed in map units.</p>
 evaluates every combination in <code>scale_grid</code>. In both modes, failed
 terradish fits receive an infinite outer objective and are retained in the
 returned evaluation table.</p>
+<p>Scale candidates retain the original graph geometry and its active cells.
+The built-in smoothers require numeric raster layers. A custom smoother
+must also keep the graph geometry and supply values for every active cell.
+Candidates qualify for selection after both the final measurement and
+conductance optimizations converge. Read the evaluation table if the
+search returns no fit.</p>
+<p><code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code> returns a list with <code>status</code>, <code>convergence</code>,
+<code>scales</code> (the selected <code>par</code>), <code>value</code>, and
+<code>evaluations</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows the status, the selected scales,
+and the evaluation table, and returns its input invisibly.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -316,11 +356,16 @@ returned evaluation table.</p>
 <span class="r-in"><span><span class="va">fit_scale</span><span class="op">$</span><span class="va">objective</span>    <span class="co"># which objective was minimized ("aic" by default)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "aic"</span>
 <span class="r-in"><span><span class="va">fit_scale</span><span class="op">$</span><span class="va">evaluations</span>  <span class="co"># every candidate tried, with its AIC and loglik</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   altitude forestcover objective       aic   loglik status</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    0.135       0.135 -2748.498 -2748.498 1381.249     OK</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    0.810       0.135 -2743.431 -2743.431 1378.716     OK</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    0.135       0.810 -2728.719 -2728.719 1371.360     OK</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    0.810       0.810 -2726.710 -2726.710 1370.355     OK</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   altitude forestcover objective       aic   loglik outer_convergence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    0.135       0.135 -2748.498 -2748.498 1381.249                 0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    0.810       0.135 -2743.431 -2743.431 1378.716                 0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    0.135       0.810 -2728.719 -2728.719 1371.360                 0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    0.810       0.810 -2726.710 -2726.710 1370.355                 0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   nuisance_convergence status</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                    0     OK</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2                    0     OK</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                    0     OK</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4                    0     OK</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_scale</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span>    <span class="co"># conductance coefficients at the selected scale</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    altitude forestcover </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  -0.2419000   0.2382399 </span>

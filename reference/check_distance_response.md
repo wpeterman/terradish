@@ -17,11 +17,11 @@ check_distance_response(S, tol = 1e-07)
 
 - S:
 
-  Numeric square matrix. Entries are interpreted as the
-  **squared-distance response** \\D\\ that would be supplied to
-  `generalized_wishart`, not as ordinary distances \\d\\. If you have
-  ordinary distances, check `S^2` and supply that squared matrix to the
-  model.
+  Numeric square matrix, numeric Matrix object, or dist object. Entries
+  are interpreted as the **squared-distance response** \\D\\ that would
+  be supplied to `generalized_wishart`, not as ordinary distances \\d\\.
+  If you have ordinary distances, check `S^2` and supply that squared
+  matrix to the model.
 
 - tol:
 
@@ -125,10 +125,10 @@ check_distance_response(D)
 #> [1] TRUE
 #> 
 #> $min_eigenvalue
-#> [1] -3.819409e-16
+#> [1] -4.435434e-16
 #> 
 #> $relative_min_eigenvalue
-#> [1] -3.819409e-16
+#> [1] -4.435434e-16
 #> 
 #> $n_negative
 #> [1] 0

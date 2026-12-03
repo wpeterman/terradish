@@ -70,8 +70,10 @@ simulate_covariance_response(
   noise in the simulated covariance: larger `nu` gives tighter draws
   around `Sigma`. This is a model assumption, not a marker count or an
   estimate of information from biological data. Examine a range of
-  plausible values. The simulation requires `nu` to be at least the
-  covariance-matrix dimension. See
+  plausible values. The simulation requires `nu` to be at least the rank
+  of the scale matrix, its number of positive eigenvalues. A
+  rank-deficient scale is simulated only in the directions with positive
+  variance. See
   [`wishart_covariance`](https://wpeterman.github.io/terradish/reference/wishart_covariance.md)
   for how `nu` propagates into estimation (it scales standard errors and
   model-selection statistics but not point estimates).
@@ -160,6 +162,7 @@ pts <- terra::vect(matrix(c(0.5, 0.5,
                            2.5, 2.5), ncol = 2, byrow = TRUE),
                    type = "points")
 surface <- conductance_surface(covariates, pts, directions = 4)
+#> Warning: The focal points have no coordinate reference system, so terradish cannot check that points and rasters use the same one.
 sim <- simulate_covariance_response(
   theta = c(x1 = 0.3, x2 = -0.2),
   formula = ~ x1 + x2,

@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -209,12 +209,13 @@ output.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"fit"</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="precomputed/v10-simulation-design-recovery-plot-1.png" alt="One simulated covariance: observed versus fitted values."><div class="figcaption">One simulated covariance: observed versus fitted
-values.</div>
+<img src="precomputed/v10-simulation-design-recovery-plot-1.png" alt="One simulation on the modeled site-contrast scale."><div class="figcaption">One simulation on the modeled site-contrast
+scale.</div>
 </div>
-<p><strong>How to read the plot.</strong> The upper cluster holds the 24
-pond variances and the lower cluster the covariances between ponds. The
-blue line is a least-squares fit, not the 1:1 line. Most visual
+<p><strong>How to read the plot.</strong> The plot centers both site
+dimensions, the scale the Wishart likelihood fits. The upper cluster
+holds the 24 centered pond variances and the lower cluster the centered
+covariances between ponds. The blue line marks equality. Most visual
 agreement comes from separating variances from covariances, so judge the
 fit within the lower cluster.
 <code>plot(fit, type = "marginal", data = surface)</code> shows the
@@ -231,6 +232,9 @@ randomly selected ponds. <code>sample_sizes</code> counts
 <strong>ponds</strong>, not animals per pond or loci, so the helper does
 not simulate the benefit of collecting 15 versus 30 animals at a
 pond.</p>
+<p>A uniform candidate can compete on likelihood even though it has no
+conductance coefficients to recover. Use a one-sided <code>~1</code>
+formula for that candidate in <code>fit_models</code>.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># A reduced sweep: 30 simulated responses per design keep this guide quick</span></span>
 <span><span class="co"># to build. Use nsim = 200 or more for a real study (see the fit count below).</span></span>
@@ -252,18 +256,18 @@ pond.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">scenario</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">scenario</span><span class="op">$</span><span class="va">model</span>, <span class="va">scenario</span><span class="op">$</span><span class="va">strategy</span>, <span class="va">scenario</span><span class="op">$</span><span class="va">sample_size</span><span class="op">)</span>, <span class="op">]</span>,</span>
 <span>      digits <span class="op">=</span> <span class="fl">2</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   strategy sample_size        model n_replicates fit_rate conductance_power selected_AIC_rate</span></span>
-<span><span class="co">#&gt;     random          12       forest           60     1.00              1.00              0.87</span></span>
-<span><span class="co">#&gt;     random          18       forest           60     1.00              1.00              0.82</span></span>
-<span><span class="co">#&gt;     random          24       forest           60     1.00              1.00              0.82</span></span>
-<span><span class="co">#&gt;  spacefill          12       forest           30     0.90              0.77              0.73</span></span>
-<span><span class="co">#&gt;  spacefill          18       forest           30     1.00              1.00              0.83</span></span>
-<span><span class="co">#&gt;  spacefill          24       forest           30     1.00              1.00              0.90</span></span>
-<span><span class="co">#&gt;     random          12 forest_slope           60     0.98              0.27              0.13</span></span>
-<span><span class="co">#&gt;     random          18 forest_slope           60     1.00              0.32              0.18</span></span>
-<span><span class="co">#&gt;     random          24 forest_slope           60     1.00              0.33              0.18</span></span>
-<span><span class="co">#&gt;  spacefill          12 forest_slope           30     0.90              0.17              0.20</span></span>
-<span><span class="co">#&gt;  spacefill          18 forest_slope           30     1.00              0.37              0.17</span></span>
-<span><span class="co">#&gt;  spacefill          24 forest_slope           30     1.00              0.43              0.10</span></span></code></pre></div>
+<span><span class="co">#&gt;     random          12       forest           60     0.98              0.90             0.833</span></span>
+<span><span class="co">#&gt;     random          18       forest           60     0.98              0.98             0.833</span></span>
+<span><span class="co">#&gt;     random          24       forest           60     1.00              1.00             0.883</span></span>
+<span><span class="co">#&gt;  spacefill          12       forest           30     0.90              0.87             0.733</span></span>
+<span><span class="co">#&gt;  spacefill          18       forest           30     1.00              0.97             0.733</span></span>
+<span><span class="co">#&gt;  spacefill          24       forest           30     1.00              1.00             0.967</span></span>
+<span><span class="co">#&gt;     random          12 forest_slope           60     0.97              0.12             0.167</span></span>
+<span><span class="co">#&gt;     random          18 forest_slope           60     0.98              0.35             0.150</span></span>
+<span><span class="co">#&gt;     random          24 forest_slope           60     1.00              0.43             0.117</span></span>
+<span><span class="co">#&gt;  spacefill          12 forest_slope           30     0.90              0.10             0.167</span></span>
+<span><span class="co">#&gt;  spacefill          18 forest_slope           30     0.97              0.23             0.267</span></span>
+<span><span class="co">#&gt;  spacefill          24 forest_slope           30     1.00              0.27             0.033</span></span></code></pre></div>
 <p><strong>How to read the scenario table.</strong>
 <code>n_replicates</code> is the denominator of every rate in its row,
 so read it first. Space-filling selection is deterministic: each sample
@@ -276,11 +280,11 @@ design and differ only through their simulated draws.</p>
 assessment, not rows to discard. Here it ranges from 0.90 to 1.00 across
 all rows. <code>conductance_power</code> is the fraction of replicates
 whose fitted surface correlates with the generating surface above 0.9.
-For the <code>forest</code> model with space-filling designs it is 0.77,
-1.00, and 1.00 at 12, 18, and 24 ponds. Slope has no generating effect,
+For the <code>forest</code> model with space-filling designs it is 0.87,
+0.97, and 1.00 at 12, 18, and 24 ponds. Slope has no generating effect,
 so <code>selected_AIC_rate</code> shows how often AIC prefers unneeded
 structure: with space-filling designs the <code>forest_slope</code>
-model ranks first in 0.20, 0.17, and 0.10 of replicates at the three
+model ranks first in 0.17, 0.27, and 0.03 of replicates at the three
 sample sizes.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Parameter-level summary for the forest coefficient (generating value 0.6).</span></span>
@@ -292,66 +296,59 @@ sample sizes.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">recovery</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">recovery</span><span class="op">$</span><span class="va">model</span>, <span class="va">recovery</span><span class="op">$</span><span class="va">strategy</span>, <span class="va">recovery</span><span class="op">$</span><span class="va">sample_size</span><span class="op">)</span>, <span class="op">]</span>,</span>
 <span>      digits <span class="op">=</span> <span class="fl">2</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   strategy sample_size        model n_replicates power coverage    bias rmse mc_se</span></span>
-<span><span class="co">#&gt;     random          12       forest           60  0.65     0.95 -0.0039 0.27 0.062</span></span>
-<span><span class="co">#&gt;     random          18       forest           60  0.97     0.97  0.0308 0.17 0.023</span></span>
-<span><span class="co">#&gt;     random          24       forest           60  1.00     0.95  0.0179 0.19 0.000</span></span>
-<span><span class="co">#&gt;  spacefill          12       forest           30  0.40     0.77  0.4169 1.30 0.089</span></span>
-<span><span class="co">#&gt;  spacefill          18       forest           30  0.93     1.00  0.0251 0.19 0.046</span></span>
-<span><span class="co">#&gt;  spacefill          24       forest           30  1.00     0.93 -0.0070 0.15 0.000</span></span>
-<span><span class="co">#&gt;     random          12 forest_slope           60  0.68     0.92 -0.0010 0.36 0.060</span></span>
-<span><span class="co">#&gt;     random          18 forest_slope           60  0.97     0.97  0.0247 0.16 0.023</span></span>
-<span><span class="co">#&gt;     random          24 forest_slope           60  1.00     0.98  0.0142 0.19 0.000</span></span>
-<span><span class="co">#&gt;  spacefill          12 forest_slope           30  0.20     0.80  0.4309 1.70 0.073</span></span>
-<span><span class="co">#&gt;  spacefill          18 forest_slope           30  0.83     1.00  0.0783 0.29 0.068</span></span>
-<span><span class="co">#&gt;  spacefill          24 forest_slope           30  1.00     0.97 -0.0033 0.14 0.000</span></span></code></pre></div>
+<span><span class="co">#&gt;     random          12       forest           60  0.47     0.95  0.0224 0.50 0.064</span></span>
+<span><span class="co">#&gt;     random          18       forest           60  0.92     0.93  0.0323 0.19 0.036</span></span>
+<span><span class="co">#&gt;     random          24       forest           60  1.00     0.97  0.0063 0.12 0.000</span></span>
+<span><span class="co">#&gt;  spacefill          12       forest           30  0.20     0.77  0.0362 0.48 0.073</span></span>
+<span><span class="co">#&gt;  spacefill          18       forest           30  0.70     0.87  0.1743 0.99 0.084</span></span>
+<span><span class="co">#&gt;  spacefill          24       forest           30  0.97     1.00  0.0033 0.12 0.033</span></span>
+<span><span class="co">#&gt;     random          12 forest_slope           60  0.47     0.92  0.0722 0.69 0.064</span></span>
+<span><span class="co">#&gt;     random          18 forest_slope           60  0.93     0.97  0.0380 0.19 0.032</span></span>
+<span><span class="co">#&gt;     random          24 forest_slope           60  1.00     0.98  0.0045 0.12 0.000</span></span>
+<span><span class="co">#&gt;  spacefill          12 forest_slope           30  0.20     0.90  0.1195 0.55 0.073</span></span>
+<span><span class="co">#&gt;  spacefill          18 forest_slope           30  0.63     0.83 -0.0065 0.23 0.088</span></span>
+<span><span class="co">#&gt;  spacefill          24 forest_slope           30  0.97     1.00 -0.0020 0.12 0.033</span></span></code></pre></div>
 <p><strong>How to read the parameter table.</strong> Each row describes
 the forest coefficient under one design and one fitted model.
 <code>power</code> is the fraction of replicates that detect the
 generating sign at the 0.05 level, and <code>coverage</code> is the
 fraction of intervals that contain 0.6. For the <code>forest</code>
-model with space-filling designs, power is 0.40, 0.93, and 1.00 at 12,
-18, and 24 ponds, with coverage of 0.77, 1.00, and 0.93. The same model
-with random designs has power of 0.65 and 0.97 at 12 and 18 ponds. Root
+model with space-filling designs, power is 0.20, 0.70, and 0.97 at 12,
+18, and 24 ponds, with coverage of 0.77, 0.87, and 1.00. The same model
+with random designs has power of 0.47 and 0.92 at 12 and 18 ponds. Root
 mean squared error for the space-filling <code>forest</code> rows is
-1.30, 0.19, and 0.15.</p>
+0.48, 0.99, and 0.12.</p>
 <p>The <code>mc_se</code> column is
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi>B</mi></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{p(1-p)/B}</annotation></semantics></math>,
 with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>
-taken from <code>n_replicates</code>. Its largest value here is 0.089,
+taken from <code>n_replicates</code>. Its largest value here is 0.088,
 so this reduced sweep cannot resolve differences in power smaller than
 about 0.18 (two standard errors). Treat smaller gaps between rows as
 noise, and increase <code>nsim</code> before you rank designs that
 close.</p>
 <p><strong>What the sweep says about the opening question.</strong>
-Under these declared assumptions, 12 ponds are too few. Either strategy
-detects the forest association in about two thirds of replicates or
-fewer, and the space-filling design at 12 ponds also loses fits, covers
-the true value less often than the nominal 95%, and has a much larger
-error than any other row, which signals unstable estimates. At 18 and 24
-ponds power exceeds 0.9, and the gap between those two sizes is within
-Monte Carlo error. Of the three designs, 18 ponds is therefore the
-smallest that recovers this association reliably. That answer holds only
-for this effect size, this <code>nu</code>, and a correctly specified
-model, so repeat the sweep across the plausible range of each before you
-commit field effort.</p>
-<p><strong>Why the 12-pond space-filling row looks worse.</strong> The
-row describes one design, not the strategy. Space-filling selection
-keeps the 12 ponds that are farthest apart (median nearest-neighbor
-distance about 2.3 km, against about 1.4 km for a random draw of 12),
-and widely separated ponds share little covariance for the forest
-coefficient to explain. A follow-up run of 150 responses for this design
-gave a median estimate of 0.62, close to the generating 0.6, with a few
-weakly identified fits far in the right tail whose intervals were
-correspondingly wide. Those few fits produce the large bias and error.
-Single random designs of 12 ponds vary as much: in 12 random designs
-with 30 responses each, error ranged from 0.21 to 1.30 and fit rate from
-0.90 to 1.00. The pooled <code>random</code> row averages over that
-variation, and the space-filling row cannot. Use <code>n_designs</code>
-greater than 1 to see between-design variation for random selection, and
-do not read one row as a verdict on a strategy.</p>
+Under these declared assumptions, 12 ponds are too few: the
+<code>forest</code> model detects the association in 0.20 of replicates
+with the space-filling design and 0.47 with random designs. The smallest
+sample size whose power exceeds 0.9 is 18 ponds for random designs and
+24 ponds for the space-filling design. That answer holds only for this
+effect size, this <code>nu</code>, and a correctly specified model, so
+repeat the sweep across the plausible range of each before you commit
+field effort.</p>
+<p><strong>Why one space-filling row can stand out.</strong> Each
+space-filling row describes one design, not the strategy. Space-filling
+selection keeps the ponds that are farthest apart (for 12 ponds, a
+median nearest-neighbor distance of about 2.3 km, against about 1.4 km
+for a random draw), and widely separated ponds share little covariance
+for the forest coefficient to explain. A few weakly identified fits with
+wide intervals can then dominate the row’s bias and error. The pooled
+<code>random</code> rows average over several designs, and the
+space-filling rows cannot. Use <code>n_designs</code> greater than 1 to
+see between-design variation for random selection, and do not read one
+row as a verdict on a strategy.</p>
 <p><strong>What the sweep cost.</strong> It fitted 540 models (3 sample
-sizes, 90 simulated responses each, 2 candidate models) in about 14
+sizes, 90 simulated responses each, 2 candidate models) in about 10
 minutes on one core of the machine that built this guide. The same call
 with <code>nsim = 200</code> fits 3,600 models and takes roughly seven
 times as long. Start with <code>nsim = 5</code> to check runtime and
@@ -371,22 +368,31 @@ failures, then increase replication.</p>
 <tbody>
 <tr class="odd">
 <td><code>n_replicates</code></td>
-<td>Number of fits behind each rate in the row</td>
-<td>How precise is every other column?</td>
+<td>Number of attempted fits</td>
+<td>How many attempts contribute to power?</td>
 </tr>
 <tr class="even">
 <td><code>fit_rate</code></td>
-<td>Fraction of attempted fits that converge</td>
-<td>Is the proposed design numerically usable?</td>
+<td>Fraction of attempts with usable fits</td>
+<td>How often did both optimizations converge with an identified
+fit?</td>
 </tr>
 <tr class="odd">
+<td>
+<code>n_likelihood_eligible</code>,
+<code>n_surface_recovery_available</code>
+</td>
+<td>Counts with a comparable AIC and a usable surface correlation</td>
+<td>How many fits inform selection and surface recovery?</td>
+</tr>
+<tr class="even">
 <td>Parameter <code>power</code>
 </td>
 <td>Fraction of attempts detecting the generating sign at the stated
 threshold</td>
 <td>Is the specified association detected often enough?</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code>correct_sign_rate</code>, <code>significant_rate</code>
 </td>
@@ -394,23 +400,32 @@ threshold</td>
 significance</td>
 <td>Does low power come from wrong signs or wide intervals?</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>all_parameter_power</code></td>
 <td>Fraction of replicates detecting every generating parameter at
 once</td>
 <td>Is the whole specified model recovered?</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code>bias</code>, <code>rmse</code>
 </td>
 <td>Average signed error and root mean squared error</td>
 <td>Are estimates accurate as well as detectable?</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>coverage</code></td>
-<td>Fraction of available intervals containing the generating value</td>
-<td>Is uncertainty calibrated among the intervals being summarized?</td>
+<td>Fraction of attempts that produced an interval containing the
+generating value</td>
+<td>How often did both fitting and interval estimation succeed?</td>
+</tr>
+<tr class="odd">
+<td>
+<code>n_intervals</code>, <code>coverage_given_interval</code>
+</td>
+<td>Count of usable intervals and their coverage</td>
+<td>How often did the reported intervals cover the generating
+value?</td>
 </tr>
 <tr class="even">
 <td><code>conductance_power</code></td>
@@ -427,16 +442,23 @@ correlation threshold</td>
 <td>
 <code>selected_AIC_rate</code>, <code>selected_AICc_rate</code>
 </td>
-<td>Frequency a candidate ranks first in this candidate set</td>
+<td>Frequency a candidate ranks first among the candidates that
+fitted</td>
 <td>Does model comparison favor the generating association?</td>
+</tr>
+<tr class="odd">
+<td><code>n_selection_complete</code></td>
+<td>Replicates in which every candidate fitted</td>
+<td>Did a candidate win only because a competitor failed?</td>
 </tr>
 </tbody>
 </table>
-<p>Check denominators alongside these summaries. Failed or boundary fits
-count as non-detections in parameter power, while bias and coverage
-depend on available estimates and intervals. High nominal power with
-poor coverage is not a sound design. Surface correlation measures
-relative spatial pattern, not absolute conductance or movement.</p>
+<p>Failed or unidentified fits count as non-detections in parameter
+power. Bias and RMSE use available estimates. Read
+<code>n_intervals</code> with <code>coverage_given_interval</code> so
+failures to obtain an interval are visible. High nominal power with poor
+coverage is not a sound design. Surface correlation measures relative
+spatial pattern, not absolute conductance or movement.</p>
 </div>
 <div class="section level2">
 <h2 id="separate-data-information-from-assumed-precision">Separate data information from assumed precision<a class="anchor" aria-label="anchor" href="#separate-data-information-from-assumed-precision"></a>
@@ -459,13 +481,13 @@ the data. Compare the two explicitly:</p>
 <span>                     overstated <span class="op">=</span> <span class="va">overstated</span><span class="op">$</span><span class="va">parameter_summary</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">information</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"n_replicates"</span>, <span class="st">"fit_rate"</span>, <span class="st">"power"</span>, <span class="st">"coverage"</span>,</span>
 <span>                      <span class="st">"mean_estimate"</span>, <span class="st">"rmse"</span><span class="op">)</span><span class="op">]</span>, digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;            n_replicates fit_rate power coverage mean_estimate rmse</span></span>
-<span><span class="co">#&gt; matched              50        1  0.78     0.92         0.614 0.25</span></span>
-<span><span class="co">#&gt; overstated           50        1  1.00     0.38         0.614 0.25</span></span></code></pre></div>
+<span><span class="co">#&gt;            n_replicates fit_rate power coverage mean_estimate  rmse</span></span>
+<span><span class="co">#&gt; matched              50     0.96  0.78     0.88         0.625 0.252</span></span>
+<span><span class="co">#&gt; overstated           50     0.96  0.96     0.42         0.625 0.252</span></span></code></pre></div>
 <p><strong>How to read this comparison.</strong> Both runs use the same
 seed, so they fit the same 50 simulated responses. Assuming ten times
-the information changes power from 0.78 to 1.00 and coverage from 0.92
-to 0.38, while the mean estimate is 0.614 and 0.614. Overstated
+the information changes power from 0.78 to 0.96 and coverage from 0.88
+to 0.42, while the mean estimate is 0.625 and 0.625. Overstated
 precision narrows the intervals without moving the estimates, so compare
 recovery, coverage, and fitting success together. Neither setting
 establishes the effective <code>nu</code> of the bundled SNP panel.</p>

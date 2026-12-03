@@ -13,7 +13,7 @@ mlpe_covariates or wishart_covariates."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -136,7 +136,10 @@ environmental-mismatch measure.</p><dl><dt><code>"absdiff"</code></dt>
 <dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
 <dd><p>Logical.  If <code>TRUE</code>, standardize (z-score) site-level
 covariates before computing the pairwise transform.  Recommended when
-covariates are on different scales.</p></dd>
+covariates are on different scales. Either way, a covariate that is equal
+at every site stops with an error, because its coefficient could not be
+estimated. Site subsets made for cross-validation folds and landmark
+starts are exempt, since a covariate can be constant there by chance.</p></dd>
 
 </dl></div>
     <div class="section level2">

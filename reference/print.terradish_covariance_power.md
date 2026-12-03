@@ -50,7 +50,7 @@ not printed, because there is one row per parameter per scenario. Read
 them from `x$parameter_summary`. Power there is the proportion of
 simulations in which the coefficient was both correctly signed and
 significant, so it is the quantity to compare against a target such as
-0.8.
+0.8. Use `n_intervals` to interpret `coverage_given_interval`.
 
 ## See also
 
@@ -100,30 +100,33 @@ power                     # settings header plus the scenario summary
 #> Sample sizes: 8, 12 
 #> Strategies: spacefill 
 #> 
-#>   strategy sample_size model n_replicates  fit_rate conductance_power
-#>  spacefill           8 truth            3 0.6666667         0.3333333
-#>  spacefill          12 truth            3 0.6666667         0.6666667
-#>  mean_conductance_cor mean_conductance_spearman selected_AIC_rate
-#>             0.6990159                 0.8633940         0.6666667
-#>             0.9506108                 0.9770877         0.6666667
+#>   strategy sample_size model n_replicates  fit_rate n_likelihood_eligible
+#>  spacefill           8 truth            3 0.6666667                     2
+#>  spacefill          12 truth            3 0.6666667                     2
+#>  n_surface_recovery_available conductance_power mean_conductance_cor
+#>                             2         0.3333333            0.6990159
+#>                             2         0.6666667            0.9506108
+#>  mean_conductance_spearman n_selection_complete selected_AIC_rate
+#>                  0.8633940                    2         0.6666667
+#>                  0.9770877                    2         0.6666667
 #>  selected_AICc_rate mean_elapsed conductance_cor_threshold all_parameter_power
-#>           0.6666667        0.423                       0.9           0.0000000
-#>           0.6666667        0.352                       0.9           0.6666667
+#>           0.6666667    0.2490000                       0.9           0.0000000
+#>           0.6666667    0.3486667                       0.9           0.6666667
 power$parameter_summary   # per-coefficient power, bias, RMSE, coverage
 #>    strategy sample_size model   parameter true n_replicates  fit_rate     power
 #> 1 spacefill           8 truth    altitude -0.4            3 0.6666667 0.6666667
 #> 3 spacefill           8 truth forestcover  0.5            3 0.6666667 0.0000000
 #> 2 spacefill          12 truth    altitude -0.4            3 0.6666667 0.6666667
 #> 4 spacefill          12 truth forestcover  0.5            3 0.6666667 0.6666667
-#>   correct_sign_rate significant_rate  coverage mean_estimate        bias
-#> 1         0.6666667        0.6666667 0.6666667    -0.3894744  0.01052564
-#> 3         0.3333333        0.0000000 0.3333333     0.2998140 -0.20018597
-#> 2         0.6666667        0.6666667 0.6666667    -0.3662742  0.03372580
-#> 4         0.6666667        0.6666667 0.6666667     0.8087456  0.30874562
-#>         rmse
-#> 1 0.09776240
-#> 3 0.40398550
-#> 2 0.07919351
-#> 4 0.35208880
+#>   correct_sign_rate significant_rate  coverage n_intervals
+#> 1         0.6666667        0.6666667 0.6666667           2
+#> 3         0.3333333        0.0000000 0.3333333           2
+#> 2         0.6666667        0.6666667 0.6666667           2
+#> 4         0.6666667        0.6666667 0.6666667           2
+#>   coverage_given_interval mean_estimate        bias       rmse
+#> 1                     1.0    -0.3894744  0.01052564 0.09776240
+#> 3                     0.5     0.2998140 -0.20018597 0.40398550
+#> 2                     1.0    -0.3662742  0.03372580 0.07919351
+#> 4                     1.0     0.8087456  0.30874562 0.35208880
 # }
 ```

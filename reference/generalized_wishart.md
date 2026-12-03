@@ -48,9 +48,10 @@ generalized_wishart(
 - nu:
 
   One finite positive number describing effective Wishart information.
-  You must supply it; the fit does not estimate it. It is not the marker
-  count. See the effective-information section and report sensitivity
-  across plausible values with
+  You must supply it; the fit does not estimate it. The number of
+  markers is a common working choice, but it is not a validated
+  effective value. See the effective-information section and report
+  sensitivity across plausible values with
   [`terradish_rescale_nu`](https://wpeterman.github.io/terradish/reference/terradish_rescale_nu.md).
 
 - gradient:
@@ -195,13 +196,14 @@ omits Wald uncertainty for its log-scale nugget coordinate.
 
 For Wishart likelihoods, `nu` scales the log likelihood. Point estimates
 do not depend on it, but standard errors, likelihood-ratio tests, and
-information criteria do. It is a dispersion parameter that you set,
-rather than the number of markers. Linkage and the population history
-shared by loci can make effective information much smaller than the SNP
-count. In unpublished forward-time simulations run during development,
-standard errors at the SNP count were three to five times smaller than
-the spread among replicate histories. Those model-based errors
-understated uncertainty.
+information criteria do. It is a dispersion parameter that you set. The
+number of markers is a common working choice, but it is not a validated
+effective value: linkage and the population history shared by loci can
+make effective information much smaller than the SNP count. In
+unpublished forward-time simulations run during development, standard
+errors at the SNP count were three to five times smaller than the spread
+among replicate histories. Those model-based errors understated
+uncertainty.
 
 Use
 [`terradish_cv_folds`](https://wpeterman.github.io/terradish/reference/terradish_cv_folds.md)

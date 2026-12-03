@@ -12,7 +12,7 @@ and summaries returned by
 print(x, digits = max(3L, getOption("digits") - 3L), ...)
 
 # S3 method for class 'terradish'
-summary(object, conf.level = 0.95, ...)
+summary(object, conf.level = 0.95, seed = NULL, ...)
 
 # S3 method for class 'summary.terradish'
 print(
@@ -39,6 +39,9 @@ logLik(object, ...)
 
 # S3 method for class 'terradish'
 AIC(object, ..., k = 2)
+
+# S3 method for class 'terradish'
+BIC(object, ...)
 
 # S3 method for class 'terradish'
 residuals(object, ...)
@@ -74,6 +77,19 @@ residuals(object, ...)
   and [`plot()`](https://rspatial.github.io/terra/reference/plot.html)
   call it `quantile`.
 
+- seed:
+
+  Optional random seed.
+  [`simulate()`](https://rdrr.io/r/stats/simulate.html) uses it for its
+  draws, and
+  [`summary()`](https://rspatial.github.io/terra/reference/summary.html)
+  for the coefficient draws behind the spline peak support (see
+  [`spline_peak_summary`](https://wpeterman.github.io/terradish/reference/spline_peak_summary.md)).
+  When a seed is supplied, the method calls `set.seed(seed)` first. With
+  the default `NULL`, the method sets no seed and the draws continue the
+  current random-number stream. Neither method saves or restores the
+  stream.
+
 - signif.stars:
 
   Should significance stars be printed in coefficient tables?
@@ -91,16 +107,14 @@ residuals(object, ...)
 
   Number of simulated response matrices to generate.
 
-- seed:
-
-  Optional random seed used by
-  [`simulate()`](https://rdrr.io/r/stats/simulate.html).
-
 - method:
 
-  Simulation method. `"permutation"` is the only method: it adds the
-  residual matrix, with sites permuted jointly in rows and columns, to
-  the fitted response. Any other value stops with an error.
+  Simulation method. `"permutation"` permutes both site dimensions of
+  the residual matrix together and adds the fitted mean. `"parametric"`
+  draws under the fitted Gaussian or Wishart likelihood. Wishart draws
+  are made on centered site contrasts, the scale the likelihood fits,
+  with the fit's `nu`. The variance of a parametric distance draw
+  includes MLPE shared-site correlation when the model estimates it.
 
 - k:
 
@@ -122,14 +136,27 @@ residuals(object, ...)
   conductance surface), `phi_vcov`, `phi_at_bound` (flags for kernel
   weights at zero), `convergence`, `boundary` and
   `no_structure_boundary`, `loglik`, `df`, `aic`, `gradnorm`, `fcalls`,
-  `iters`, `diagnostics`, `call`, and `dim`. `ibe_ratio` holds the
+  `iters`, `diagnostics`, `call`, and `dim`. `nuisance_convergence`
+  records the final measurement optimization code. `inference` explains
+  unavailable or diagnostic Wald uncertainty. `ibe_ratio` holds the
   output of
   [`terradish_ibe_ratio`](https://wpeterman.github.io/terradish/reference/terradish_ibe_ratio.md)
   (zero rows without environmental terms). Gaussian scale fits add
   `sigma_table`, with one row per smoothing scale: the estimate and
   standard error in map units, the fitting bounds, and a `near_bound`
   flag for estimates within one percent of a bound. Spline fits add
-  `spline_monotonicity`.
+  `spline_monotonicity`, the shape of each fitted curve over the
+  focal-site covariate range, and `spline_peak`, the output of
+  [`spline_peak_summary`](https://wpeterman.github.io/terradish/reference/spline_peak_summary.md)
+  with its defaults: whether the curve has a unique interior maximum
+  (`interior_peak`), where (`peak_location`), the fraction of 500
+  coefficient draws that share one (`peak_draw_fraction`), whether that
+  fraction reaches 0.95 (`peak_supported`), and the spread of the
+  maximizing value across draws. A supported peak is a property of the
+  fitted association, not a habitat optimum. Supply `seed` for
+  reproducible draw fractions; without it, the draws continue the
+  current random-number stream. `starts` is the start record of
+  [`terradish_starts`](https://wpeterman.github.io/terradish/reference/terradish_starts.md).
 
 - [`coef()`](https://rdrr.io/r/stats/coef.html) returns a named numeric
   vector of fitted conductance coefficients on the log-conductance
@@ -141,7 +168,10 @@ residuals(object, ...)
 
 - [`simulate()`](https://rdrr.io/r/stats/simulate.html) returns a
   numeric response matrix for `nsim = 1`, or a three-dimensional array
-  with simulations along the third dimension otherwise.
+  with simulations along the third dimension otherwise. Permutations
+  carry an `admissibility` table with a reason for any draw outside the
+  likelihood support. For a custom measurement model with no recognized
+  family, support is not checked and `admissible` is `NA`.
 
 - [`anova()`](https://rdrr.io/r/stats/anova.html) returns a matrix of
   class `anova`, comparing two nested fits by log-likelihood, parameter
@@ -156,6 +186,16 @@ residuals(object, ...)
   where \\K\\ is the number of estimated parameters; the default `k = 2`
   gives Akaike's Information Criterion. Smaller values favor a fit when
   response and likelihood are comparable.
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html) uses the log of the number
+  of focal sites as its penalty. With multiple models both functions
+  return a data frame and verify a common response, likelihood, and
+  graph domain. Nonconverged candidates have missing criteria in that
+  table. For a single fit that did not converge in both optimizations,
+  [`AIC()`](https://rdrr.io/r/stats/AIC.html) and
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html) warn that the value is not
+  comparable with those of converged fits, and
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) carries a `status`
+  attribute that says so.
 
 - [`residuals()`](https://rdrr.io/r/stats/residuals.html) returns a
   numeric matrix of observed minus fitted responses, centered on both
@@ -204,22 +244,25 @@ site-centering matrix. Fitted covariance matrices retain their full
 
 [`anova()`](https://rdrr.io/r/stats/anova.html) is a likelihood-ratio
 test for nested conductance formulas fitted to the same response, sites,
-graph domain, conductance-model factory, and measurement model; Wishart
-fits must also use the same `nu`. Both fits must record successful outer
-and final nuisance convergence; missing diagnostics require refitting.
-The function checks formula-term nesting, but the analyst must still
-verify that the full measurement and conductance parameterization is
-substantively nested. Its chi-squared reference distribution assumes the
-tested parameters are regular interior parameters. It can be unreliable
-when a null value is on a parameter boundary or other regularity
-conditions fail; use a justified alternative or simulation calibration
-in those cases. One boundary case is handled automatically: when the
-larger model adds only Wishart environmental kernel weights (`lambda_*`,
-which are bounded at zero),
-[`anova()`](https://rdrr.io/r/stats/anova.html) warns and reports a
-chi-bar-square reference with binomial weights instead of the ordinary
-chi-square. The table heading names the reference distribution that was
-used.
+graph, conductance-model factory, and measurement model; Wishart fits
+must also use the same `nu`. Unlike
+[`aic_table`](https://wpeterman.github.io/terradish/reference/aic_table.md),
+which needs only a common graph domain, it requires the same covariate
+values, so fit both models to one graph. Both fits must record
+successful outer and final nuisance convergence and keep their model
+closures, and fits with missing diagnostics must be refit. The function
+checks formula-term nesting, but the analyst must still verify that the
+full measurement and conductance parameterization is substantively
+nested. Its chi-squared reference distribution assumes the tested
+parameters are regular interior parameters. It can be unreliable when a
+null value is on a parameter boundary or other regularity conditions
+fail; use a justified alternative or simulation calibration in those
+cases. One boundary case is handled automatically: when the larger model
+adds only Wishart environmental kernel weights (`lambda_*`, which are
+bounded at zero), [`anova()`](https://rdrr.io/r/stats/anova.html) warns
+and reports a chi-bar-square reference with binomial weights instead of
+the ordinary chi-square. The table heading names the reference
+distribution that was used.
 
 ## See also
 
@@ -228,7 +271,7 @@ for fitting,
 [`conductance`](https://wpeterman.github.io/terradish/reference/conductance.md)
 for the fitted surface as a raster,
 [`plot.terradish`](https://wpeterman.github.io/terradish/reference/plot.terradish.md)
-for the five diagnostic plot types,
+for the six diagnostic plot types,
 [`aic_table`](https://wpeterman.github.io/terradish/reference/aic_table.md)
 for ranking a model set, and
 [`mlpe_response_change`](https://wpeterman.github.io/terradish/reference/mlpe_response_change.md)
@@ -244,7 +287,8 @@ Other model fitting:
 [`terradish()`](https://wpeterman.github.io/terradish/reference/terradish.md),
 [`terradish_algorithm()`](https://wpeterman.github.io/terradish/reference/terradish_algorithm.md),
 [`terradish_distance()`](https://wpeterman.github.io/terradish/reference/terradish_distance.md),
-[`terradish_grid()`](https://wpeterman.github.io/terradish/reference/terradish_grid.md)
+[`terradish_grid()`](https://wpeterman.github.io/terradish/reference/terradish_grid.md),
+[`terradish_starts()`](https://wpeterman.github.io/terradish/reference/terradish_starts.md)
 
 ## Examples
 
@@ -277,6 +321,8 @@ fit                    # coefficients, log-likelihood, and AIC
 #> 
 #> Loglikelihood: 1495.046 (6 degrees freedom)   AIC: -2978.092 
 #> Convergence: converged | projected gradient: 1.93e-07 
+#> Final measurement optimization code: 0 
+#> Starts: 1 (1 converged) 
 summary(fit)           # adds standard errors, Wald tests, and the phi table
 #> Conductance surface with 2531 vertices (31 focal) estimated by maximum likelihood
 #> Call:   terradish(formula = Fst ~ altitude + forestcover, data = surface, 
@@ -288,7 +334,9 @@ summary(fit)           # adds standard errors, Wald tests, and the phi table
 #> Number of function calls: 19 
 #> Number of optimization steps: 6 
 #> Convergence: converged | projected gradient: 1.93e-07 
-#> Norm of gradient at MLE: 2.579786e-07 
+#> Final measurement optimization code: 0 
+#> Starts: 1 (1 converged) 
+#> Norm of gradient at MLE: 2.579735e-07 
 #> 
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
 #>        Estimate  Std. Error  Lower 95%  Upper 95%
@@ -321,22 +369,21 @@ exp(coef(fit))
 logLik(fit)            # carries a df attribute, so AIC()/BIC() work
 #> 'log Lik.' 1495.046 (df=6)
 AIC(fit)               # compare only fits using the same response and likelihood family
-#>       tau 
-#> -2978.092 
+#> [1] -2978.092
 head(fitted(fit)[, 1:4])     # fitted genetic distances
-#>              [,1]         [,2]        [,3]         [,4]
-#> [1,] -0.048999521 -0.005447103  0.14508089  0.040612727
-#> [2,] -0.005447103 -0.048999521  0.15684956  0.052361591
-#> [3,]  0.145080892  0.156849563 -0.04899952  0.091377571
-#> [4,]  0.040612727  0.052361591  0.09137757 -0.048999521
-#> [5,]  0.062776441  0.074524882  0.10982244  0.005662658
-#> [6,] -0.008355229  0.007553196  0.13834571  0.033749003
+#>              [,1]         [,2]       [,3]        [,4]
+#> [1,]  0.000000000 -0.005447103 0.14508089 0.040612727
+#> [2,] -0.005447103  0.000000000 0.15684956 0.052361591
+#> [3,]  0.145080892  0.156849563 0.00000000 0.091377571
+#> [4,]  0.040612727  0.052361591 0.09137757 0.000000000
+#> [5,]  0.062776441  0.074524882 0.10982244 0.005662658
+#> [6,] -0.008355229  0.007553196 0.13834571 0.033749003
 head(residuals(fit)[, 1:4])  # observed minus fitted
 #>              [,1]         [,2]        [,3]         [,4]
-#> [1,]  0.048999521  0.014693842 -0.04113520  0.007279262
-#> [2,]  0.014693842  0.048999521 -0.04828265 -0.003839283
-#> [3,] -0.041135203 -0.048282645  0.04899952 -0.038938063
-#> [4,]  0.007279262 -0.003839283 -0.03893806  0.048999521
+#> [1,]  0.000000000  0.014693842 -0.04113520  0.007279262
+#> [2,]  0.014693842  0.000000000 -0.04828265 -0.003839283
+#> [3,] -0.041135203 -0.048282645  0.00000000 -0.038938063
+#> [4,]  0.007279262 -0.003839283 -0.03893806  0.000000000
 #> [5,]  0.012324963  0.003186550 -0.04396978  0.032500892
 #> [6,]  0.036041844  0.024135824 -0.01236317  0.031867978
 
@@ -347,7 +394,7 @@ fit_int <- terradish(Fst ~ altitude * forestcover, data = surface,
 anova(fit, fit_int)
 #> Likelihood ratio test: chi-square (1 df)
 #> Null: ~ altitude + forestcover
-#> Alt: ~ altitude + forestcover + altitude:forestcover
+#> Alt: ~ altitude * forestcover
 #>      logLik Df  ChiSq Df(ChiSq)  Pr(>Chi)    
 #> Null 1495.0  6                               
 #> Alt  1510.6  7 31.124         1 2.421e-08 ***

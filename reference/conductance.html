@@ -11,7 +11,7 @@ stores its stack) or a matrix."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -166,9 +166,11 @@ the nuisance parameters <code>phi</code>.</p>
 support before conductance is evaluated. This constrains prediction to
 empirical covariate support among <code>x$demes</code> and can stabilize extreme
 tails when focal sampling is sparse.</p>
-<p>A no-structure fit leaves conductance coefficients unidentified and cannot
-produce a fitted conductance surface. Other nuisance-parameter boundaries
-do not by themselves prevent prediction.</p>
+<p>A uniform fit (<code>~1</code>) returns unit conductance and missing interval
+bounds. The <code>status</code> attribute explains the absence of estimated
+coefficients. A no-structure fit raises an informative condition because
+its conductance parameters are unidentified. Unusable curvature leaves
+the estimated surface available and records the reason in <code>status</code>.</p>
 <p>On a new graph, prediction reuses the fitted log-linear terms, spline knots
 and centers, or Gaussian smoothing parameters and post-smoothing scaling.
 It does not estimate new centers or scales on the prediction landscape.
@@ -186,7 +188,8 @@ supported for prediction to a new graph.</p>
 <code><a href="terradish_algorithm.html">terradish_algorithm()</a></code>,
 <code><a href="terradish_distance.html">terradish_distance()</a></code>,
 <code><a href="terradish_grid.html">terradish_grid()</a></code>,
-<code><a href="terradish_methods.html">terradish_methods</a></code></p></div>
+<code><a href="terradish_methods.html">terradish_methods</a></code>,
+<code><a href="terradish_starts.html">terradish_starts()</a></code></p></div>
     </div>
 
     <div class="section level2">

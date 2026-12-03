@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -305,7 +305,9 @@ slope and raises the log-likelihood by only 0.24, so it is this
 exception, not a second supported model. <code>full</code> trails (3.5
 units), and <code>uniform</code> has no support. <code>converged</code>
 is <code>TRUE</code> only when both optimizers finished, and
-<code>boundary</code> flags estimates at a limit.</p>
+<code>boundary</code> flags estimates at a limit. A candidate that did
+not converge stays in the table, listed last without a delta or
+weight.</p>
 <p>AICc and BIC use the 24 ponds, not the 276 pairs or 2,500 SNPs, as
 the sample size. Under both, <code>forest_slope</code> falls more than 2
 units behind <code>forest</code>. Neither corrects for an uncertain

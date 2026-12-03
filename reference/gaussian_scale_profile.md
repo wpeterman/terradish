@@ -31,9 +31,9 @@ gaussian_scale_profile(fit, layer, n = 25, level = 0.95)
 ## Value
 
 A list with layer, estimate, level, interval, grid, and fit. The grid
-contains scale values and profile log likelihoods. The returned fit
-stores the interval, so `confint(result$fit)` uses it at the matching
-level.
+contains scale values, profile log likelihoods, and refit counts. The
+returned fit stores the interval, so `confint(result$fit)` uses it at
+the matching level.
 
 ## Details
 
@@ -41,10 +41,18 @@ The interval is the connected likelihood-ratio support region containing
 the fitted estimate, using the one-degree-of-freedom chi-square cutoff.
 Grid crossings are refined by root finding. Increase `n` to check for
 additional support regions. Limits stop at the original bounds. At a
-boundary the usual chi-square calibration is an approximation. Failed
-optimizations stop the calculation instead of silently dropping profile
-points. Both conductance and final measurement-parameter convergence are
-required. This can be substantially slower than Wald intervals.
+boundary the usual chi-square calibration is an approximation.
+
+Each profile point is refit with the constraints and solver controls
+saved in the fit (`fit$fit_settings`). Fits from earlier versions lack
+these settings and must be refit first. The factory keeps a portable
+copy of the raster, so a full fit can be profiled after it is saved and
+reloaded. A stalled refit is retried from its last coefficients or from
+a nearby converged profile point. Every point requires both conductance
+and final measurement-parameter convergence. If the retries fail, the
+function stops with a `terradish_unavailable` condition that reports the
+scale and fitting status. Profiles can be substantially slower than Wald
+intervals.
 
 ## Worked example
 

@@ -24,10 +24,12 @@ scale_to_0_1(x)
 
 ## Value
 
-An object of the same class as `x` with values in `[0, 1]` (non-`NA`
-entries only).
+An object like `x`. Finite numeric values are in `[0, 1]`, and factor
+layers retain their categories. A packed raster returns a SpatRaster.
 
 ## Details
+
+Factor-valued raster layers keep their category codes and labels.
 
 The transformation applied to each element is \\(x - \min) / (\max -
 \min)\\, computed over non-`NA` values. `NA` values are propagated

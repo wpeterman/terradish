@@ -13,7 +13,7 @@ fold or held at their training estimates for predictive scoring."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,6 +93,7 @@ fold or held at their training estimates for predictive scoring.</p>
 <span>  cores <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  measurement_control <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nuisance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"reprofile"</span>, <span class="st">"fixed"</span><span class="op">)</span>,</span>
+<span>  retry_failed <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -160,7 +161,11 @@ inspected or resumed.</p></dd>
 
 <dt id="arg-resume">resume<a class="anchor" aria-label="anchor" href="#arg-resume"></a></dt>
 <dd><p>Logical. If <code>TRUE</code> and <code>checkpoint</code> exists, continue
-a compatible run without reevaluating completed formula-fold combinations.</p></dd>
+a compatible run without reevaluating completed formula-fold combinations.
+A checkpoint binds graph data, site order, response, folds, models,
+fitting controls, and <code>keep_fits</code>, but not <code>cores</code>. When any
+bound input changes, the error names it. Use a new file or
+<code>resume = FALSE</code> after such a change.</p></dd>
 
 
 <dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
@@ -177,6 +182,12 @@ for profiling nuisance parameters.</p></dd>
 <dd><p><code>"reprofile"</code> (default) estimates measurement parameters
 separately on each held-out block. <code>"fixed"</code> holds every measurement
 parameter, including environmental coefficients, at its training estimate.</p></dd>
+
+
+<dt id="arg-retry-failed">retry_failed<a class="anchor" aria-label="anchor" href="#arg-retry-failed"></a></dt>
+<dd><p>Logical. When resuming a compatible checkpoint, set
+to <code>TRUE</code> to reevaluate rows with a failed held-out score or
+baseline. Successful rows are reused.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -256,8 +267,9 @@ A failed uniform-baseline score is recorded separately: model scores remain
 usable, but baseline gains are unavailable for that fold.
 Models with failed folds receive
 NA totals and an explicit success count. Rankings use only folds successful
-for every model. Paired differences and their standard errors are descriptive;
-repeated folds share observations and are not independent replicates.</p>
+for every model. Paired differences, their standard errors, and the
+one-standard-error flag are descriptive, because folds within and across
+repetitions reuse sites and are not independent replicates.</p>
 <p><code>loglik_gain</code> is the trained model's held-out log-likelihood minus the
 uniform-conductance baseline log-likelihood. Larger values indicate improved
 prediction over that baseline. Raw log-likelihood and gain are comparable
@@ -281,6 +293,7 @@ for individual sampling, matched markers, and spatial prediction plots.</p>
 <p>Other inference and model comparison:
 <code><a href="aic_table.html">aic_table()</a></code>,
 <code><a href="mlpe_response_change.html">mlpe_response_change()</a></code>,
+<code><a href="spline_peak_summary.html">spline_peak_summary()</a></code>,
 <code><a href="terradish_folds.html">terradish_folds()</a></code>,
 <code><a href="terradish_ibe_ratio.html">terradish_ibe_ratio()</a></code>,
 <code><a href="terradish_inference.html">terradish_inference</a></code>,

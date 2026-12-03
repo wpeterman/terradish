@@ -82,6 +82,9 @@ Name the layers before scaling. The stored centers and scales are keyed
 by layer name, so renaming a raster after scaling leaves stale names in
 the `"terradish_scale"` attribute and breaks back-transformation.
 
+Factor-valued layers keep their category codes and labels. Scaling
+statistics and any reference scaling apply to numeric layers.
+
 ## See also
 
 [`scale_to_0_1`](https://wpeterman.github.io/terradish/reference/scale_to_0_1.md),

@@ -226,6 +226,7 @@ summary(fit_snp_mlpe_env)
 #> Number of function calls: 12
 #> Number of optimization steps: 5
 #> Convergence: converged | projected gradient: 4.08e-10
+#> Final measurement optimization code: 0
 #> Norm of gradient at MLE: 4.084646e-10
 #>
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
@@ -412,19 +413,19 @@ resistance.
 plot(fit_cov, type = "fit")
 ```
 
-![Observed and fitted covariance for the environmental-covariance
-example. Each point is a modeled covariance entry, not an independent
+![Observed and fitted contrast covariance for the
+environmental-covariance example. Each point is a modeled entry, not an
+independent
 replicate.](precomputed/v08-ibe-ibr-workflow-covariance-diagnostic-1.png)
 
-Observed and fitted covariance for the environmental-covariance example.
-Each point is a modeled covariance entry, not an independent replicate.
+Observed and fitted contrast covariance for the environmental-covariance
+example. Each point is a modeled entry, not an independent replicate.
 
 **How to read the plot.** This checks the combined graph and
-environmental covariance against the response. Pond variances (the
-diagonal) cluster apart from the between-pond covariances, and the blue
-line is a least-squares fit, not the 1:1 line. A forest
-`type = "marginal"` plot would show IBR conductance, not the hydroperiod
-effect, and
+environmental covariance against the response on centered site
+contrasts, the scale the Wishart likelihood fits. The blue line marks
+equality. A forest `type = "marginal"` plot would show IBR conductance,
+not the hydroperiod effect, and
 [`mlpe_response_change()`](https://wpeterman.github.io/terradish/reference/mlpe_response_change.md)
 applies only to MLPE fits.
 

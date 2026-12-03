@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -368,6 +368,7 @@ generating effect.</p>
 <span><span class="co">#&gt; Number of function calls: 12</span></span>
 <span><span class="co">#&gt; Number of optimization steps: 5</span></span>
 <span><span class="co">#&gt; Convergence: converged | projected gradient: 4.08e-10</span></span>
+<span><span class="co">#&gt; Final measurement optimization code: 0</span></span>
 <span><span class="co">#&gt; Norm of gradient at MLE: 4.084646e-10</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):</span></span>
@@ -535,17 +536,16 @@ are more genetically different at the same landscape resistance.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_cov</span>, type <span class="op">=</span> <span class="st">"fit"</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="precomputed/v08-ibe-ibr-workflow-covariance-diagnostic-1.png" alt="Observed and fitted covariance for the environmental-covariance example. Each point is a modeled covariance entry, not an independent replicate."><div class="figcaption">Observed and fitted covariance for the
-environmental-covariance example. Each point is a modeled covariance
-entry, not an independent replicate.</div>
+<img src="precomputed/v08-ibe-ibr-workflow-covariance-diagnostic-1.png" alt="Observed and fitted contrast covariance for the environmental-covariance example. Each point is a modeled entry, not an independent replicate."><div class="figcaption">Observed and fitted contrast covariance for the
+environmental-covariance example. Each point is a modeled entry, not an
+independent replicate.</div>
 </div>
 <p><strong>How to read the plot.</strong> This checks the combined graph
-and environmental covariance against the response. Pond variances (the
-diagonal) cluster apart from the between-pond covariances, and the blue
-line is a least-squares fit, not the 1:1 line. A forest
-<code>type = "marginal"</code> plot would show IBR conductance, not the
-hydroperiod effect, and <code><a href="../reference/mlpe_response_change.html">mlpe_response_change()</a></code> applies only
-to MLPE fits.</p>
+and environmental covariance against the response on centered site
+contrasts, the scale the Wishart likelihood fits. The blue line marks
+equality. A forest <code>type = "marginal"</code> plot would show IBR
+conductance, not the hydroperiod effect, and
+<code><a href="../reference/mlpe_response_change.html">mlpe_response_change()</a></code> applies only to MLPE fits.</p>
 </div>
 <div class="section level2">
 <h2 id="validate-an-environmental-extension-within-one-family">Validate an environmental extension within one family<a class="anchor" aria-label="anchor" href="#validate-an-environmental-extension-within-one-family"></a>

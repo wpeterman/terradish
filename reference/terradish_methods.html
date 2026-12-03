@@ -9,7 +9,7 @@ and summaries returned by summary()."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,7 +77,7 @@ and summaries returned by <code><a href="https://rdrr.io/r/base/summary.html" cl
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fl">3L</span>, <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"digits"</span><span class="op">)</span> <span class="op">-</span> <span class="fl">3L</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'terradish'</span></span>
-<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">object</span>, conf.level <span class="op">=</span> <span class="fl">0.95</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">object</span>, conf.level <span class="op">=</span> <span class="fl">0.95</span>, seed <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'summary.terradish'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span></span>
@@ -104,6 +104,9 @@ and summaries returned by <code><a href="https://rdrr.io/r/base/summary.html" cl
 <span></span>
 <span><span class="co"># S3 method for class 'terradish'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span>, k <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'terradish'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'terradish'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
@@ -137,6 +140,15 @@ the fitted conductance surface. <code><a href="https://rdrr.io/r/stats/confint.h
 <code>quantile</code>.</p></dd>
 
 
+<dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
+<dd><p>Optional random seed. <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> uses it for its
+draws, and <code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code> for the coefficient draws behind the spline
+peak support (see <code><a href="spline_peak_summary.html">spline_peak_summary</a></code>). When a seed is
+supplied, the method calls <code>set.seed(seed)</code> first. With the default
+<code>NULL</code>, the method sets no seed and the draws continue the current
+random-number stream. Neither method saves or restores the stream.</p></dd>
+
+
 <dt id="arg-signif-stars">signif.stars<a class="anchor" aria-label="anchor" href="#arg-signif-stars"></a></dt>
 <dd><p>Should significance stars be printed in coefficient
 tables?</p></dd>
@@ -155,15 +167,14 @@ focal-site block of the generalized inverse of the graph Laplacian).</p></dd>
 <dd><p>Number of simulated response matrices to generate.</p></dd>
 
 
-<dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Optional random seed used by <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code>.</p></dd>
-
-
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p>Simulation method. <code>"permutation"</code> is the only
-method: it adds the residual matrix, with sites permuted jointly in
-rows and columns, to the fitted response. Any other value stops with an
-error.</p></dd>
+<dd><p>Simulation method. <code>"permutation"</code> permutes both site
+dimensions of the residual matrix together and adds the fitted mean.
+<code>"parametric"</code> draws under the fitted Gaussian or Wishart likelihood.
+Wishart draws are made on centered site contrasts, the scale the
+likelihood fits, with the fit's <code>nu</code>. The variance of a parametric
+distance draw includes
+MLPE shared-site correlation when the model estimates it.</p></dd>
 
 
 <dt id="arg-k">k<a class="anchor" aria-label="anchor" href="#arg-k"></a></dt>
@@ -185,12 +196,25 @@ error.</p></dd>
     weights at zero), <code>convergence</code>, <code>boundary</code> and
     <code>no_structure_boundary</code>, <code>loglik</code>, <code>df</code>, <code>aic</code>,
     <code>gradnorm</code>, <code>fcalls</code>, <code>iters</code>, <code>diagnostics</code>,
-    <code>call</code>, and <code>dim</code>. <code>ibe_ratio</code> holds the output of
+    <code>call</code>, and <code>dim</code>. <code>nuisance_convergence</code> records the
+    final measurement optimization code. <code>inference</code> explains
+    unavailable or diagnostic Wald uncertainty. <code>ibe_ratio</code> holds the output of
     <code><a href="terradish_ibe_ratio.html">terradish_ibe_ratio</a></code> (zero rows without environmental
     terms). Gaussian scale fits add <code>sigma_table</code>, with one row per
     smoothing scale: the estimate and standard error in map units, the
     fitting bounds, and a <code>near_bound</code> flag for estimates within one
-    percent of a bound. Spline fits add <code>spline_monotonicity</code>.</p></li>
+    percent of a bound. Spline fits add <code>spline_monotonicity</code>, the
+    shape of each fitted curve over the focal-site covariate range, and
+    <code>spline_peak</code>, the output of <code><a href="spline_peak_summary.html">spline_peak_summary</a></code>
+    with its defaults: whether the curve has a unique interior maximum
+    (<code>interior_peak</code>), where (<code>peak_location</code>), the fraction of
+    500 coefficient draws that share one (<code>peak_draw_fraction</code>),
+    whether that fraction reaches 0.95 (<code>peak_supported</code>), and the
+    spread of the maximizing value across draws. A supported peak is a
+    property of the fitted association, not a habitat optimum. Supply
+    <code>seed</code> for reproducible draw fractions; without it, the draws
+    continue the current random-number stream.
+    <code>starts</code> is the start record of <code><a href="terradish_starts.html">terradish_starts</a></code>.</p></li>
 <li><p><code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> returns a named numeric vector of fitted conductance
     coefficients on the log-conductance scale, or an empty vector when
     they are unidentified.</p></li>
@@ -199,7 +223,10 @@ error.</p></dd>
     <code>type</code>.</p></li>
 <li><p><code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> returns a numeric response matrix for
     <code>nsim = 1</code>, or a three-dimensional array with simulations along
-    the third dimension otherwise.</p></li>
+    the third dimension otherwise. Permutations carry an
+    <code>admissibility</code> table with a reason for any draw outside the
+    likelihood support. For a custom measurement model with no recognized
+    family, support is not checked and <code>admissible</code> is <code>NA</code>.</p></li>
 <li><p><code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> returns a matrix of class <code>anova</code>, comparing
     two nested fits by log-likelihood, parameter count, likelihood-ratio
     statistic, and its reference-distribution p-value.</p></li>
@@ -209,7 +236,14 @@ error.</p></dd>
 <li><p><code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> returns \(-2\ell + kK\), where \(K\) is the number
     of estimated parameters; the default <code>k = 2</code> gives Akaike's
     Information Criterion. Smaller values favor a fit when response and
-    likelihood are comparable.</p></li>
+    likelihood are comparable. <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> uses the log of the number
+    of focal sites as its penalty. With multiple models both functions
+    return a data frame and verify a common response, likelihood, and graph
+    domain. Nonconverged candidates have missing criteria in that table.
+    For a single fit that did not converge in both optimizations,
+    <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> warn that the value is not comparable
+    with those of converged fits, and <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> carries a
+    <code>status</code> attribute that says so.</p></li>
 <li><p><code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> returns a numeric matrix of observed minus
     fitted responses, centered on both site dimensions for
     covariance-response models.</p></li>
@@ -242,10 +276,13 @@ Covariance-response residuals are centered on both site dimensions:
 \(H(S-\Sigma)H\), where \(H\) is the site-centering matrix. Fitted
 covariance matrices retain their full \(n\times n\) form.</p>
 <p><code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> is a likelihood-ratio test for nested conductance formulas
-fitted to the same response, sites, graph domain, conductance-model factory,
+fitted to the same response, sites, graph, conductance-model factory,
 and measurement model; Wishart fits must also use the same
-<code>nu</code>. Both fits must record successful outer and final nuisance
-convergence; missing diagnostics require refitting. The function checks
+<code>nu</code>. Unlike <code><a href="aic_table.html">aic_table</a></code>, which needs only a common graph
+domain, it requires the same covariate values, so fit both models to one
+graph. Both fits must record successful outer and final nuisance
+convergence and keep their model closures, and fits with missing
+diagnostics must be refit. The function checks
 formula-term nesting, but the analyst must
 still verify that the full measurement and conductance parameterization is
 substantively nested. Its chi-squared reference distribution assumes the
@@ -261,7 +298,7 @@ table heading names the reference distribution that was used.</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="terradish.html">terradish</a></code> for fitting, <code><a href="conductance.html">conductance</a></code> for
-  the fitted surface as a raster, <code><a href="plot.terradish.html">plot.terradish</a></code> for the five
+  the fitted surface as a raster, <code><a href="plot.terradish.html">plot.terradish</a></code> for the six
   diagnostic plot types, <code><a href="aic_table.html">aic_table</a></code> for ranking a model set,
   and <code><a href="mlpe_response_change.html">mlpe_response_change</a></code> for putting an MLPE covariate
   association on the response scale.  See
@@ -274,7 +311,8 @@ table heading names the reference distribution that was used.</p>
 <code><a href="terradish.html">terradish()</a></code>,
 <code><a href="terradish_algorithm.html">terradish_algorithm()</a></code>,
 <code><a href="terradish_distance.html">terradish_distance()</a></code>,
-<code><a href="terradish_grid.html">terradish_grid()</a></code></p></div>
+<code><a href="terradish_grid.html">terradish_grid()</a></code>,
+<code><a href="terradish_starts.html">terradish_starts()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -307,6 +345,8 @@ table heading names the reference distribution that was used.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Loglikelihood: 1495.046 (6 degrees freedom)   AIC: -2978.092 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Convergence: converged | projected gradient: 1.93e-07 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Final measurement optimization code: 0 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Starts: 1 (1 converged) </span>
 <span class="r-in"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>           <span class="co"># adds standard errors, Wald tests, and the phi table</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Conductance surface with 2531 vertices (31 focal) estimated by maximum likelihood</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call:   terradish(formula = Fst ~ altitude + forestcover, data = surface, </span>
@@ -318,7 +358,9 @@ table heading names the reference distribution that was used.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Number of function calls: 19 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Number of optimization steps: 6 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Convergence: converged | projected gradient: 1.93e-07 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Norm of gradient at MLE: 2.579786e-07 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Final measurement optimization code: 0 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Starts: 1 (1 converged) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Norm of gradient at MLE: 2.579735e-07 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        Estimate  Std. Error  Lower 95%  Upper 95%</span>
@@ -351,22 +393,21 @@ table heading names the reference distribution that was used.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>            <span class="co"># carries a df attribute, so AIC()/BIC() work</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 'log Lik.' 1495.046 (df=6)</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>               <span class="co"># compare only fits using the same response and likelihood family</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       tau </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> -2978.092 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -2978.092</span>
 <span class="r-in"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span>     <span class="co"># fitted genetic distances</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              [,1]         [,2]        [,3]         [,4]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] -0.048999521 -0.005447103  0.14508089  0.040612727</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] -0.005447103 -0.048999521  0.15684956  0.052361591</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]  0.145080892  0.156849563 -0.04899952  0.091377571</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  0.040612727  0.052361591  0.09137757 -0.048999521</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [5,]  0.062776441  0.074524882  0.10982244  0.005662658</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [6,] -0.008355229  0.007553196  0.13834571  0.033749003</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              [,1]         [,2]       [,3]        [,4]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  0.000000000 -0.005447103 0.14508089 0.040612727</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] -0.005447103  0.000000000 0.15684956 0.052361591</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]  0.145080892  0.156849563 0.00000000 0.091377571</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  0.040612727  0.052361591 0.09137757 0.000000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5,]  0.062776441  0.074524882 0.10982244 0.005662658</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [6,] -0.008355229  0.007553196 0.13834571 0.033749003</span>
 <span class="r-in"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span>  <span class="co"># observed minus fitted</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              [,1]         [,2]        [,3]         [,4]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  0.048999521  0.014693842 -0.04113520  0.007279262</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.014693842  0.048999521 -0.04828265 -0.003839283</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] -0.041135203 -0.048282645  0.04899952 -0.038938063</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  0.007279262 -0.003839283 -0.03893806  0.048999521</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  0.000000000  0.014693842 -0.04113520  0.007279262</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.014693842  0.000000000 -0.04828265 -0.003839283</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] -0.041135203 -0.048282645  0.00000000 -0.038938063</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  0.007279262 -0.003839283 -0.03893806  0.000000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [5,]  0.012324963  0.003186550 -0.04396978  0.032500892</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [6,]  0.036041844  0.024135824 -0.01236317  0.031867978</span>
 <span class="r-in"><span></span></span>
@@ -377,7 +418,7 @@ table heading names the reference distribution that was used.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fit_int</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Likelihood ratio test: chi-square (1 df)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Null: ~ altitude + forestcover</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Alt: ~ altitude + forestcover + altitude:forestcover</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Alt: ~ altitude * forestcover</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      logLik Df  ChiSq Df(ChiSq)  Pr(&gt;Chi)    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Null 1495.0  6                               </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Alt  1510.6  7 31.124         1 2.421e-08 ***</span>

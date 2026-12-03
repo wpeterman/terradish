@@ -9,7 +9,7 @@ dispatch to plot.terradish."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,12 +92,14 @@ dispatch to <code><a href="plot.terradish.html">plot.terradish</a></code>.</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A plot object that is returned visibly so base R auto-printing works as
-expected:</p><ul><li><p><code>"fit"</code>: a <code>ggplot</code> object with observed-vs-fitted
-    pairwise distances or genetic covariance, according to the response model.</p></li>
+expected:</p><ul><li><p><code>"fit"</code> and <code>"resistance"</code>: a <code>ggplot</code> object with
+    one point per site pair, plus each site's variance for covariance
+    responses.</p></li>
 <li><p><code>"surface"</code>, <code>"marginal"</code>, <code>"marginal_response"</code>,
     and <code>"sigma"</code>: either a single <code>ggplot</code> object (one panel) or
     a named list of <code>ggplot</code> objects (multiple panels), with one plot
-    per panel/covariate.</p></li>
+    per panel or covariate. A <code>status</code> attribute explains missing
+    intervals or diagnostic curvature when available.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

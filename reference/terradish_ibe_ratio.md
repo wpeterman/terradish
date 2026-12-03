@@ -25,8 +25,11 @@ terradish_ibe_ratio(fit)
 A data frame with covariate, ratio, SE, lower, upper, and family.
 Intervals use a 95 percent delta-method approximation based on the joint
 covariance of both coefficients, including fitted-conductance
-uncertainty. Fits without environmental terms return a zero-row data
-frame.
+uncertainty. When that information is singular or ill-conditioned, the
+ratios are kept with missing `SE` and limits, and the `"status"`
+attribute gives the reason. A fit that did not converge carries a
+diagnostic status. Fits without environmental terms return a zero-row
+data frame.
 
 ## Details
 
@@ -62,6 +65,7 @@ Evolution, 67, 3258–3273.
 Other inference and model comparison:
 [`aic_table()`](https://wpeterman.github.io/terradish/reference/aic_table.md),
 [`mlpe_response_change()`](https://wpeterman.github.io/terradish/reference/mlpe_response_change.md),
+[`spline_peak_summary()`](https://wpeterman.github.io/terradish/reference/spline_peak_summary.md),
 [`terradish_cv_folds()`](https://wpeterman.github.io/terradish/reference/terradish_cv_folds.md),
 [`terradish_folds()`](https://wpeterman.github.io/terradish/reference/terradish_folds.md),
 [`terradish_inference`](https://wpeterman.github.io/terradish/reference/terradish_inference.md),

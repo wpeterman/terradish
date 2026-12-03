@@ -13,7 +13,8 @@ terradish_distance(
   conductance_model = loglinear_conductance,
   conductance = TRUE,
   covariance = FALSE,
-  cores = 1L
+  cores = 1L,
+  theta_scale = c("external", "internal")
 )
 ```
 
@@ -21,7 +22,11 @@ terradish_distance(
 
 - theta:
 
-  A matrix of dimension (grid size) x (number of parameters)
+  A numeric matrix with one row per candidate and one column per
+  conductance parameter, or a data frame of the same shape. Named
+  columns are matched to the model, and a named vector is read as one
+  candidate. A uniform model (`~1`) takes a column of zeros or zero
+  columns.
 
 - formula:
 
@@ -52,10 +57,30 @@ terradish_distance(
 - cores:
 
   Number of worker processes to use. `1` evaluates the grid serially.
+  Workers receive the conductance model built in your session, but a
+  custom measurement model must not rely on objects in the global
+  environment, because workers start in fresh R sessions.
+
+- theta_scale:
+
+  Units of `theta`. The default `"external"` uses the units reported by
+  [`coef()`](https://rdrr.io/r/stats/coef.html), including map units for
+  Gaussian sigma. Use `"internal"` for values in optimizer units.
 
 ## Value
 
-A list of class `c("terradish_grid", "radish_grid")`:
+A list of class `c("terradish_grid", "radish_grid")`, with
+[`print()`](https://rdrr.io/r/base/print.html) and
+[`summary()`](https://rspatial.github.io/terra/reference/summary.html)
+methods as described in
+[`terradish_grid`](https://wpeterman.github.io/terradish/reference/terradish_grid.md):
+
+- status:
+
+  Data frame with one row per candidate. Its `status` column is `"OK"`
+  or `"ERROR"`, and `reason` gives the error message, such as
+  conductance too extreme for usable resistance distances. An `"ERROR"`
+  candidate has missing distances, and a warning flags it.
 
 - theta:
 
@@ -85,7 +110,8 @@ Other model fitting:
 [`terradish()`](https://wpeterman.github.io/terradish/reference/terradish.md),
 [`terradish_algorithm()`](https://wpeterman.github.io/terradish/reference/terradish_algorithm.md),
 [`terradish_grid()`](https://wpeterman.github.io/terradish/reference/terradish_grid.md),
-[`terradish_methods`](https://wpeterman.github.io/terradish/reference/terradish_methods.md)
+[`terradish_methods`](https://wpeterman.github.io/terradish/reference/terradish_methods.md),
+[`terradish_starts()`](https://wpeterman.github.io/terradish/reference/terradish_starts.md)
 
 ## Examples
 

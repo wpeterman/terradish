@@ -13,7 +13,7 @@ covariance matrix (a &quot;measurement model&quot;)."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -100,7 +100,8 @@ covariance matrix (a "measurement model").</p>
 <span>  approximation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"landmark"</span>, <span class="st">"coarse_raster"</span><span class="op">)</span>,</span>
 <span>  approximation_control <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  measurement_control <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  slim <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  slim <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  starts <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -109,9 +110,16 @@ covariance matrix (a "measurement model").</p>
 
 
 <dl><dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>A formula with an observed genetic distance or covariance
-matrix on the left-hand side and conductance covariates from <code>data</code> on
-the right-hand side.</p></dd>
+<dd><p>A formula with a genetic response on the left and raster
+predictors on the right. The response can be a square numeric matrix,
+a numeric Matrix object, or a <code>dist</code> object on the chosen
+measurement scale. Site labels, when supplied, must agree in order
+across the response, graph, and labeled environmental covariates.
+The response is read where the formula was created, as in
+<code><a href="https://rdrr.io/r/stats/model.frame.html" class="external-link">model.frame()</a></code>, and otherwise where <code>terradish()</code> is called.
+If both places define it with different values, the fit stops. Right-side
+variables must be raster layers of <code>data</code>; other objects in the
+formula environment may supply only constants, such as spline settings.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -135,7 +143,8 @@ the right-hand side.</p></dd>
 <dd><p>Effective Wishart degrees of freedom passed to measurement models
 that require it, such as <code><a href="generalized_wishart.html">generalized_wishart</a></code> and
 <code><a href="wishart_covariance.html">wishart_covariance</a></code>. It must be supplied and is not estimated.
-It controls effective information, not a marker count. Report sensitivity
+It sets effective information; the marker count is a common working
+choice but not a validated effective value. Report sensitivity
 across plausible values with <code><a href="terradish_rescale_nu.html">terradish_rescale_nu</a></code>.
 Ignored by non-Wishart measurement models.</p></dd>
 
@@ -143,8 +152,8 @@ Ignored by non-Wishart measurement models.</p></dd>
 <dt id="arg-theta">theta<a class="anchor" aria-label="anchor" href="#arg-theta"></a></dt>
 <dd><p>Optional starting values for the conductance parameters, on
 the scale reported by <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> (log conductance per unit of each
-covariate; map units for Gaussian <code>sigma.&lt;layer&gt;</code> terms) and in the
-order of the model terms. The default <code>NULL</code> uses the conductance
+covariate and map units for Gaussian <code>sigma.&lt;layer&gt;</code> terms). Names
+determine the order when supplied. The default <code>NULL</code> uses the conductance
 model's default start, which is zero for every log-linear coefficient.</p></dd>
 
 
@@ -154,9 +163,12 @@ model's default start, which is zero for every log-linear coefficient.</p></dd>
 by parameter array giving the first-order change in each conductance
 estimate per unit change in each entry of the response matrix, and
 <code>leverage$X</code>, the corresponding array for the spatial covariates
-(the change in each estimate per unit change in a covariate value at a
-graph vertex). Large absolute values flag observations or cells that
-drive an estimate. Unavailable for Gaussian scale-aware models.</p></dd>
+(the change in each estimate per unit change in a design column at a
+graph vertex). Dummy and spline columns use the fitted design scale.
+Large absolute values flag observations or cells that drive an estimate.
+Leverage is unavailable for Gaussian scale-aware models and for fits
+without conductance coefficients, and <code>leverage$status</code> gives the
+reason when either array is absent.</p></dd>
 
 
 <dt id="arg-nonnegative">nonnegative<a class="anchor" aria-label="anchor" href="#arg-nonnegative"></a></dt>
@@ -328,6 +340,18 @@ the returned fit, removing model closures and leverage arrays. Use this for
 durable storage only when later conductance prediction and model
 reevaluation are unnecessary.</p></dd>
 
+
+<dt id="arg-starts">starts<a class="anchor" aria-label="anchor" href="#arg-starts"></a></dt>
+<dd><p>Optional named list of starting points, each <code>NULL</code>
+(the model's default start) or a numeric vector on the scale of
+<code>theta</code>; <code><a href="terradish_starts.html">terradish_start_sets</a></code> builds one. The model is
+fitted once from each start with every other argument unchanged. The
+returned fit is the converged start (both optimizations at code 0) with
+the highest log likelihood; if none converged, it is the start with the
+highest log likelihood, with a warning. A start that stops with an error
+is recorded and skipped. Warnings from every start are shown. Cannot be
+combined with <code>theta</code>. The default <code>NULL</code> fits from one start.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -340,6 +364,10 @@ reevaluation are unnecessary.</p></dd>
   (see <code><a href="terradish_methods.html">terradish_methods</a></code>). The list elements are:</p>
 <dl><dt>call, formula</dt>
 <dd><p>The matched call and the model formula.</p></dd>
+
+  <dt>fit_settings</dt>
+<dd><p>Controls and constraints used for optimization.
+    Gaussian profiling uses these settings to reproduce the fitted model.</p></dd>
 
   <dt>dim</dt>
 <dd><p>Named vector with the number of graph vertices (raster cells),
@@ -380,9 +408,10 @@ reevaluation are unnecessary.</p></dd>
     used for the fit; <code><a href="conductance.html">conductance()</a></code> and <code><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot()</a></code> reuse them.</p></dd>
 
   <dt>comparison</dt>
-<dd><p>Measurement family, <code>nu</code>, graph fingerprint, and
-    response columns that <code><a href="aic_table.html">aic_table</a></code> and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> use to
-    check that fits are comparable.</p></dd>
+<dd><p>The measurement model and likelihood family,
+    <code>nu</code>, a copy and a checksum of the response, checksums of the
+    graph, and the measurement covariate names. <code><a href="aic_table.html">aic_table</a></code>
+    and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> use them to check that fits are comparable.</p></dd>
 
   <dt>cost, diagnostics, approximation</dt>
 <dd><p>Newton steps and function calls,
@@ -392,6 +421,10 @@ reevaluation are unnecessary.</p></dd>
   <dt>gaussian_scale_info, spline_monotonicity</dt>
 <dd><p>Metadata for Gaussian
     smoothing and spline conductance terms, or <code>NULL</code>.</p></dd>
+
+  <dt>starts</dt>
+<dd><p>Data frame recording each starting point, one row for a
+    fit from one start; see <code><a href="terradish_starts.html">terradish_starts</a></code>.</p></dd>
 
   <dt>leverage</dt>
 <dd><p>Leverage arrays for the response (<code>S</code>) and spatial
@@ -469,7 +502,10 @@ starting values. To keep the full-resolution cleanup deliberately short, pass
 range at the focal sites, including the number of derivative sign changes.
 A monotone curve increases or decreases throughout that range; a
 nonmonotone curve changes direction. This describes the fitted curve, not
-a confidence statement about its shape outside or within that range.</p>
+a confidence statement about its shape outside or within that range.
+<code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code> also reports whether the curve has a single interior
+peak, where it lies, and whether it persists across draws from the
+coefficient uncertainty; see <code><a href="spline_peak_summary.html">spline_peak_summary</a></code>.</p>
 <p><strong>Gaussian scale-aware conductance.</strong>
 <code><a href="gaussian_smoothed_loglinear_conductance.html">gaussian_smoothed_loglinear_conductance</a></code> can also use
 <code>approximation = "coarse_raster"</code>. In that case the Gaussian smoother is
@@ -497,7 +533,49 @@ convergence. Also inspect <code>fit$fit$subproblem$convergence</code> for nuisan
 optimization. Numerical convergence does not establish model adequacy.</p>
 <p>If a user-supplied starting point reaches a no-structure boundary, fitting
 retries the default starting point and keeps the better likelihood. Report
-starting-value sensitivity when distinct solutions remain plausible.</p>
+starting-value sensitivity when distinct solutions remain plausible:
+<code>starts</code> fits the model from several starting points and records
+each one.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="what-a-fit-records">What a fit records<a class="anchor" aria-label="anchor" href="#what-a-fit-records"></a></h2>
+
+
+<p>Every fit carries the evidence needed to judge whether its optimum can be
+trusted. Read these before the estimates.</p><dl><dt>Starts</dt>
+<dd><p><code><a href="terradish_starts.html">terradish_starts</a>(fit)</code> lists each starting
+    point with its convergence codes, log likelihood, largest projected
+    gradient, run time, and any error, and marks the one reported. A fit
+    from one start has one row. When several starts converge, compare
+    their log likelihoods: different optima mean the surface has more than
+    one local maximum.</p></dd>
+
+  <dt>Conductance optimization</dt>
+<dd><p><code>fit$convergence</code> gives the outer
+    optimizer's code (0 converged, 1 iteration limit, 2 stall or failed
+    line search), the stopping criterion, iterations, the largest absolute
+    projected gradient, whether an estimate sits on a bound, and whether a
+    restart from the default start was tried.</p></dd>
+
+  <dt>Nuisance optimization</dt>
+<dd><p><code>fit$fit$subproblem</code> records the inner
+    optimization of the measurement-model parameters at the final
+    estimate, including its convergence code
+    (<code>fit$fit$subproblem$convergence</code>, 0 means converged) and
+    iteration count.</p></dd>
+
+  <dt>Numerical solves</dt>
+<dd><p><code>fit$fit$solver_info</code> records the linear
+    solver of the final evaluation: for direct solves, the relative
+    residual of the graph solve and the number of refinement steps; for
+    AMG solves, the iterations and residual norms. <code>fit$diagnostics</code>
+    adds solver counts and timing. A direct solve whose relative residual
+    stays above <code>residual_tolerance</code> after refinement, or an AMG solve
+    that does not converge, stops the fit instead of returning a result.</p></dd>
+
+
+</dl><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code> show the convergence codes and the
+number of starts that converged.</p>
     </div>
     <div class="section level2">
     <h2 id="effective-wishart-information">Effective Wishart information<a class="anchor" aria-label="anchor" href="#effective-wishart-information"></a></h2>
@@ -505,10 +583,10 @@ starting-value sensitivity when distinct solutions remain plausible.</p>
 
 <p>For Wishart likelihoods, <code>nu</code> scales the log likelihood. Point
 estimates do not depend on it, but standard errors, likelihood-ratio tests,
-and information criteria do. It is a dispersion parameter that you set,
-rather than the number of markers. Linkage and the population history
-shared by loci can make effective information much smaller than the SNP
-count. In unpublished forward-time simulations run during development, standard
+and information criteria do. It is a dispersion parameter that you set.
+The number of markers is a common working choice, but it is not a
+validated effective value: linkage and the population history shared by
+loci can make effective information much smaller than the SNP count. In unpublished forward-time simulations run during development, standard
 errors at the SNP count were three to five times smaller than the spread
 among replicate histories. Those model-based errors understated uncertainty.</p>
 <p>Use <code><a href="terradish_cv_folds.html">terradish_cv_folds</a></code> to compare conductance formulas, and
@@ -545,7 +623,8 @@ landscape connectivity. Journal of the American Statistical Association,
 <code><a href="terradish_algorithm.html">terradish_algorithm()</a></code>,
 <code><a href="terradish_distance.html">terradish_distance()</a></code>,
 <code><a href="terradish_grid.html">terradish_grid()</a></code>,
-<code><a href="terradish_methods.html">terradish_methods</a></code></p></div>
+<code><a href="terradish_methods.html">terradish_methods</a></code>,
+<code><a href="terradish_starts.html">terradish_starts()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -587,7 +666,9 @@ landscape connectivity. Journal of the American Statistical Association,
 <span class="r-out co"><span class="r-pr">#&gt;</span> Number of function calls: 22 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Number of optimization steps: 6 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Convergence: converged | projected gradient: 4.82e-08 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Norm of gradient at MLE: 6.342084e-08 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Final measurement optimization code: 0 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Starts: 1 (1 converged) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Norm of gradient at MLE: 6.341307e-08 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        Estimate  Std. Error  Lower 95%  Upper 95%</span>
@@ -623,7 +704,7 @@ landscape connectivity. Journal of the American Statistical Association,
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fit_mlpe</span>, <span class="va">fit_mlpe_interaction</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Likelihood ratio test: chi-square (1 df)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Null: ~ altitude + forestcover</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Alt: ~ forestcover + altitude + forestcover:altitude</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Alt: ~ forestcover * altitude</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      logLik Df  ChiSq Df(ChiSq)  Pr(&gt;Chi)    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Null 1825.9  6                               </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Alt  1839.8  7 27.627         1 1.471e-07 ***</span>
@@ -648,15 +729,15 @@ landscape connectivity. Journal of the American Statistical Association,
 <span class="r-in"><span><span class="va">forestcover_class</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/values.html" class="external-link">values</a></span><span class="op">(</span><span class="va">forestcover</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>,</span></span>
 <span class="r-in"><span>                         breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">/</span><span class="fl">6</span>, <span class="fl">1</span><span class="op">/</span><span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">forestcover_cat</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/setValues.html" class="external-link">setValues</a></span><span class="op">(</span><span class="va">forestcover</span>,</span></span>
-<span class="r-in"><span>                                    <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">forestcover_class</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">forestcover_cat</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/is.bool.html" class="external-link">as.factor</a></span><span class="op">(</span><span class="va">forestcover_cat</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">RAT</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">forestcover_cat</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span></span>
-<span class="r-in"><span><span class="va">RAT</span><span class="op">$</span><span class="va">VALUE</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">forestcover_class</span><span class="op">)</span> <span class="co"># explicitly define level names</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">forestcover_cat</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">RAT</span></span></span>
+<span class="r-in"><span>                                    <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">forestcover_class</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># The label column after ID becomes the active category and names the levels.</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">forestcover_cat</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>ID <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>,</span></span>
+<span class="r-in"><span>                                      cover <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">forestcover_class</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">covariates_cat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">forestcover_cat</span>, <span class="va">covariates</span><span class="op">[[</span><span class="st">"altitude"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">covariates_cat</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"forestcover"</span>, <span class="st">"altitude"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">surface_cat</span> <span class="op">&lt;-</span> <span class="fu"><a href="conductance_surface.html">conductance_surface</a></span><span class="op">(</span><span class="va">covariates_cat</span>, <span class="va">coords</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Treating covariates "forestcover" as factors.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Coefficients for forestcover are contrasts against the first class.</span></span></span>
 <span class="r-in"><span><span class="va">fit_mlpe_cat</span> <span class="op">&lt;-</span> <span class="fu">terradish</span><span class="op">(</span><span class="va">Fst</span> <span class="op">~</span> <span class="va">forestcover</span> <span class="op">+</span> <span class="va">altitude</span>, <span class="va">surface_cat</span>,</span></span>
@@ -666,31 +747,35 @@ landscape connectivity. Journal of the American Statistical Association,
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call:   terradish(formula = Fst ~ forestcover + altitude, data = surface_cat, </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     measurement_model = mlpe)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Loglikelihood: 1824.911 (6 degrees freedom)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> AIC: -3637.823 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Loglikelihood: 1842.144 (7 degrees freedom)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> AIC: -3670.289 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Number of function calls: 22 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Number of optimization steps: 6 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Convergence: converged | projected gradient: 9.35e-08 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Norm of gradient at MLE: 1.010707e-07 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Number of function calls: 27 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Number of optimization steps: 7 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Convergence: converged | projected gradient: 1.87e-10 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Final measurement optimization code: 0 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Starts: 1 (1 converged) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Norm of gradient at MLE: 1.912295e-10 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        Estimate   Std. Error  Lower 95%  Upper 95%</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> alpha  -0.042416   0.008777   -0.059619  -0.025212</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> beta    0.474134   0.015981    0.442813   0.505456</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> tau     6.598406   0.171054    6.263146   6.933665</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> rho     0.729229   0.260313    0.219026   1.239433</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> alpha  -0.047771   0.009221   -0.065844  -0.029699</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> beta    0.477060   0.015438    0.446802   0.507318</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> tau     6.522591   0.183318    6.163294   6.881887</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> rho     0.944163   0.262310    0.430045   1.458282</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             Estimate Std. Error z value Pr(&gt;|z|)    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> forestcover   0.2105     0.1447   1.455    0.146    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> altitude     -0.4231     0.0634  -6.674 2.49e-11 ***</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                          Estimate Std. Error z value Pr(&gt;|z|)    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> forestcover(0.167,0.333]  1.53623    0.20899   7.351 1.97e-13 ***</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> forestcover(0.333,1]     -1.54693    0.48911  -3.163  0.00156 ** </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> altitude                 -0.52484    0.07798  -6.730 1.69e-11 ***</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Correlation of Coefficients:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          forestcover</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> altitude   0.1410089</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                      forestcover(0.167,0.333] forestcover(0.333,1]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> forestcover(0.333,1]              -0.40649802                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> altitude                          -0.01048478           0.62714766</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

@@ -106,9 +106,9 @@ terradish_solver_benchmark(
   n_replicates = 1
 )
 #>   solver  factorization solve_backend replicate n_vertices n_rhs setup_time
-#> 1 direct simplicial_ldl        matrix         1      22443    34      0.054
-#> 2 direct  simplicial_ll        matrix         1      22443    34      0.066
+#> 1 direct simplicial_ldl        matrix         1      22443    34      0.036
+#> 2 direct  simplicial_ll        matrix         1      22443    34      0.041
 #>   solve_time total_time
-#> 1      0.021      0.122
-#> 2      0.018      0.120
+#> 1      0.017      0.105
+#> 2      0.017      0.095
 ```

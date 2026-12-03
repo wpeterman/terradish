@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -219,13 +219,13 @@ for bit.</p>
 <span>      amg    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>forest500 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_amg</span><span class="op">)</span><span class="op">[[</span><span class="st">"forest500"</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>                 logLik <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_amg</span><span class="op">)</span><span class="op">)</span>, seconds <span class="op">=</span> <span class="va">amg_seconds</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        forest500   logLik seconds</span></span>
-<span><span class="co">#&gt; direct 0.5800273 141.3124    2.02</span></span>
-<span><span class="co">#&gt; amg    0.5800272 141.3124   15.65</span></span></code></pre></div>
+<span><span class="co">#&gt; direct 0.5800273 141.3124    1.92</span></span>
+<span><span class="co">#&gt; amg    0.5800272 141.3124   16.95</span></span></code></pre></div>
 <p><strong>How to read the output.</strong> The coefficient and
 log-likelihood agree to within 4 × 10<sup>-8</sup> and 8 ×
 10<sup>-9</sup>, which is the check to repeat on a manageable case
 before you trust an iterative solver on a large one. On this small graph
-<code>amg</code> took 15.7 seconds against 2 for <code>direct</code>,
+<code>amg</code> took 17 seconds against 1.9 for <code>direct</code>,
 because multigrid setup costs more than a small factorization. Its
 advantage appears only on very large graphs.</p>
 <p>The choices are:</p>
@@ -264,13 +264,13 @@ factorization:</p>
 <span><span class="co">#&gt; Recommended settings:</span></span>
 <span><span class="co">#&gt;   optimizer: bfgs (fastest acceptable probe: bfgs_hager_zhang)</span></span>
 <span><span class="co">#&gt;   line search: HagerZhangControl</span></span>
-<span><span class="co">#&gt;   solver: direct (fastest direct solver probe: simplicial_ll + cholmod_cpp_cached)</span></span>
+<span><span class="co">#&gt;   solver: direct (fastest direct solver probe: simplicial_ldl + matrix)</span></span>
 <span><span class="co">#&gt;   solver_control:</span></span>
 <span><span class="co">#&gt; $factorization</span></span>
-<span><span class="co">#&gt; [1] "simplicial_ll"</span></span>
+<span><span class="co">#&gt; [1] "simplicial_ldl"</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; $solve_backend</span></span>
-<span><span class="co">#&gt; [1] "cholmod_cpp_cached"</span></span>
+<span><span class="co">#&gt; [1] "matrix"</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt;   approximation: none (exact full-resolution fit)</span></span>
 <span><span class="co">#&gt;</span></span>
@@ -278,19 +278,20 @@ factorization:</p>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; Optimizer probes:</span></span>
 <span><span class="co">#&gt;               label elapsed loglik gradient_evaluations hessian_evaluations line_search_trials</span></span>
-<span><span class="co">#&gt;  newton_hager_zhang    0.67  139.9                    9                   4                  5</span></span>
-<span><span class="co">#&gt;    bfgs_hager_zhang    0.36  141.2                    8                   1                  5</span></span>
-<span><span class="co">#&gt;         bfgs_armijo    0.33  139.2                    5                   1                  2</span></span>
-<span><span class="co">#&gt;  status</span></span>
-<span><span class="co">#&gt;      OK</span></span>
-<span><span class="co">#&gt;      OK</span></span>
-<span><span class="co">#&gt;      OK</span></span>
+<span><span class="co">#&gt;  newton_hager_zhang    0.56  139.9                    9                   4                  5</span></span>
+<span><span class="co">#&gt;    bfgs_hager_zhang    0.33  141.2                    8                   1                  5</span></span>
+<span><span class="co">#&gt;         bfgs_armijo    0.37  139.2                    5                   1                  2</span></span>
+<span><span class="co">#&gt;  outer_convergence nuisance_convergence status</span></span>
+<span><span class="co">#&gt;                  1                    0     OK</span></span>
+<span><span class="co">#&gt;                  1                    0     OK</span></span>
+<span><span class="co">#&gt;                  1                    0     OK</span></span>
+<span><span class="co">#&gt; Probes stop after `probe_maxit` steps, so an outer code of 1 is expected. They measure speed, not convergence.</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; Fastest direct solver probes:</span></span>
 <span><span class="co">#&gt;   factorization      solve_backend setup_time solve_time total_time</span></span>
-<span><span class="co">#&gt;   simplicial_ll cholmod_cpp_cached       0.03   0.003199       0.03</span></span>
-<span><span class="co">#&gt;   simplicial_ll             matrix       0.02   0.010000       0.03</span></span>
-<span><span class="co">#&gt;  simplicial_ldl cholmod_cpp_cached       0.02   0.003263       0.04</span></span>
+<span><span class="co">#&gt;  simplicial_ldl             matrix       0.02   0.000000       0.03</span></span>
+<span><span class="co">#&gt;  simplicial_ldl        cholmod_cpp       0.02   0.004223       0.03</span></span>
+<span><span class="co">#&gt;   simplicial_ll cholmod_cpp_cached       0.02   0.002804       0.03</span></span>
 <span><span class="va">settings</span><span class="op">$</span><span class="va">recommended</span><span class="op">$</span><span class="va">solver</span>     <span class="co"># pass to terradish(solver = ...)</span></span>
 <span><span class="co">#&gt; [1] "direct"</span></span>
 <span><span class="va">settings</span><span class="op">$</span><span class="va">recommended</span><span class="op">$</span><span class="va">optimizer</span>  <span class="co"># pass to terradish(optimizer = ...)</span></span>
@@ -316,9 +317,9 @@ fit converges or that the measurement model suits your data.</p>
 <code class="sourceCode R"><span><span class="co"># Setup, solve, and total seconds for each direct factorization.</span></span>
 <span><span class="fu"><a href="../reference/terradish_solver_benchmark.html">terradish_solver_benchmark</a></span><span class="op">(</span><span class="va">surface</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   solver  factorization solve_backend replicate n_vertices n_rhs setup_time solve_time total_time</span></span>
-<span><span class="co">#&gt; 1 direct simplicial_ldl        matrix         1      10404    24       0.00       0.02       0.04</span></span>
-<span><span class="co">#&gt; 2 direct  simplicial_ll        matrix         1      10404    24       0.02       0.00       0.02</span></span>
-<span><span class="co">#&gt; 3 direct  supernodal_ll        matrix         1      10404    24       0.02       0.01       0.05</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 direct simplicial_ldl        matrix         1      10404    24       0.00       0.02       0.03</span></span>
+<span><span class="co">#&gt; 2 direct  simplicial_ll        matrix         1      10404    24       0.02       0.00       0.04</span></span>
+<span><span class="co">#&gt; 3 direct  supernodal_ll        matrix         1      10404    24       0.02       0.03       0.05</span></span></code></pre></div>
 <p><strong>How to read the benchmark.</strong> Each row is one
 factorization. <code>setup_time</code> is the factorization,
 <code>solve_time</code> is the solve for all focal sites, and
@@ -477,10 +478,10 @@ prediction:</p>
 <span><span class="co">#&gt; [1] "submodels" "leverage"</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; $bytes_before</span></span>
-<span><span class="co">#&gt; [1] 1120008</span></span>
+<span><span class="co">#&gt; [1] 1121392</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; $bytes_after</span></span>
-<span><span class="co">#&gt; [1] 41456</span></span>
+<span><span class="co">#&gt; [1] 49408</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rspatial.github.io/terra/reference/serialize.html" class="external-link">saveRDS</a></span><span class="op">(</span><span class="va">fit_slim</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"terradish-fit-slim.rds"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><strong>How to read the output.</strong> <code>dropped</code> lists
@@ -495,8 +496,9 @@ prediction and most plot types do not, because they must reevaluate the
 removed closures. Slimming is irreversible, so keep the formula, graph,
 response, and an unslimmed fit whenever you may need prediction or model
 reconstruction. Add <code>"response"</code> to <code>drop</code> only
-when the response must be excluded from the archive, because that also
-removes the strongest stored check for later model comparison.</p>
+when the response must be excluded from the archive. Residuals, the fit
+plot, and residual permutation then need the original response, although
+model comparison still works through a stored checksum of it.</p>
 <hr>
 </div>
 <div class="section level2">

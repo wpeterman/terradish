@@ -39,6 +39,11 @@ The list elements are:
 
   The matched call and the model formula.
 
+- fit_settings:
+
+  Controls and constraints used for optimization. Gaussian profiling
+  uses these settings to reproduce the fitted model.
+
 - dim:
 
   Named vector with the number of graph vertices (raster cells), focal
@@ -86,10 +91,12 @@ The list elements are:
 
 - comparison:
 
-  Measurement family, `nu`, graph fingerprint, and response columns that
+  The measurement model and likelihood family, `nu`, a copy and a
+  checksum of the response, checksums of the graph, and the measurement
+  covariate names.
   [`aic_table`](https://wpeterman.github.io/terradish/reference/aic_table.md)
-  and [`anova()`](https://rdrr.io/r/stats/anova.html) use to check that
-  fits are comparable.
+  and [`anova()`](https://rdrr.io/r/stats/anova.html) use them to check
+  that fits are comparable.
 
 - cost, diagnostics, approximation:
 
@@ -100,6 +107,12 @@ The list elements are:
 
   Metadata for Gaussian smoothing and spline conductance terms, or
   `NULL`.
+
+- starts:
+
+  Data frame recording each starting point, one row for a fit from one
+  start; see
+  [`terradish_starts`](https://wpeterman.github.io/terradish/reference/terradish_starts.md).
 
 - leverage:
 

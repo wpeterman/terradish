@@ -9,7 +9,7 @@ radish()."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -97,6 +97,10 @@ compatibility wrapper to <code><a href="terradish.html">terradish</a></code>.</p
 <dl><dt>call, formula</dt>
 <dd><p>The matched call and the model formula.</p></dd>
 
+  <dt>fit_settings</dt>
+<dd><p>Controls and constraints used for optimization.
+    Gaussian profiling uses these settings to reproduce the fitted model.</p></dd>
+
   <dt>dim</dt>
 <dd><p>Named vector with the number of graph vertices (raster cells),
     focal sites, and graph edges.</p></dd>
@@ -136,9 +140,10 @@ compatibility wrapper to <code><a href="terradish.html">terradish</a></code>.</p
     used for the fit; <code><a href="conductance.html">conductance()</a></code> and <code><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot()</a></code> reuse them.</p></dd>
 
   <dt>comparison</dt>
-<dd><p>Measurement family, <code>nu</code>, graph fingerprint, and
-    response columns that <code><a href="aic_table.html">aic_table</a></code> and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> use to
-    check that fits are comparable.</p></dd>
+<dd><p>The measurement model and likelihood family,
+    <code>nu</code>, a copy and a checksum of the response, checksums of the
+    graph, and the measurement covariate names. <code><a href="aic_table.html">aic_table</a></code>
+    and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> use them to check that fits are comparable.</p></dd>
 
   <dt>cost, diagnostics, approximation</dt>
 <dd><p>Newton steps and function calls,
@@ -148,6 +153,10 @@ compatibility wrapper to <code><a href="terradish.html">terradish</a></code>.</p
   <dt>gaussian_scale_info, spline_monotonicity</dt>
 <dd><p>Metadata for Gaussian
     smoothing and spline conductance terms, or <code>NULL</code>.</p></dd>
+
+  <dt>starts</dt>
+<dd><p>Data frame recording each starting point, one row for a
+    fit from one start; see <code><a href="terradish_starts.html">terradish_starts</a></code>.</p></dd>
 
   <dt>leverage</dt>
 <dd><p>Leverage arrays for the response (<code>S</code>) and spatial

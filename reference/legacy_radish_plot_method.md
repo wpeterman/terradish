@@ -26,12 +26,14 @@ plot(x, ...)
 A plot object that is returned visibly so base R auto-printing works as
 expected:
 
-- `"fit"`: a `ggplot` object with observed-vs-fitted pairwise distances
-  or genetic covariance, according to the response model.
+- `"fit"` and `"resistance"`: a `ggplot` object with one point per site
+  pair, plus each site's variance for covariance responses.
 
 - `"surface"`, `"marginal"`, `"marginal_response"`, and `"sigma"`:
   either a single `ggplot` object (one panel) or a named list of
-  `ggplot` objects (multiple panels), with one plot per panel/covariate.
+  `ggplot` objects (multiple panels), with one plot per panel or
+  covariate. A `status` attribute explains missing intervals or
+  diagnostic curvature when available.
 
 ## See also
 

@@ -61,11 +61,12 @@ terradish_assess_settings(
   require it
   ([`generalized_wishart`](https://wpeterman.github.io/terradish/reference/generalized_wishart.md),
   [`wishart_covariance`](https://wpeterman.github.io/terradish/reference/wishart_covariance.md)).
-  It is a dispersion parameter that you set, rather than the number of
-  markers: linkage and the population history shared by loci can make
-  effective information much smaller than the SNP count. Use the same
-  value you plan to use for the final fit; it does not change the speed
-  comparison. See the effective-information section of
+  It is a dispersion parameter that you set. The number of markers is a
+  common working choice, but linkage and the population history shared
+  by loci can make effective information much smaller than the SNP
+  count. Use the same value you plan to use for the final fit; it does
+  not change the speed comparison. See the effective-information section
+  of
   [`wishart_covariance`](https://wpeterman.github.io/terradish/reference/wishart_covariance.md).
   Ignored by
   [`mlpe`](https://wpeterman.github.io/terradish/reference/mlpe.md) and
@@ -280,19 +281,20 @@ assessment
 #> 
 #> Optimizer probes:
 #>               label elapsed loglik gradient_evaluations hessian_evaluations
-#>  newton_hager_zhang   0.282   1495                   10                   4
-#>    bfgs_hager_zhang   0.187   1494                    8                   1
-#>         bfgs_armijo   0.162   1492                    5                   1
-#>  line_search_trials status
-#>                   6     OK
-#>                   5     OK
-#>                   2     OK
+#>  newton_hager_zhang   0.207   1495                   10                   4
+#>    bfgs_hager_zhang   0.142   1494                    8                   1
+#>         bfgs_armijo   0.122   1492                    5                   1
+#>  line_search_trials outer_convergence nuisance_convergence status
+#>                   6                 1                    0     OK
+#>                   5                 1                    0     OK
+#>                   2                 1                    0     OK
+#> Probes stop after `probe_maxit` steps, so an outer code of 1 is expected. They measure speed, not convergence.
 #> 
 #> Fastest direct solver probes:
 #>   factorization      solve_backend setup_time solve_time total_time
-#>  simplicial_ldl        cholmod_cpp      0.002   0.001012      0.007
-#>   simplicial_ll cholmod_cpp_cached      0.003   0.001039      0.007
-#>  simplicial_ldl             matrix      0.002   0.001000      0.007
+#>  simplicial_ldl        cholmod_cpp      0.002  0.0008498      0.006
+#>  simplicial_ldl cholmod_cpp_cached      0.002  0.0008087      0.006
+#>  simplicial_ldl             matrix      0.002  0.0010000      0.007
 #> 
 
 fit <- terradish(

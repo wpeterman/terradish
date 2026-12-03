@@ -19,15 +19,26 @@ terradish_grid(
   covariance = FALSE,
   cores = 1L,
   approximation = "none",
-  approximation_control = NULL
+  approximation_control = NULL,
+  theta_scale = c("external", "internal")
 )
+
+# S3 method for class 'terradish_grid'
+summary(object, ...)
+
+# S3 method for class 'terradish_grid'
+print(x, ...)
 ```
 
 ## Arguments
 
 - theta:
 
-  A matrix of dimension (grid size) x (number of parameters)
+  A numeric matrix with one row per candidate and one column per
+  conductance parameter, or a data frame of the same shape. Named
+  columns are matched to the model, and a named vector is read as one
+  candidate. A uniform model (`~1`) takes a column of zeros or zero
+  columns.
 
 - formula:
 
@@ -53,8 +64,9 @@ terradish_grid(
 - nu:
 
   Effective Wishart degrees of freedom passed to measurement models that
-  require it. This is a user-supplied effective-information parameter,
-  not the marker count. Report sensitivity to plausible values; see
+  require it. This is a user-supplied effective-information parameter;
+  the marker count is a common working choice but not a validated
+  effective value. Report sensitivity to plausible values; see
   [`wishart_covariance`](https://wpeterman.github.io/terradish/reference/wishart_covariance.md).
 
 - nonnegative:
@@ -74,6 +86,9 @@ terradish_grid(
 - cores:
 
   Number of worker processes to use. `1` evaluates the grid serially.
+  Workers receive the conductance model built in your session, but a
+  custom measurement model must not rely on objects in the global
+  environment, because workers start in fresh R sessions.
 
 - approximation:
 
@@ -84,10 +99,38 @@ terradish_grid(
 
   Reserved for compatibility; unused.
 
+- theta_scale:
+
+  Units of `theta`. The default `"external"` uses the units reported by
+  [`coef()`](https://rdrr.io/r/stats/coef.html), including map units for
+  Gaussian sigma. Use `"internal"` for values in optimizer units.
+
+- object:
+
+  A result from terradish_grid() or terradish_distance().
+
+- ...:
+
+  Unused.
+
+- x:
+
+  A grid result to print.
+
 ## Value
 
 A list of class `c("terradish_grid", "radish_grid")`, with one entry per
 row of `theta`:
+
+- status:
+
+  Data frame with one row per candidate. Its `status` column is `"OK"`,
+  `"NONCONVERGED"` when the nuisance optimization did not reach a
+  converged, finite likelihood, or `"ERROR"`, and `reason` explains the
+  last two. `nuisance_convergence` holds the final nuisance optimization
+  code (0 means converged). An `"ERROR"` candidate has missing `loglik`
+  and `phi`, and the values of a `"NONCONVERGED"` candidate are not
+  profile maxima.
 
 - theta:
 
@@ -115,6 +158,17 @@ row of `theta`:
 
   Record of the approximation setting (always `"none"`).
 
+## Details
+
+Each candidate initializes its measurement optimizer independently, so
+serial and parallel grids give the same values. Read `status` before
+using a score, and a warning flags any candidate that is not `"OK"`.
+[`summary()`](https://rspatial.github.io/terra/reference/summary.html)
+returns a data frame with one row per candidate that binds `theta`, the
+`status` columns, and `loglik`.
+[`print()`](https://rdrr.io/r/base/print.html) shows that table and
+returns its input invisibly.
+
 ## See also
 
 [`terradish`](https://wpeterman.github.io/terradish/reference/terradish.md)
@@ -127,7 +181,8 @@ Other model fitting:
 [`terradish()`](https://wpeterman.github.io/terradish/reference/terradish.md),
 [`terradish_algorithm()`](https://wpeterman.github.io/terradish/reference/terradish_algorithm.md),
 [`terradish_distance()`](https://wpeterman.github.io/terradish/reference/terradish_distance.md),
-[`terradish_methods`](https://wpeterman.github.io/terradish/reference/terradish_methods.md)
+[`terradish_methods`](https://wpeterman.github.io/terradish/reference/terradish_methods.md),
+[`terradish_starts()`](https://wpeterman.github.io/terradish/reference/terradish_starts.md)
 
 ## Examples
 

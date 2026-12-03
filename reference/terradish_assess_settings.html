@@ -13,7 +13,7 @@ to identify the fastest computational configuration for your data."></head><body
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -130,9 +130,9 @@ Should match the model you plan to use for the final fit.</p></dd>
 <dd><p>Effective Wishart degrees of freedom passed to measurement models
 that require it (<code><a href="generalized_wishart.html">generalized_wishart</a></code>,
 <code><a href="wishart_covariance.html">wishart_covariance</a></code>). It is a dispersion parameter that you
-set, rather than the number of markers: linkage and the population
-history shared by loci can make effective information much smaller than
-the SNP count. Use the same value you plan to use for the final fit; it
+set. The number of markers is a common working choice, but linkage and
+the population history shared by loci can make effective information
+much smaller than the SNP count. Use the same value you plan to use for the final fit; it
 does not change the speed comparison. See the effective-information
 section of <code><a href="wishart_covariance.html">wishart_covariance</a></code>. Ignored by
 <code><a href="mlpe.html">mlpe</a></code> and <code><a href="leastsquares.html">leastsquares</a></code>.</p></dd>
@@ -339,19 +339,20 @@ arguments (<code>optimizer</code>, <code>control</code>, <code>solver</code>,
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Optimizer probes:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               label elapsed loglik gradient_evaluations hessian_evaluations</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  newton_hager_zhang   0.282   1495                   10                   4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    bfgs_hager_zhang   0.187   1494                    8                   1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         bfgs_armijo   0.162   1492                    5                   1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  line_search_trials status</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                   6     OK</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                   5     OK</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                   2     OK</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  newton_hager_zhang   0.207   1495                   10                   4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    bfgs_hager_zhang   0.142   1494                    8                   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         bfgs_armijo   0.122   1492                    5                   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  line_search_trials outer_convergence nuisance_convergence status</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   6                 1                    0     OK</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   5                 1                    0     OK</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   2                 1                    0     OK</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Probes stop after `probe_maxit` steps, so an outer code of 1 is expected. They measure speed, not convergence.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Fastest direct solver probes:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   factorization      solve_backend setup_time solve_time total_time</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  simplicial_ldl        cholmod_cpp      0.002   0.001012      0.007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   simplicial_ll cholmod_cpp_cached      0.003   0.001039      0.007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  simplicial_ldl             matrix      0.002   0.001000      0.007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  simplicial_ldl        cholmod_cpp      0.002  0.0008498      0.006</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  simplicial_ldl cholmod_cpp_cached      0.002  0.0008087      0.006</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  simplicial_ldl             matrix      0.002  0.0010000      0.007</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="terradish.html">terradish</a></span><span class="op">(</span></span></span>

@@ -15,7 +15,7 @@ summary is biologically appropriate for a particular study."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -90,7 +90,7 @@ summary is biologically appropriate for a particular study.</p>
 
 
 <dl><dt id="arg-s">S<a class="anchor" aria-label="anchor" href="#arg-s"></a></dt>
-<dd><p>Numeric square matrix. Entries are interpreted as the
+<dd><p>Numeric square matrix, numeric Matrix object, or dist object. Entries are interpreted as the
 <strong>squared-distance response</strong> \(D\) that would be supplied to
 <code>generalized_wishart</code>, not as ordinary distances \(d\). If you have
 ordinary distances, check <code>S^2</code> and supply that squared matrix to the
@@ -185,10 +185,10 @@ is <code>ade4::is.euclid(as.dist(sqrt(S)))</code>, not
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $min_eigenvalue</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -3.819409e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -4.435434e-16</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $relative_min_eigenvalue</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -3.819409e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -4.435434e-16</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $n_negative</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0</span>

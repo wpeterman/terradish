@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -244,6 +244,7 @@ see.</p>
 <span><span class="co">#&gt; Number of function calls: 12</span></span>
 <span><span class="co">#&gt; Number of optimization steps: 4</span></span>
 <span><span class="co">#&gt; Convergence: converged | projected gradient: 3.94e-10</span></span>
+<span><span class="co">#&gt; Final measurement optimization code: 0</span></span>
 <span><span class="co">#&gt; Norm of gradient at MLE: 3.943046e-10</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):</span></span>
@@ -375,7 +376,7 @@ sites the model has not seen (below).</p>
 <h2 id="check-the-fit-and-map-conductance">Check the fit and map conductance<a class="anchor" aria-label="anchor" href="#check-the-fit-and-map-conductance"></a>
 </h2>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_full</span>, type <span class="op">=</span> <span class="st">"fit"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_full</span>, type <span class="op">=</span> <span class="st">"resistance"</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="precomputed/v03-mlpe-pairwise-distance-fit-plot-1.png" alt="Observed FST against fitted resistance distance for every pair of sites under the forest plus altitude model."><div class="figcaption">Observed F<sub>ST</sub> against fitted
 resistance distance for every pair of sites under the forest plus
@@ -395,10 +396,8 @@ it approximates the
 part of the model and is not a 1:1 line. The three points at zero
 resistance distance are the site pairs that share a raster cell. Pairs
 share sites, so do not treat the scatter as independent points or test
-the line’s slope. For observed against fitted
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mrow><mi>S</mi><mi>T</mi></mrow></msub><annotation encoding="application/x-tex">F_{ST}</annotation></semantics></math>,
-plot <code>Fst[lower.tri(Fst)]</code> against
-<code>fitted(fit_full)[lower.tri(Fst)]</code>.</p>
+the line’s slope. Use <code>plot(fit_full, type = "fit")</code> to
+compare observed and fitted F<sub>ST</sub> on the response scale.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_full</span>, type <span class="op">=</span> <span class="st">"marginal"</span>, data <span class="op">=</span> <span class="va">surface</span><span class="op">)</span></span></code></pre></div>
 <div class="float">

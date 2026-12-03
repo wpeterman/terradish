@@ -12,7 +12,8 @@ conductance_surface(
   coords,
   directions = 8,
   saveStack = TRUE,
-  crop_buffer = NULL
+  crop_buffer = NULL,
+  site_ids = NULL
 )
 ```
 
@@ -49,10 +50,13 @@ conductance_surface(
 - saveStack:
 
   Logical. If `TRUE` (default), the masked `SpatRaster` is stored inside
-  the returned `terradish_graph` object. Required for raster-based
-  conductance visualization (`plot(fit, type = "surface")`) and
-  marginal-association plots. Set to `FALSE` to reduce memory use when
-  the raster is large and visualization is not needed.
+  the returned `terradish_graph` object. Gaussian smoothing and
+  coarse-raster warm starts need the saved stack. An ordinary surface
+  plot can use retained vertex coordinates when `saveStack = FALSE`. A
+  terra raster does not survive
+  [`saveRDS()`](https://rspatial.github.io/terra/reference/serialize.html),
+  so rebuild a saved graph with `conductance_surface()` before using
+  functions that need its stack.
 
 - crop_buffer:
 
@@ -64,6 +68,16 @@ conductance_surface(
   are the raster's map units (degrees for lon/lat, meters for projected
   rasters). See Details.
 
+- site_ids:
+
+  Optional unique site identifiers in the order of `coords`. When
+  omitted, row names of coordinate matrices and data frames are used if
+  they are unique and are not plain row numbers, such as those left by
+  subsetting or sorting a data frame. Inputs without identifiers use
+  positional order. Point vectors with a known CRS must match the
+  raster. When only the points or only the rasters have a CRS, a warning
+  says that the match cannot be checked.
+
 ## Value
 
 An object of class `"terradish_graph"` (also inheriting
@@ -72,6 +86,15 @@ An object of class `"terradish_graph"` (also inheriting
 - `demes`:
 
   Integer indices of cells corresponding to focal sites.
+
+- `site_ids`:
+
+  The ordered site identifiers from `site_ids` or the coordinate row
+  names, or `NULL` for positional input.
+
+- `crs`:
+
+  The raster coordinate reference system.
 
 - `x`:
 
@@ -135,9 +158,11 @@ several buffer values before interpreting a cropped landscape.
 **Categorical covariates:** raster layers representing categorical
 variables must be stored as factor-valued `SpatRaster` layers (see
 [`as.factor`](https://rspatial.github.io/terra/reference/is.bool.html)
-and the example below). Level names are taken from the `VALUE` column of
-the levels table when present; otherwise the first non-`ID` column is
-used. Factor levels are dummy-coded by
+and the example below). Level names come from the layer's active
+category, the first label column after `ID` unless you choose another
+with
+[`activeCat`](https://rspatial.github.io/terra/reference/activeCat.html).
+Factor levels are dummy-coded by
 [`model.matrix`](https://rdrr.io/r/stats/model.matrix.html) during model
 fitting, with one level as the reference.
 
@@ -196,14 +221,14 @@ forestcover <- terra::unwrap(melip.forestcover)
 forestcover_class <- cut(terra::values(forestcover)[, 1],
                          breaks = c(0, 1/6, 1/3, 1))
 forestcover_cat <- terra::setValues(forestcover,
-                                    as.numeric(forestcover_class))
-forestcover_cat <- terra::as.factor(forestcover_cat)
-RAT <- levels(forestcover_cat)[[1]]
-RAT$VALUE <- levels(forestcover_class) # explicitly define level names
-levels(forestcover_cat) <- RAT
+                                    as.integer(forestcover_class))
+# The label column after ID becomes the active category and names the levels.
+levels(forestcover_cat) <- data.frame(ID = 1:3,
+                                      cover = levels(forestcover_class))
 names(forestcover_cat) <- "forestcover"
 
 surface_cat <- conductance_surface(forestcover_cat, coords)
-levels(surface_cat$x$forestcover)
-#> NULL
+#> Warning: Treating covariates "forestcover" as factors.
+levels(surface_cat$x$forestcover)  # the three cover classes
+#> [1] "(0,0.167]"     "(0.167,0.333]" "(0.333,1]"    
 ```

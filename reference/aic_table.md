@@ -51,16 +51,18 @@ aic_table(
 
 ## Value
 
-A data frame with one row per model, sorted from best to worst: `model`
-(the label), `K` (number of estimated parameters, conductance plus
-nuisance), the criterion (`AIC`, `AICc`, or `BIC`; smaller is better),
-its difference from the best model (`Delta_AIC` and so on), the model
-weight and cumulative weight, and `loglik`. The `converged` column is
-true only when both the outer optimizer and final nuisance optimization
-record code 0. Missing convergence diagnostics in older objects are
-treated as unverified (false); `boundary` marks active parameter bounds
-or no resistance structure. A warning identifies tables containing
-nonconverged or boundary fits.
+A data frame with one row per model, sorted from best to worst, with
+candidates that did not converge in both optimizations listed last with
+missing deltas and weights: `model` (the label), `K` (number of
+estimated parameters, conductance plus nuisance), the criterion (`AIC`,
+`AICc`, or `BIC`; smaller is better), its difference from the best model
+(`Delta_AIC` and so on), the model weight and cumulative weight, and
+`loglik`. The `converged` column is true only when both the outer
+optimizer and final nuisance optimization record code 0. Missing
+convergence diagnostics in older objects are treated as unverified
+(false); `boundary` marks active parameter bounds or no resistance
+structure. A warning identifies tables containing nonconverged or
+boundary fits.
 
 ## Details
 
@@ -80,9 +82,12 @@ and can be ranked when those conditions hold. `generalized_wishart` and
 be ranked together. Cross-family rankings, such as `mlpe` versus
 `generalized_wishart`, are invalid.
 
-The function checks response values, model family, fitted dimensions,
-recorded `nu`, and retained graph signatures. Older fits without
-signatures require the user to verify the graph domain.
+The function checks response values, focal-site order, model family,
+recorded `nu`, and the graph domain, and stops if any of them differ. A
+fit records a checksum of its response, so the check still works after
+[`slim_terradish`](https://wpeterman.github.io/terradish/reference/slim_terradish.md)
+removes the response. Fits that lack these records stop with a request
+to refit them with the current package.
 
 ## Worked example
 
@@ -102,6 +107,7 @@ for nested likelihood-ratio tests.
 
 Other inference and model comparison:
 [`mlpe_response_change()`](https://wpeterman.github.io/terradish/reference/mlpe_response_change.md),
+[`spline_peak_summary()`](https://wpeterman.github.io/terradish/reference/spline_peak_summary.md),
 [`terradish_cv_folds()`](https://wpeterman.github.io/terradish/reference/terradish_cv_folds.md),
 [`terradish_folds()`](https://wpeterman.github.io/terradish/reference/terradish_folds.md),
 [`terradish_ibe_ratio()`](https://wpeterman.github.io/terradish/reference/terradish_ibe_ratio.md),
@@ -136,18 +142,18 @@ fit2 <- terradish(Fst ~ altitude * forestcover, surface,
 # One row per model, best first. K counts conductance plus nuisance
 # parameters; Delta_AIC is the difference from the best model.
 aic_table(list(fit1, fit2))
-#>                                           model K       AIC Delta_AIC AIC_wt
-#> 2 altitude + forestcover + altitude:forestcover 7 -3007.215    0.0000      1
-#> 1                        altitude + forestcover 6 -2978.092   29.1238      0
-#>   Cum.wt   loglik converged boundary
-#> 2      1 1510.608      TRUE    FALSE
-#> 1      1 1495.046      TRUE    FALSE
+#>                    model K       AIC Delta_AIC AIC_wt Cum.wt   loglik converged
+#> 2 altitude * forestcover 7 -3007.215    0.0000      1      1 1510.608      TRUE
+#> 1 altitude + forestcover 6 -2978.092   29.1238      0      1 1495.046      TRUE
+#>   boundary
+#> 2    FALSE
+#> 1    FALSE
 aic_table(list(fit1, fit2), AICc = TRUE)
-#>                                           model K       AIC      AICc
-#> 2 altitude + forestcover + altitude:forestcover 7 -3007.215 -3002.346
-#> 1                        altitude + forestcover 6 -2978.092 -2974.592
-#>   Delta_AICc AICc_wt Cum.wt   loglik converged boundary
-#> 2     0.0000       1      1 1510.608      TRUE    FALSE
-#> 1    27.7542       0      1 1495.046      TRUE    FALSE
+#>                    model K       AIC      AICc Delta_AICc AICc_wt Cum.wt
+#> 2 altitude * forestcover 7 -3007.215 -3002.346     0.0000       1      1
+#> 1 altitude + forestcover 6 -2978.092 -2974.592    27.7542       0      1
+#>     loglik converged boundary
+#> 2 1510.608      TRUE    FALSE
+#> 1 1495.046      TRUE    FALSE
 # }
 ```

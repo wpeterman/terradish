@@ -11,7 +11,7 @@ followed by the scenario-level summary table."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,7 +117,8 @@ candidate had the lowest AIC or AICc among usable fits.</p>
 printed, because there is one row per parameter per scenario.  Read them
 from <code>x$parameter_summary</code>.  Power there is the proportion of
 simulations in which the coefficient was both correctly signed and
-significant, so it is the quantity to compare against a target such as 0.8.</p>
+significant, so it is the quantity to compare against a target such as 0.8.
+Use <code>n_intervals</code> to interpret <code>coverage_given_interval</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -164,31 +165,34 @@ significant, so it is the quantity to compare against a target such as 0.8.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sample sizes: 8, 12 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Strategies: spacefill </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   strategy sample_size model n_replicates  fit_rate conductance_power</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  spacefill           8 truth            3 0.6666667         0.3333333</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  spacefill          12 truth            3 0.6666667         0.6666667</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  mean_conductance_cor mean_conductance_spearman selected_AIC_rate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             0.6990159                 0.8633940         0.6666667</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             0.9506108                 0.9770877         0.6666667</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   strategy sample_size model n_replicates  fit_rate n_likelihood_eligible</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  spacefill           8 truth            3 0.6666667                     2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  spacefill          12 truth            3 0.6666667                     2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  n_surface_recovery_available conductance_power mean_conductance_cor</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                             2         0.3333333            0.6990159</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                             2         0.6666667            0.9506108</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  mean_conductance_spearman n_selection_complete selected_AIC_rate</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                  0.8633940                    2         0.6666667</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                  0.9770877                    2         0.6666667</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  selected_AICc_rate mean_elapsed conductance_cor_threshold all_parameter_power</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           0.6666667        0.423                       0.9           0.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           0.6666667        0.352                       0.9           0.6666667</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           0.6666667    0.2490000                       0.9           0.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           0.6666667    0.3486667                       0.9           0.6666667</span>
 <span class="r-in"><span><span class="va">power</span><span class="op">$</span><span class="va">parameter_summary</span>   <span class="co"># per-coefficient power, bias, RMSE, coverage</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    strategy sample_size model   parameter true n_replicates  fit_rate     power</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 spacefill           8 truth    altitude -0.4            3 0.6666667 0.6666667</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 spacefill           8 truth forestcover  0.5            3 0.6666667 0.0000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 spacefill          12 truth    altitude -0.4            3 0.6666667 0.6666667</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 spacefill          12 truth forestcover  0.5            3 0.6666667 0.6666667</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   correct_sign_rate significant_rate  coverage mean_estimate        bias</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1         0.6666667        0.6666667 0.6666667    -0.3894744  0.01052564</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3         0.3333333        0.0000000 0.3333333     0.2998140 -0.20018597</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2         0.6666667        0.6666667 0.6666667    -0.3662742  0.03372580</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4         0.6666667        0.6666667 0.6666667     0.8087456  0.30874562</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         rmse</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.09776240</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.40398550</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.07919351</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.35208880</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   correct_sign_rate significant_rate  coverage n_intervals</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1         0.6666667        0.6666667 0.6666667           2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3         0.3333333        0.0000000 0.3333333           2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2         0.6666667        0.6666667 0.6666667           2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4         0.6666667        0.6666667 0.6666667           2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   coverage_given_interval mean_estimate        bias       rmse</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                     1.0    -0.3894744  0.01052564 0.09776240</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                     0.5     0.2998140 -0.20018597 0.40398550</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2                     1.0    -0.3662742  0.03372580 0.07919351</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4                     1.0     0.8087456  0.30874562 0.35208880</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

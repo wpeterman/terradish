@@ -45,8 +45,12 @@ object.
   [`anova(`*`<terradish>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_methods.md)
   [`logLik(`*`<terradish>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_methods.md)
   [`AIC(`*`<terradish>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_methods.md)
+  [`BIC(`*`<terradish>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_methods.md)
   [`residuals(`*`<terradish>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_methods.md)
   : Print, summarize, compare, and extract from a fitted model
+- [`terradish_starts()`](https://wpeterman.github.io/terradish/reference/terradish_starts.md)
+  [`terradish_start_sets()`](https://wpeterman.github.io/terradish/reference/terradish_starts.md)
+  : Starting points behind a fit
 - [`conductance()`](https://wpeterman.github.io/terradish/reference/conductance.md)
   : Predict the fitted conductance surface with intervals
 - [`terradish_distance()`](https://wpeterman.github.io/terradish/reference/terradish_distance.md)
@@ -64,6 +68,8 @@ How raster covariates map to cell conductance.
   : Log-linear conductance model
 - [`smooth_loglinear_conductance()`](https://wpeterman.github.io/terradish/reference/smooth_loglinear_conductance.md)
   : Log-linear conductance model with spline terms
+- [`spline_peak_summary()`](https://wpeterman.github.io/terradish/reference/spline_peak_summary.md)
+  : Peak location and peak support for spline conductance terms
 - [`gaussian_smoothed_loglinear_conductance()`](https://wpeterman.github.io/terradish/reference/gaussian_smoothed_loglinear_conductance.md)
   : Log-linear conductance model with estimated Gaussian smoothing
   scales
@@ -73,6 +79,8 @@ How raster covariates map to cell conductance.
 Estimate, profile, and summarize Gaussian smoothing scales.
 
 - [`terradish_scale_optim()`](https://wpeterman.github.io/terradish/reference/terradish_scale_optim.md)
+  [`summary(`*`<terradish_scale_optim>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_scale_optim.md)
+  [`print(`*`<terradish_scale_optim>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_scale_optim.md)
   : Search raster smoothing scales by refitting the model
 - [`gaussian_scale_profile()`](https://wpeterman.github.io/terradish/reference/gaussian_scale_profile.md)
   : Profile-likelihood interval for a Gaussian smoothing scale
@@ -115,7 +123,10 @@ cross-validation.
 
 - [`vcov(`*`<terradish>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_inference.md)
   [`nobs(`*`<terradish>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_inference.md)
+  [`nobs(`*`<radish>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_inference.md)
+  [`vcov(`*`<radish>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_inference.md)
   [`confint(`*`<terradish>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_inference.md)
+  [`confint(`*`<radish>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_inference.md)
   : Standard errors and confidence intervals for conductance parameters
 - [`terradish_rescale_nu()`](https://wpeterman.github.io/terradish/reference/terradish_rescale_nu.md)
   : Rescale the effective information in a Wishart fit
@@ -193,6 +204,8 @@ Direct likelihood evaluation and small helpers. Most analyses do not
 need these.
 
 - [`terradish_grid()`](https://wpeterman.github.io/terradish/reference/terradish_grid.md)
+  [`summary(`*`<terradish_grid>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_grid.md)
+  [`print(`*`<terradish_grid>`*`)`](https://wpeterman.github.io/terradish/reference/terradish_grid.md)
   : Profile likelihood on a grid of conductance parameters
 - [`terradish_algorithm()`](https://wpeterman.github.io/terradish/reference/terradish_algorithm.md)
   : Low-level likelihood and derivatives at one parameter value

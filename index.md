@@ -119,6 +119,14 @@ stall or failed line search. Also inspect `fit$fit$subproblem` for
 nuisance optimization. Numerical convergence does not establish model
 adequacy.
 
+`plot(fit, type = "fit")` compares observed and fitted genetic responses
+on the scale the model fits, and `plot(fit, type = "resistance")`
+compares genetic distances with fitted resistance distances. When the
+observed information is unusable,
+[`coef()`](https://rdrr.io/r/stats/coef.html) still reports the
+estimates, [`confint()`](https://rdrr.io/r/stats/confint.html) returns
+missing limits, and `attr(confint(fit), "status")` gives the reason.
+
 ## Interpreting estimates
 
 For a standardized linear covariate, `exp(coef(fit))` is the conductance

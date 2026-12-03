@@ -25,7 +25,8 @@ slim_terradish(object, drop = c("submodels", "leverage"))
   `"submodels"` removes the fitted conductance and measurement-model
   closures, which usually account for most of the serialized object
   size. Dropping `"response"` also removes the response copy stored in
-  the comparison contract.
+  the comparison contract. Dropping `"leverage"` removes the leverage
+  arrays and records the removal in `leverage$status`.
 
 ## Value
 
@@ -34,18 +35,51 @@ removed components and the object's size before and after slimming.
 
 ## Details
 
-A slim object remains suitable for
-[`print()`](https://rdrr.io/r/base/print.html),
-[`summary()`](https://rspatial.github.io/terra/reference/summary.html),
-[`coef()`](https://rdrr.io/r/stats/coef.html),
-[`vcov()`](https://rdrr.io/r/stats/vcov.html),
-[`confint()`](https://rdrr.io/r/stats/confint.html),
-[`logLik()`](https://rdrr.io/r/stats/logLik.html),
-[`AIC()`](https://rdrr.io/r/stats/AIC.html), and fitted-value extraction
-and residual-permutation simulation. Operations that must reevaluate the
-conductance or measurement model, including conductance- surface
-prediction and most plot types, require the retained model closures and
-will stop with an informative error if those closures were dropped.
+What a later operation needs decides which components you can drop:
+
+- Retained estimates only:
+
+  [`print()`](https://rdrr.io/r/base/print.html),
+  [`summary()`](https://rspatial.github.io/terra/reference/summary.html),
+  [`coef()`](https://rdrr.io/r/stats/coef.html),
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html),
+  [`confint()`](https://rdrr.io/r/stats/confint.html),
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html),
+  [`AIC()`](https://rdrr.io/r/stats/AIC.html),
+  [`fitted()`](https://rdrr.io/r/stats/fitted.values.html), parametric
+  [`simulate()`](https://rdrr.io/r/stats/simulate.html),
+  [`gaussian_scale_summary`](https://wpeterman.github.io/terradish/reference/gaussian_scale_summary.md),
+  and the sigma plot. These work on any slim fit.
+
+- The observed response:
+
+  [`residuals()`](https://rdrr.io/r/stats/residuals.html), the fit and
+  resistance plots, and residual permutation in
+  [`simulate()`](https://rdrr.io/r/stats/simulate.html). Dropping
+  `"response"` disables them.
+
+- A checksum of the response:
+
+  [`aic_table`](https://wpeterman.github.io/terradish/reference/aic_table.md),
+  and [`AIC()`](https://rdrr.io/r/stats/AIC.html) or
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html) with several fits, compare
+  responses through a checksum that is kept when the response is
+  dropped.
+
+- The model closures:
+
+  [`conductance`](https://wpeterman.github.io/terradish/reference/conductance.md),
+  the surface and marginal plots, and
+  [`gaussian_scale_profile`](https://wpeterman.github.io/terradish/reference/gaussian_scale_profile.md),
+  which also needs the response. Dropping `"submodels"`, the default,
+  disables them.
+
+An operation that needs a removed component stops with a condition of
+class `terradish_unavailable`. Some other limits use the same class,
+such as conductance prediction for a fit without resistance structure.
+The condition's `operation` element names the operation, and `reason`
+gives a short code such as `"missing_submodels"`, so a script can skip
+it with `tryCatch(expr, terradish_unavailable = function(e) NULL)`.
 
 Slimming is irreversible. Retain the original fit, model formula, graph,
 and response when later prediction, simulation, or refitting may be
@@ -84,10 +118,10 @@ fit <- terradish(Fst ~ altitude + forestcover, surface,
 fit_slim <- slim_terradish(fit)
 fit_slim$storage[c("bytes_before", "bytes_after")]
 #> $bytes_before
-#> [1] 1508584
+#> [1] 1529672
 #> 
 #> $bytes_after
-#> [1] 49512
+#> [1] 57680
 #> 
 coef(fit_slim)     # estimates, summaries, and intervals still work
 #>    altitude forestcover 

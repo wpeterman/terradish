@@ -73,7 +73,10 @@ pairwise_endpoint_covariates(
 
   Logical. If `TRUE`, standardize (z-score) site-level covariates before
   computing the pairwise transform. Recommended when covariates are on
-  different scales.
+  different scales. Either way, a covariate that is equal at every site
+  stops with an error, because its coefficient could not be estimated.
+  Site subsets made for cross-validation folds and landmark starts are
+  exempt, since a covariate can be constant there by chance.
 
 ## Value
 

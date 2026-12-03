@@ -11,7 +11,7 @@ This is the first step of every terradish workflow."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,7 +81,8 @@ This is the first step of every <code>terradish</code> workflow.</p>
 <span>  <span class="va">coords</span>,</span>
 <span>  directions <span class="op">=</span> <span class="fl">8</span>,</span>
 <span>  saveStack <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  crop_buffer <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  crop_buffer <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  site_ids <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -117,10 +118,11 @@ is less sensitive to grid orientation artifacts.</p></dd>
 <dt id="arg-savestack">saveStack<a class="anchor" aria-label="anchor" href="#arg-savestack"></a></dt>
 <dd><p>Logical.  If <code>TRUE</code> (default), the masked
 <code>SpatRaster</code> is stored inside the returned <code>terradish_graph</code>
-object.  Required for raster-based conductance visualization
-(<code>plot(fit, type = "surface")</code>) and marginal-association plots. Set to
-<code>FALSE</code> to reduce memory use when the raster is large and
-visualization is not needed.</p></dd>
+object. Gaussian smoothing and coarse-raster warm starts need the saved
+stack. An ordinary surface plot can use retained vertex coordinates when
+<code>saveStack = FALSE</code>. A terra raster does not survive
+<code><a href="https://rspatial.github.io/terra/reference/serialize.html" class="external-link">saveRDS()</a></code>, so rebuild a saved graph with
+<code>conductance_surface()</code> before using functions that need its stack.</p></dd>
 
 
 <dt id="arg-crop-buffer">crop_buffer<a class="anchor" aria-label="anchor" href="#arg-crop-buffer"></a></dt>
@@ -132,12 +134,29 @@ length-two vector gives <code>c(x_buffer, y_buffer)</code>.  Units are the
 raster's map units (degrees for lon/lat, meters for projected rasters).
 See Details.</p></dd>
 
+
+<dt id="arg-site-ids">site_ids<a class="anchor" aria-label="anchor" href="#arg-site-ids"></a></dt>
+<dd><p>Optional unique site identifiers in the order of
+<code>coords</code>. When omitted, row names of coordinate matrices and data
+frames are used if they are unique and are not plain row numbers, such
+as those left by subsetting or sorting a data frame. Inputs without
+identifiers use positional order. Point vectors with a known CRS must
+match the raster. When only the points or only the rasters have a CRS, a
+warning says that the match cannot be checked.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"terradish_graph"</code> (also inheriting
   <code>"radish_graph"</code>) containing:</p><dl><dt><code>demes</code></dt>
 <dd><p>Integer indices of cells corresponding to focal sites.</p></dd>
+
+  <dt><code>site_ids</code></dt>
+<dd><p>The ordered site identifiers from <code>site_ids</code>
+    or the coordinate row names, or <code>NULL</code> for positional input.</p></dd>
+
+  <dt><code>crs</code></dt>
+<dd><p>The raster coordinate reference system.</p></dd>
 
   <dt><code>x</code></dt>
 <dd><p>Data frame of covariate values at non-missing cells.</p></dd>
@@ -193,11 +212,11 @@ and by 1–2 percent with ten cells. These are case-specific results;
 refit with several buffer values before interpreting a cropped landscape.</p>
 <p><strong>Categorical covariates:</strong> raster layers representing categorical
 variables must be stored as factor-valued <code>SpatRaster</code> layers (see
-<code><a href="https://rspatial.github.io/terra/reference/is.bool.html" class="external-link">as.factor</a></code> and the example below).  Level names are
-taken from the <code>VALUE</code> column of the levels table when present;
-otherwise the first non-<code>ID</code> column is used.  Factor levels are
-dummy-coded by <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix</a></code> during model fitting, with
-one level as the reference.</p>
+<code><a href="https://rspatial.github.io/terra/reference/is.bool.html" class="external-link">as.factor</a></code> and the example below).  Level names
+come from the layer's active category, the first label column after
+<code>ID</code> unless you choose another with <code><a href="https://rspatial.github.io/terra/reference/activeCat.html" class="external-link">activeCat</a></code>.
+Factor levels are dummy-coded by <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix</a></code> during
+model fitting, with one level as the reference.</p>
 <p><strong>Directions:</strong> eight-neighbor adjacency is the default and is
 preferred unless there is a specific reason to restrict movement to the
 cardinal directions. <code>directions = 4</code> removes the diagonal edges, so
@@ -252,16 +271,16 @@ zero. Use a finer raster, or keep one site per cell as in the example.</p>
 <span class="r-in"><span><span class="va">forestcover_class</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/values.html" class="external-link">values</a></span><span class="op">(</span><span class="va">forestcover</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>,</span></span>
 <span class="r-in"><span>                         breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">/</span><span class="fl">6</span>, <span class="fl">1</span><span class="op">/</span><span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">forestcover_cat</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/setValues.html" class="external-link">setValues</a></span><span class="op">(</span><span class="va">forestcover</span>,</span></span>
-<span class="r-in"><span>                                    <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">forestcover_class</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">forestcover_cat</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/is.bool.html" class="external-link">as.factor</a></span><span class="op">(</span><span class="va">forestcover_cat</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">RAT</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">forestcover_cat</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span></span>
-<span class="r-in"><span><span class="va">RAT</span><span class="op">$</span><span class="va">VALUE</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">forestcover_class</span><span class="op">)</span> <span class="co"># explicitly define level names</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">forestcover_cat</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">RAT</span></span></span>
+<span class="r-in"><span>                                    <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">forestcover_class</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># The label column after ID becomes the active category and names the levels.</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">forestcover_cat</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>ID <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>,</span></span>
+<span class="r-in"><span>                                      cover <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">forestcover_class</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">forestcover_cat</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="st">"forestcover"</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">surface_cat</span> <span class="op">&lt;-</span> <span class="fu">conductance_surface</span><span class="op">(</span><span class="va">forestcover_cat</span>, <span class="va">coords</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">surface_cat</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">forestcover</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> NULL</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Treating covariates "forestcover" as factors.</span>
+<span class="r-in"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">surface_cat</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">forestcover</span><span class="op">)</span>  <span class="co"># the three cover classes</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "(0,0.167]"     "(0.167,0.333]" "(0.333,1]"    </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

@@ -251,11 +251,11 @@ check_distance_response(D)
 #> $n_sites
 #> [1] 24
 round(D[1:4, 1:4], 3)
-#>        P01   P02   P03   P04
-#> [1,] 0.000 0.490 0.442 0.658
-#> [2,] 0.490 0.000 0.281 0.490
-#> [3,] 0.442 0.281 0.000 0.386
-#> [4,] 0.658 0.490 0.386 0.000
+#>       P01   P02   P03   P04
+#> P01 0.000 0.490 0.442 0.658
+#> P02 0.490 0.000 0.281 0.490
+#> P03 0.442 0.281 0.000 0.386
+#> P04 0.658 0.490 0.386 0.000
 ```
 
 **How to read the output.** `D` holds squared genetic distances,
@@ -351,6 +351,7 @@ summary(fit_forest)
 #> Number of function calls: 13
 #> Number of optimization steps: 6
 #> Convergence: converged | projected gradient: 1.7e-12
+#> Final measurement optimization code: 0
 #> Norm of gradient at MLE: 1.703684e-12
 #>
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
@@ -538,27 +539,30 @@ reflects coefficient uncertainty under `nu = 40`.
 plot(fit_forest, type = "marginal_response", data = surface,
      marginal_covariates = "forest500", n = 25) +
   labs(x = "Forest fraction after 500 m smoothing",
-       y = "Mean fitted genetic covariance")
+       y = "Mean fitted contrast covariance")
 ```
 
 ![Forest context and the fitted genetic response: the mean fitted
-covariance among ponds, including each pond’s variance, when every cell
-takes the forest value on the horizontal
+covariance among ponds on centered site contrasts, when every cell takes
+the forest value on the horizontal
 axis.](precomputed/v01-getting-started-forest-genetic-response-1.png)
 
 Forest context and the fitted genetic response: the mean fitted
-covariance among ponds, including each pond’s variance, when every cell
-takes the forest value on the horizontal axis.
+covariance among ponds on centered site contrasts, when every cell takes
+the forest value on the horizontal axis.
 
 **How to read the genetic-response curve.** At each forest value,
 `type = "marginal_response"` sets forest to that value in every cell,
-recalculates the fitted covariance among ponds, and averages it. More
-conductance shrinks the graph’s contribution to genetic covariance, so
-the curve falls as forest rises. With forest as the only predictor, one
-forest value makes conductance uniform, so this curve is the conductance
-curve inverted and rescaled. It is more informative in models where
-other predictors still vary across the landscape. The band is an
-approximate interval for the average, not for any one pond pair.
+recalculates the fitted covariance among ponds, centers it on site
+contrasts (the scale the Wishart likelihood fits), and averages it. This
+average is proportional to the mean fitted squared genetic distance
+between ponds. More conductance shrinks the graph’s contribution to
+genetic covariance, so the curve falls as forest rises. With forest as
+the only predictor, one forest value makes conductance uniform, so this
+curve is the conductance curve inverted and rescaled. It is more
+informative in models where other predictors still vary across the
+landscape. The band is an approximate interval for the average, not for
+any one pond pair.
 [`?plot.terradish`](https://wpeterman.github.io/terradish/reference/plot.terradish.md)
 describes each plot type.
 
@@ -570,18 +574,15 @@ maps:
 plot(fit_forest, type = "fit")
 ```
 
-![Built-in diagnostic: observed versus fitted covariance for every pond
-pair and every pond
-variance.](precomputed/v01-getting-started-package-fit-1.png)
+![Observed and fitted genetic contrast
+covariance.](precomputed/v01-getting-started-package-fit-1.png)
 
-Built-in diagnostic: observed versus fitted covariance for every pond
-pair and every pond variance.
+Observed and fitted genetic contrast covariance.
 
-**How to read the plot.** This covariance-scale version of the distance
-plot separates pond variances (the diagonal of `S`) from between-pond
-covariances, so judge agreement within each cluster. Fitted values are
-on the horizontal axis, and the blue line is a least-squares fit of
-observed on fitted values, not the 1:1 line.
+**How to read the plot.** The fit uses covariance after centering both
+site dimensions. Each point is an entry in that centered matrix. The
+blue line marks equality. Set `covariance_view = "full"` to inspect the
+uncentered entries.
 
 ``` r
 

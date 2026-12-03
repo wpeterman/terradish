@@ -46,6 +46,7 @@ stays fixed. Report conclusions over a scientifically plausible range.
 Other inference and model comparison:
 [`aic_table()`](https://wpeterman.github.io/terradish/reference/aic_table.md),
 [`mlpe_response_change()`](https://wpeterman.github.io/terradish/reference/mlpe_response_change.md),
+[`spline_peak_summary()`](https://wpeterman.github.io/terradish/reference/spline_peak_summary.md),
 [`terradish_cv_folds()`](https://wpeterman.github.io/terradish/reference/terradish_cv_folds.md),
 [`terradish_folds()`](https://wpeterman.github.io/terradish/reference/terradish_folds.md),
 [`terradish_ibe_ratio()`](https://wpeterman.github.io/terradish/reference/terradish_ibe_ratio.md),

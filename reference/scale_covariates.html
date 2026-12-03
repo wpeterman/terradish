@@ -15,7 +15,7 @@ automatically back-transform x-axes to the original covariate units."></head><bo
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -153,6 +153,8 @@ attribute.</p>
 <p>Name the layers before scaling. The stored centers and scales are keyed by
 layer name, so renaming a raster after scaling leaves stale names in the
 <code>"terradish_scale"</code> attribute and breaks back-transformation.</p>
+<p>Factor-valued layers keep their category codes and labels. Scaling
+statistics and any reference scaling apply to numeric layers.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

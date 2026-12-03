@@ -116,6 +116,7 @@ summary(fit_gaussian)
 #> Number of function calls: 24
 #> Number of optimization steps: 9
 #> Convergence: converged | projected gradient: 4.65e-10
+#> Final measurement optimization code: 0
 #> Norm of gradient at MLE: 4.653653e-10
 #>
 #> Gaussian scales (map units; no Wald test against zero):
@@ -299,14 +300,14 @@ plot(profile_fit, type = "sigma") +
 
 ![Fitted Gaussian kernel. The curve shows the weight given to forest at
 each distance from a cell. The dashed line marks the distance holding
-90% of the weight along one axis. The shaded band and printed interval
-are Wald intervals for that distance, not the profile interval
-above.](precomputed/v07-gaussian-scale-optimization-kernel-plot-1.png)
+90% of the weight along one axis. The shaded band uses the profile
+interval at the same confidence
+level.](precomputed/v07-gaussian-scale-optimization-kernel-plot-1.png)
 
 ***Fitted Gaussian kernel.*** The curve shows the weight given to forest
 at each distance from a cell. The dashed line marks the distance holding
-90% of the weight along one axis. The shaded band and printed interval
-are Wald intervals for that distance, not the profile interval above.
+90% of the weight along one axis. The shaded band uses the profile
+interval at the same confidence level.
 
 ## View conductance at the fitted scale
 
@@ -522,7 +523,10 @@ prediction section of the model-comparison
 guide](https://wpeterman.github.io/terradish/articles/v04-model-comparison.html#compare-spatial-prediction)
 explains that scoring rule and these summary columns. For long runs,
 `checkpoint` saves completed folds to a file you supply so an
-interrupted run can resume.
+interrupted run can resume. The file also records the data, folds,
+models, and fitting controls, so use a new file or `resume = FALSE`
+after changing any of them. Set `retry_failed = TRUE` to rerun failed
+folds when resuming.
 
 ## What to take to your own study
 

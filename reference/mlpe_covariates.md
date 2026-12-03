@@ -188,8 +188,10 @@ summary(fit_joint)
 #> 
 #> Number of function calls: 18 
 #> Number of optimization steps: 5 
-#> Convergence: converged | projected gradient: 4.19e-09 
-#> Norm of gradient at MLE: 5.792099e-09 
+#> Convergence: converged | projected gradient: 4.18e-09 
+#> Final measurement optimization code: 0 
+#> Starts: 1 (1 converged) 
+#> Norm of gradient at MLE: 5.783124e-09 
 #> 
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
 #>                   Estimate   Std. Error  Lower 95%  Upper 95%

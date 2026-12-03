@@ -11,7 +11,7 @@ each point on the grid)."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">terradish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -88,8 +88,15 @@ each point on the grid).</p>
 <span>  covariance <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  cores <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  approximation <span class="op">=</span> <span class="st">"none"</span>,</span>
-<span>  approximation_control <span class="op">=</span> <span class="cn">NULL</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span>  approximation_control <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  theta_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"external"</span>, <span class="st">"internal"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'terradish_grid'</span></span>
+<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'terradish_grid'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -97,7 +104,11 @@ each point on the grid).</p>
 
 
 <dl><dt id="arg-theta">theta<a class="anchor" aria-label="anchor" href="#arg-theta"></a></dt>
-<dd><p>A matrix of dimension (grid size) x (number of parameters)</p></dd>
+<dd><p>A numeric matrix with one row per candidate and one column
+per conductance parameter, or a data frame of the same shape. Named
+columns are matched to the model, and a named vector is read as one
+candidate. A uniform model (<code>~1</code>) takes a column of zeros or zero
+columns.</p></dd>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
@@ -125,8 +136,9 @@ to create <code>data</code> on the right-hand side.</p></dd>
 
 <dt id="arg-nu">nu<a class="anchor" aria-label="anchor" href="#arg-nu"></a></dt>
 <dd><p>Effective Wishart degrees of freedom passed to measurement models
-that require it. This is a user-supplied effective-information parameter,
-not the marker count. Report sensitivity to plausible values; see
+that require it. This is a user-supplied effective-information parameter;
+the marker count is a common working choice but not a validated effective
+value. Report sensitivity to plausible values; see
 <code><a href="wishart_covariance.html">wishart_covariance</a></code>.</p></dd>
 
 
@@ -144,7 +156,10 @@ not the marker count. Report sensitivity to plausible values; see
 
 
 <dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
-<dd><p>Number of worker processes to use. <code>1</code> evaluates the grid serially.</p></dd>
+<dd><p>Number of worker processes to use. <code>1</code> evaluates the grid
+serially. Workers receive the conductance model built in your session,
+but a custom measurement model must not rely on objects in the global
+environment, because workers start in fresh R sessions.</p></dd>
 
 
 <dt id="arg-approximation">approximation<a class="anchor" aria-label="anchor" href="#arg-approximation"></a></dt>
@@ -155,12 +170,40 @@ uses the full graph and focal set.</p></dd>
 <dt id="arg-approximation-control">approximation_control<a class="anchor" aria-label="anchor" href="#arg-approximation-control"></a></dt>
 <dd><p>Reserved for compatibility; unused.</p></dd>
 
+
+<dt id="arg-theta-scale">theta_scale<a class="anchor" aria-label="anchor" href="#arg-theta-scale"></a></dt>
+<dd><p>Units of <code>theta</code>. The default <code>"external"</code>
+uses the units reported by <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, including map units for
+Gaussian sigma. Use <code>"internal"</code> for values in optimizer units.</p></dd>
+
+
+<dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
+<dd><p>A result from terradish_grid() or terradish_distance().</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Unused.</p></dd>
+
+
+<dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
+<dd><p>A grid result to print.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list of class <code>c("terradish_grid", "radish_grid")</code>, with one
   entry per row of <code>theta</code>:</p>
-<dl><dt>theta</dt>
+<dl><dt>status</dt>
+<dd><p>Data frame with one row per candidate. Its <code>status</code>
+    column is <code>"OK"</code>, <code>"NONCONVERGED"</code> when the nuisance
+    optimization did not reach a converged, finite likelihood, or
+    <code>"ERROR"</code>, and <code>reason</code> explains the last two.
+    <code>nuisance_convergence</code> holds the final nuisance optimization code
+    (0 means converged). An <code>"ERROR"</code> candidate has missing
+    <code>loglik</code> and <code>phi</code>, and the values of a
+    <code>"NONCONVERGED"</code> candidate are not profile maxima.</p></dd>
+
+  <dt>theta</dt>
 <dd><p>Data frame of the evaluated conductance coefficients (log
     conductance per unit of each covariate).</p></dd>
 
@@ -185,6 +228,16 @@ uses the full graph and focal set.</p></dd>
 
 </dl></div>
     <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Each candidate initializes its measurement optimizer independently,
+  so serial and parallel grids give the same values. Read <code>status</code>
+  before using a score, and a warning flags any candidate that is not
+  <code>"OK"</code>. <code><a href="https://rspatial.github.io/terra/reference/summary.html" class="external-link">summary()</a></code> returns a data frame with one row per
+  candidate that binds <code>theta</code>, the <code>status</code> columns, and
+  <code>loglik</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows that table and returns its input
+  invisibly.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="terradish.html">terradish</a></code> for the optimizer and
   <code><a href="terradish_distance.html">terradish_distance</a></code> for resistance distances on the same
@@ -194,7 +247,8 @@ uses the full graph and focal set.</p></dd>
 <code><a href="terradish.html">terradish()</a></code>,
 <code><a href="terradish_algorithm.html">terradish_algorithm()</a></code>,
 <code><a href="terradish_distance.html">terradish_distance()</a></code>,
-<code><a href="terradish_methods.html">terradish_methods</a></code></p></div>
+<code><a href="terradish_methods.html">terradish_methods</a></code>,
+<code><a href="terradish_starts.html">terradish_starts()</a></code></p></div>
     </div>
 
     <div class="section level2">

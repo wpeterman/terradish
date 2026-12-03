@@ -262,7 +262,8 @@ Other model fitting:
 [`terradish()`](https://wpeterman.github.io/terradish/reference/terradish.md),
 [`terradish_distance()`](https://wpeterman.github.io/terradish/reference/terradish_distance.md),
 [`terradish_grid()`](https://wpeterman.github.io/terradish/reference/terradish_grid.md),
-[`terradish_methods`](https://wpeterman.github.io/terradish/reference/terradish_methods.md)
+[`terradish_methods`](https://wpeterman.github.io/terradish/reference/terradish_methods.md),
+[`terradish_starts()`](https://wpeterman.github.io/terradish/reference/terradish_starts.md)
 
 ## Examples
 

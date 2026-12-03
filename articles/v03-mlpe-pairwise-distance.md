@@ -152,6 +152,7 @@ summary(fit_forest)
 #> Number of function calls: 12
 #> Number of optimization steps: 4
 #> Convergence: converged | projected gradient: 3.94e-10
+#> Final measurement optimization code: 0
 #> Norm of gradient at MLE: 3.943046e-10
 #>
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
@@ -244,7 +245,7 @@ check whether the improvement holds for sites the model has not seen
 
 ``` r
 
-plot(fit_full, type = "fit")
+plot(fit_full, type = "resistance")
 ```
 
 ![Observed FST against fitted resistance distance for every pair of
@@ -262,8 +263,8 @@ through the points, so it approximates the $`\alpha+\beta R_{ij}`$ part
 of the model and is not a 1:1 line. The three points at zero resistance
 distance are the site pairs that share a raster cell. Pairs share sites,
 so do not treat the scatter as independent points or test the line’s
-slope. For observed against fitted $`F_{ST}`$, plot
-`Fst[lower.tri(Fst)]` against `fitted(fit_full)[lower.tri(Fst)]`.
+slope. Use `plot(fit_full, type = "fit")` to compare observed and fitted
+F_(ST) on the response scale.
 
 ``` r
 
