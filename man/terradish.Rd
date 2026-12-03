@@ -25,7 +25,8 @@ terradish(
   approximation = c("none", "landmark", "coarse_raster"),
   approximation_control = NULL,
   measurement_control = NULL,
-  slim = FALSE
+  slim = FALSE,
+  starts = NULL
 )
 }
 \arguments{
@@ -54,7 +55,8 @@ formula environment may supply only constants, such as spline settings.}
 \item{nu}{Effective Wishart degrees of freedom passed to measurement models
 that require it, such as \code{\link{generalized_wishart}} and
 \code{\link{wishart_covariance}}. It must be supplied and is not estimated.
-It controls effective information, not a marker count. Report sensitivity
+It sets effective information; the marker count is a common working
+choice but not a validated effective value. Report sensitivity
 across plausible values with \code{\link{terradish_rescale_nu}}.
 Ignored by non-Wishart measurement models.}
 
@@ -217,6 +219,16 @@ their convergence criterion is therefore independent of resistance units.}
 the returned fit, removing model closures and leverage arrays. Use this for
 durable storage only when later conductance prediction and model
 reevaluation are unnecessary.}
+
+\item{starts}{Optional named list of starting points, each \code{NULL}
+(the model's default start) or a numeric vector on the scale of
+\code{theta}; \code{\link{terradish_start_sets}} builds one. The model is
+fitted once from each start with every other argument unchanged. The
+returned fit is the converged start (both optimizations at code 0) with
+the highest log likelihood; if none converged, it is the start with the
+highest log likelihood, with a warning. A start that stops with an error
+is recorded and skipped. Warnings from every start are shown. Cannot be
+combined with \code{theta}. The default \code{NULL} fits from one start.}
 }
 \value{
 An object of class \code{c("terradish", "radish")}, a list. Most
@@ -264,6 +276,8 @@ An object of class \code{c("terradish", "radish")}, a list. Most
     or coarse-raster warm start.}
   \item{gaussian_scale_info, spline_monotonicity}{Metadata for Gaussian
     smoothing and spline conductance terms, or \code{NULL}.}
+  \item{starts}{Data frame recording each starting point, one row for a
+    fit from one start; see \code{\link{terradish_starts}}.}
   \item{leverage}{Leverage arrays for the response (\code{S}) and spatial
     covariates (\code{X}) when \code{leverage = TRUE}, otherwise
     \code{NULL} entries.}
@@ -354,6 +368,9 @@ range at the focal sites, including the number of derivative sign changes.
 A monotone curve increases or decreases throughout that range; a
 nonmonotone curve changes direction. This describes the fitted curve, not
 a confidence statement about its shape outside or within that range.
+\code{summary()} also reports whether the curve has a single interior
+peak, where it lies, and whether it persists across draws from the
+coefficient uncertainty; see \code{\link{spline_peak_summary}}.
 
 \strong{Gaussian scale-aware conductance.}
 \code{\link{gaussian_smoothed_loglinear_conductance}} can also use
@@ -386,16 +403,51 @@ optimization. Numerical convergence does not establish model adequacy.
 
 If a user-supplied starting point reaches a no-structure boundary, fitting
 retries the default starting point and keeps the better likelihood. Report
-starting-value sensitivity when distinct solutions remain plausible.
+starting-value sensitivity when distinct solutions remain plausible:
+\code{starts} fits the model from several starting points and records
+each one.
 }
+\section{What a fit records}{
+
+Every fit carries the evidence needed to judge whether its optimum can be
+trusted. Read these before the estimates.
+\describe{
+  \item{Starts}{\code{\link{terradish_starts}(fit)} lists each starting
+    point with its convergence codes, log likelihood, largest projected
+    gradient, run time, and any error, and marks the one reported. A fit
+    from one start has one row. When several starts converge, compare
+    their log likelihoods: different optima mean the surface has more than
+    one local maximum.}
+  \item{Conductance optimization}{\code{fit$convergence} gives the outer
+    optimizer's code (0 converged, 1 iteration limit, 2 stall or failed
+    line search), the stopping criterion, iterations, the largest absolute
+    projected gradient, whether an estimate sits on a bound, and whether a
+    restart from the default start was tried.}
+  \item{Nuisance optimization}{\code{fit$fit$subproblem} records the inner
+    optimization of the measurement-model parameters at the final
+    estimate, including its convergence code
+    (\code{fit$fit$subproblem$convergence}, 0 means converged) and
+    iteration count.}
+  \item{Numerical solves}{\code{fit$fit$solver_info} records the linear
+    solver of the final evaluation: for direct solves, the relative
+    residual of the graph solve and the number of refinement steps; for
+    AMG solves, the iterations and residual norms. \code{fit$diagnostics}
+    adds solver counts and timing. A direct solve whose relative residual
+    stays above \code{residual_tolerance} after refinement, or an AMG solve
+    that does not converge, stops the fit instead of returning a result.}
+}
+\code{print()} and \code{summary()} show the convergence codes and the
+number of starts that converged.
+}
+
 \section{Effective Wishart information}{
 
 For Wishart likelihoods, \code{nu} scales the log likelihood. Point
 estimates do not depend on it, but standard errors, likelihood-ratio tests,
-and information criteria do. It is a dispersion parameter that you set,
-rather than the number of markers. Linkage and the population history
-shared by loci can make effective information much smaller than the SNP
-count. In unpublished forward-time simulations run during development, standard
+and information criteria do. It is a dispersion parameter that you set.
+The number of markers is a common working choice, but it is not a
+validated effective value: linkage and the population history shared by
+loci can make effective information much smaller than the SNP count. In unpublished forward-time simulations run during development, standard
 errors at the SNP count were three to five times smaller than the spread
 among replicate histories. Those model-based errors understated uncertainty.
 
@@ -498,6 +550,7 @@ Other model fitting:
 \code{\link[=terradish_algorithm]{terradish_algorithm()}},
 \code{\link[=terradish_distance]{terradish_distance()}},
 \code{\link[=terradish_grid]{terradish_grid()}},
-\code{\link{terradish_methods}}
+\code{\link{terradish_methods}},
+\code{\link[=terradish_starts]{terradish_starts()}}
 }
 \concept{model fitting}

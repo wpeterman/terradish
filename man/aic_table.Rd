@@ -116,6 +116,7 @@ aic_table(list(fit1, fit2), AICc = TRUE)
 
 Other inference and model comparison:
 \code{\link[=mlpe_response_change]{mlpe_response_change()}},
+\code{\link[=spline_peak_summary]{spline_peak_summary()}},
 \code{\link[=terradish_cv_folds]{terradish_cv_folds()}},
 \code{\link[=terradish_folds]{terradish_folds()}},
 \code{\link[=terradish_ibe_ratio]{terradish_ibe_ratio()}},

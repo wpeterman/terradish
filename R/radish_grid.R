@@ -637,8 +637,9 @@
 #'   \code{terradish_measurement_model} (see
 #'   \code{\link{terradish_measurement_model}})
 #' @param nu Effective Wishart degrees of freedom passed to measurement models
-#'   that require it. This is a user-supplied effective-information parameter,
-#'   not the marker count. Report sensitivity to plausible values; see
+#'   that require it. This is a user-supplied effective-information parameter;
+#'   the marker count is a common working choice but not a validated effective
+#'   value. Report sensitivity to plausible values; see
 #'   \code{\link{wishart_covariance}}.
 #' @param nonnegative Force regression-like \code{measurement_model} to have nonnegative slope?
 #' @param conductance Retained for backward compatibility. Only

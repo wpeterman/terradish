@@ -143,3 +143,17 @@ test_that("smooth_loglinear_conductance rejects unsupported smooth terms", {
     "not found"
   )
 })
+
+test_that("an unnamed second argument of s() sets the basis dimension", {
+  x <- data.frame(altitude = seq(0, 10, length.out = 15))
+  positional <- smooth_loglinear_conductance(~ s(altitude, 3), x)
+  named <- smooth_loglinear_conductance(~ s(altitude, df = 3), x)
+  # Before this fix s(altitude, 3) silently used the default of 4 columns.
+  expect_length(attr(positional, "default"), 3L)
+  expect_identical(c(positional(attr(positional, "default"))$df__dtheta_matrix),
+                   c(named(attr(named, "default"))$df__dtheta_matrix))
+  expect_error(smooth_loglinear_conductance(~ s(altitude, 3, df = 3), x),
+               "not both")
+  expect_error(smooth_loglinear_conductance(~ s(altitude, 3, 2), x),
+               "at most two unnamed arguments")
+})

@@ -57,6 +57,8 @@ An object of class \code{c("terradish", "radish")}, a list. Most
     or coarse-raster warm start.}
   \item{gaussian_scale_info, spline_monotonicity}{Metadata for Gaussian
     smoothing and spline conductance terms, or \code{NULL}.}
+  \item{starts}{Data frame recording each starting point, one row for a
+    fit from one start; see \code{\link{terradish_starts}}.}
   \item{leverage}{Leverage arrays for the response (\code{S}) and spatial
     covariates (\code{X}) when \code{leverage = TRUE}, otherwise
     \code{NULL} entries.}

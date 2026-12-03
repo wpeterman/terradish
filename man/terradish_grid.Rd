@@ -49,8 +49,9 @@ to create \code{data} on the right-hand side.}
 \code{\link{terradish_measurement_model}})}
 
 \item{nu}{Effective Wishart degrees of freedom passed to measurement models
-that require it. This is a user-supplied effective-information parameter,
-not the marker count. Report sensitivity to plausible values; see
+that require it. This is a user-supplied effective-information parameter;
+the marker count is a common working choice but not a validated effective
+value. Report sensitivity to plausible values; see
 \code{\link{wishart_covariance}}.}
 
 \item{nonnegative}{Force regression-like \code{measurement_model} to have nonnegative slope?}
@@ -161,6 +162,7 @@ Other model fitting:
 \code{\link[=terradish]{terradish()}},
 \code{\link[=terradish_algorithm]{terradish_algorithm()}},
 \code{\link[=terradish_distance]{terradish_distance()}},
-\code{\link{terradish_methods}}
+\code{\link{terradish_methods}},
+\code{\link[=terradish_starts]{terradish_starts()}}
 }
 \concept{model fitting}

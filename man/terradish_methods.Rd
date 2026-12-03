@@ -17,7 +17,7 @@
 \usage{
 \method{print}{terradish}(x, digits = max(3L, getOption("digits") - 3L), ...)
 
-\method{summary}{terradish}(object, conf.level = 0.95, ...)
+\method{summary}{terradish}(object, conf.level = 0.95, seed = NULL, ...)
 
 \method{print}{summary.terradish}(
   x,
@@ -57,6 +57,13 @@ the fitted conductance surface. \code{confint()} calls the same quantity
 \code{level}; \code{conductance()} and \code{plot()} call it
 \code{quantile}.}
 
+\item{seed}{Optional random seed. \code{simulate()} uses it for its
+draws, and \code{summary()} for the coefficient draws behind the spline
+peak support (see \code{\link{spline_peak_summary}}). When a seed is
+supplied, the method calls \code{set.seed(seed)} first. With the default
+\code{NULL}, the method sets no seed and the draws continue the current
+random-number stream. Neither method saves or restores the stream.}
+
 \item{signif.stars}{Should significance stars be printed in coefficient
 tables?}
 
@@ -68,8 +75,6 @@ sites, and \code{"covariance"} gives the fitted graph covariance (the
 focal-site block of the generalized inverse of the graph Laplacian).}
 
 \item{nsim}{Number of simulated response matrices to generate.}
-
-\item{seed}{Optional random seed used by \code{simulate()}.}
 
 \item{method}{Simulation method. \code{"permutation"} permutes both site
 dimensions of the residual matrix together and adds the fitted mean.
@@ -102,7 +107,18 @@ MLPE shared-site correlation when the model estimates it.}
     terms). Gaussian scale fits add \code{sigma_table}, with one row per
     smoothing scale: the estimate and standard error in map units, the
     fitting bounds, and a \code{near_bound} flag for estimates within one
-    percent of a bound. Spline fits add \code{spline_monotonicity}.
+    percent of a bound. Spline fits add \code{spline_monotonicity}, the
+    shape of each fitted curve over the focal-site covariate range, and
+    \code{spline_peak}, the output of \code{\link{spline_peak_summary}}
+    with its defaults: whether the curve has a unique interior maximum
+    (\code{interior_peak}), where (\code{peak_location}), the fraction of
+    500 coefficient draws that share one (\code{peak_draw_fraction}),
+    whether that fraction reaches 0.95 (\code{peak_supported}), and the
+    spread of the maximizing value across draws. A supported peak is a
+    property of the fitted association, not a habitat optimum. Supply
+    \code{seed} for reproducible draw fractions; without it, the draws
+    continue the current random-number stream.
+    \code{starts} is the start record of \code{\link{terradish_starts}}.
   \item \code{coef()} returns a named numeric vector of fitted conductance
     coefficients on the log-conductance scale, or an empty vector when
     they are unidentified.
@@ -246,6 +262,7 @@ Other model fitting:
 \code{\link[=terradish]{terradish()}},
 \code{\link[=terradish_algorithm]{terradish_algorithm()}},
 \code{\link[=terradish_distance]{terradish_distance()}},
-\code{\link[=terradish_grid]{terradish_grid()}}
+\code{\link[=terradish_grid]{terradish_grid()}},
+\code{\link[=terradish_starts]{terradish_starts()}}
 }
 \concept{model fitting}

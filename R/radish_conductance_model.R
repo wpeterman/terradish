@@ -127,6 +127,21 @@ assemble_model_matrix <- function(formula, spdat, check_rank = TRUE)
            call. = FALSE)
 
     args <- as.list(call[-1])
+    # An unnamed second argument is the basis dimension, so s(x, 3) means
+    # s(x, df = 3). Without this it was silently ignored.
+    arg_names <- names(args)
+    if (is.null(arg_names)) arg_names <- rep("", length(args))
+    unnamed <- which(!nzchar(arg_names))
+    if (length(unnamed) > 2L)
+      stop("Smooth terms take at most two unnamed arguments, as in s(variable, df).",
+           call. = FALSE)
+    if (length(unnamed) == 2L)
+    {
+      if (!is.null(args$df) || !is.null(args$k))
+        stop("Give the basis dimension once: as the second argument of s() or as df, not both.",
+             call. = FALSE)
+      args$df <- args[[unnamed[2L]]]
+    }
     df <- .smooth_loglinear_eval_arg(args$df, NULL, envir)
     if (is.null(df))
       df <- .smooth_loglinear_eval_arg(args$k, default_df, envir)

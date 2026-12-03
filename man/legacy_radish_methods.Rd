@@ -17,7 +17,7 @@
 \usage{
 \method{print}{radish}(x, digits = max(3L, getOption("digits") - 3L), ...)
 
-\method{summary}{radish}(object, conf.level = 0.95, ...)
+\method{summary}{radish}(object, conf.level = 0.95, seed = NULL, ...)
 
 \method{print}{summary.radish}(
   x,
@@ -55,14 +55,15 @@
 intervals reported by \code{summary()}. These intervals are conditional on
 the fitted conductance surface.}
 
+\item{seed}{Optional random seed used by \code{simulate()} and by the
+spline peak draws of \code{summary()}.}
+
 \item{signif.stars}{Should significance stars be printed in coefficient
 tables?}
 
 \item{type}{Type of fitted values to return.}
 
 \item{nsim}{Number of simulated response matrices to generate.}
-
-\item{seed}{Optional random seed used by \code{simulate()}.}
 
 \item{method}{Simulation method.}
 

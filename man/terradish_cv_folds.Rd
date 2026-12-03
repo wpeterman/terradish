@@ -216,6 +216,7 @@ cv$summary[, c("model", "n_folds_ok", "common_folds_total",
 Other inference and model comparison:
 \code{\link[=aic_table]{aic_table()}},
 \code{\link[=mlpe_response_change]{mlpe_response_change()}},
+\code{\link[=spline_peak_summary]{spline_peak_summary()}},
 \code{\link[=terradish_folds]{terradish_folds()}},
 \code{\link[=terradish_ibe_ratio]{terradish_ibe_ratio()}},
 \code{\link{terradish_inference}},

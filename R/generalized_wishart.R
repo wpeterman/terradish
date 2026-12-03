@@ -18,8 +18,9 @@
 #' @param phi Named numeric vector of nuisance parameters \code{(tau, sigma)}.
 #'   Omit to obtain default starting values \code{c(1, 0)}.
 #' @param nu One finite positive number describing effective Wishart information.
-#'   You must supply it; the fit does not estimate it. It is not the marker
-#'   count. See the effective-information section and report sensitivity across
+#'   You must supply it; the fit does not estimate it. The number of markers
+#'   is a common working choice, but it is not a validated effective value.
+#'   See the effective-information section and report sensitivity across
 #'   plausible values with \code{\link{terradish_rescale_nu}}.
 #' @param gradient Logical. Compute gradient of the negative log-likelihood
 #'   with respect to \code{phi}?

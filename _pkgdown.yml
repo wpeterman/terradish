@@ -172,6 +172,7 @@ reference:
   contents:
   - terradish
   - terradish_methods
+  - terradish_starts
   - conductance
   - terradish_distance
   - slim_terradish
@@ -182,6 +183,7 @@ reference:
   - terradish_conductance_model_factory
   - loglinear_conductance
   - smooth_loglinear_conductance
+  - spline_peak_summary
   - gaussian_smoothed_loglinear_conductance
 
 - title: Spatial scale

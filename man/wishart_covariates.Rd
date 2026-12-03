@@ -160,10 +160,10 @@ Ratios are undefined when that denominator is zero.
 
 For Wishart likelihoods, \code{nu} scales the log likelihood. Point
 estimates do not depend on it, but standard errors, likelihood-ratio tests,
-and information criteria do. It is a dispersion parameter that you set,
-rather than the number of markers. Linkage and the population history
-shared by loci can make effective information much smaller than the SNP
-count. In unpublished forward-time simulations run during development, standard
+and information criteria do. It is a dispersion parameter that you set.
+The number of markers is a common working choice, but it is not a
+validated effective value: linkage and the population history shared by
+loci can make effective information much smaller than the SNP count. In unpublished forward-time simulations run during development, standard
 errors at the SNP count were three to five times smaller than the spread
 among replicate histories. Those model-based errors understated uncertainty.
 

@@ -123,34 +123,34 @@ fit_linear <- terradish(S ~ forest500, surface,
   measurement_model = wishart_covariance, nu = 40,
   optimizer = "bfgs", control = control)
 
-# Three basis coefficients are estimated jointly. Preserve every start's status.
+# Three basis coefficients are estimated jointly. Fit from three modest
+# starts; terradish() keeps the converged start with the highest likelihood
+# and records every start.
 defaults <- attr(smooth_loglinear_conductance(~ s(forest500, df = 3), surface$x),
                  "default")
-spline_fits <- lapply(c(-0.5, 0, 0.5), function(start) {
+starts <- lapply(c(minus = -0.5, zero = 0, plus = 0.5), function(start) {
   theta <- defaults
   theta[] <- start
-  tryCatch(terradish(S ~ s(forest500, df = 3), surface,
-    conductance_model = smooth_loglinear_conductance,
-    measurement_model = wishart_covariance, nu = 40, theta = theta,
-    optimizer = "bfgs", control = control), error = identity)
+  theta
 })
-valid <- vapply(spline_fits, function(z) !inherits(z, "error") &&
-  isTRUE(z$convergence$code == 0) && isTRUE(z$fit$subproblem$convergence == 0), logical(1))
-likelihood <- vapply(spline_fits, function(z)
-  if (inherits(z, "error")) NA_real_ else as.numeric(logLik(z)), numeric(1))
-data.frame(start = c(-0.5, 0, 0.5), valid, logLik = likelihood)
-#>   start valid   logLik
-#> 1  -0.5  TRUE 143.5772
-#> 2   0.0  TRUE 143.5772
-#> 3   0.5  TRUE 143.5772
-if (!any(valid)) stop("No converged spline candidate")
-eligible <- which(valid)
-fit_spline <- spline_fits[[eligible[which.max(likelihood[valid])]]]
+fit_spline <- terradish(S ~ s(forest500, df = 3), surface,
+  conductance_model = smooth_loglinear_conductance,
+  measurement_model = wishart_covariance, nu = 40, starts = starts,
+  optimizer = "bfgs", control = control)
+terradish_starts(fit_spline)
+#>   label convergence nuisance_convergence   loglik max_abs_projected_gradient
+#> 1 minus           0                    0 143.5772               2.029784e-09
+#> 2  zero           0                    0 143.5772               2.701771e-07
+#> 3  plus           0                    0 143.5772               7.674429e-07
+#>   seconds error selected
+#> 1    2.11           TRUE
+#> 2    1.81          FALSE
+#> 3    1.78          FALSE
 summary(fit_spline)
 #> Conductance surface with 10404 vertices (24 focal) estimated by maximum likelihood
 #> Call:   terradish(formula = S ~ s(forest500, df = 3), data = surface,
 #>     conductance_model = smooth_loglinear_conductance, measurement_model = wishart_covariance,
-#>     nu = 40, theta = theta, optimizer = "bfgs", control = control)
+#>     nu = 40, optimizer = "bfgs", control = control, starts = starts)
 #>
 #> Loglikelihood: 143.5772 (5 degrees freedom)
 #> AIC: -277.1545
@@ -159,6 +159,7 @@ summary(fit_spline)
 #> Number of optimization steps: 12
 #> Convergence: converged | projected gradient: 2.03e-09
 #> Final measurement optimization code: 0
+#> Starts: 3 (3 converged; selected: minus)
 #> Norm of gradient at MLE: 2.785586e-09
 #>
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
@@ -171,6 +172,14 @@ summary(fit_spline)
 #>  s(forest500, df = 3) forest500 -2.291263 1.182408     TRUE increasing
 #>  derivative_sign_changes
 #>                        0
+#> Spline peak over focal-site covariate ranges:
+#>                  term interior_peak peak_location peak_draw_fraction
+#>  s(forest500, df = 3)         FALSE            NA              0.086
+#>  peak_supported peak_interval_lower peak_interval_upper
+#>           FALSE              0.8177               1.182
+#> A supported peak is a unique interior maximum in the fitted curve and in at least 95% of 500 coefficient draws.
+#> A peak describes the fitted association, not a habitat optimum.
+#>
 #> Coefficients:
 #>                Estimate Std. Error z value Pr(>|z|)
 #> s(forest500).1   1.4217     0.4801   2.961 0.003065 **
@@ -187,6 +196,10 @@ summary(fit_spline)
 
 **How to read the output.** Require convergence at both levels of
 fitting, and compare the likelihoods reached from several modest starts.
+`terradish_starts()` lists each start with its conductance and nuisance
+convergence codes and the log likelihood it reached, and marks the start
+the fit reports. Equal likelihoods from different starts point to a single
+optimum.
 The spline has three conductance coefficients to the linear model's one,
 read together as one curve. The measurement parameters keep their usual
 meaning (see the table).
@@ -245,6 +258,37 @@ across the pond range (`monotone`, `direction`) and how often its slope
 changes sign. Here it only increases. To keep predictions inside the
 sampled range, set `support = "focal"` in `plot()` or `conductance()`.
 This clamps the display without refitting the model.
+
+
+``` r
+spline_peak_summary(fit_spline, seed = 1)
+#>                   term  variable range     lower    upper interior_peak
+#> 1 s(forest500, df = 3) forest500 focal -2.291263 1.182408         FALSE
+#>   peak_location n_draws peak_draw_fraction peak_supported peak_interval_lower
+#> 1            NA     500              0.096          FALSE           0.7911855
+#>   peak_interval_upper
+#> 1            1.182408
+```
+
+**How to read the peak summary.** A claim that conductance peaks at an
+intermediate forest value needs more than a curve that bends.
+`interior_peak` asks whether the fitted curve has exactly one maximum
+strictly inside the pond range, and `peak_location` gives the forest value
+(in SD units) at that maximum. `peak_draw_fraction` is the share of 500
+coefficient vectors, drawn from the estimates and their covariance, whose
+curve also has one interior maximum. A peak counts as supported
+(`peak_supported`) when the fitted curve has one and at least 95% of the
+draws do. The interval columns give the 2.5% and 97.5% quantiles of the
+forest value where each draw's curve is highest. Here the fitted curve rises across the whole pond range, so it has no
+interior peak. Fewer than one draw in ten turns down before the upper end
+of the range, and most draws are highest at that end, so the interval sits
+at the top of the pond range.
+A supported peak is a property of the fitted association between forest and
+conductance over the evaluated range, not evidence of a habitat optimum.
+`summary()` reports the same table. Give it `seed` as well, as in
+`summary(fit_spline, seed = 1)`, for repeatable fractions; without a seed,
+the draws continue the current random-number stream. Use `range = "raster"` with
+`data = surface` to evaluate between quantiles of the whole raster.
 
 
 ``` r
@@ -417,7 +461,8 @@ ctl <- NewtonRaphsonControl(maxit = 200, ctol = 1e-8, ftol = 1e-8)
 fit <- terradish(S ~ s(forest500, df = 3), graph,
   conductance_model = smooth_loglinear_conductance,
   measurement_model = wishart_covariance, nu = 40, optimizer = "bfgs", control = ctl)
-summary(fit)   # check Convergence; spline shape is reported before Coefficients
+summary(fit)   # check Convergence; spline shape and peak come before Coefficients
+spline_peak_summary(fit, seed = 1)   # interior peak and its support across draws
 
 # 2. Interpret the whole curve, including its supported range.
 plot(fit, type = "marginal", data = graph)
@@ -441,6 +486,8 @@ cv$summary   # within_one_se is a descriptive tie flag, not a decision
 | `smooth_loglinear_conductance()` | Expand specified smooth terms into a stored spline basis |
 | `terradish()` | Fit basis coefficients and measurement parameters |
 | `summary()` | Read estimates, convergence, and spline support diagnostics |
+| `terradish_starts()` | List the starts behind a fit and the one it reports |
+| `spline_peak_summary()` | Locate an interior peak and measure its support across coefficient draws |
 | `plot(..., type = "marginal")` | Interpret the combined conductance association |
 | `aic_table()` | Compare compatible fits while counting spline parameters |
 | `terradish_cv_folds()` | Evaluate shape candidates on common held-out ponds |

@@ -497,7 +497,8 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
 #' @param nu Effective Wishart degrees of freedom passed to measurement models
 #'   that require it, such as \code{\link{generalized_wishart}} and
 #'   \code{\link{wishart_covariance}}. It must be supplied and is not estimated.
-#'   It controls effective information, not a marker count. Report sensitivity
+#'   It sets effective information; the marker count is a common working
+#'   choice but not a validated effective value. Report sensitivity
 #'   across plausible values with \code{\link{terradish_rescale_nu}}.
 #'   Ignored by non-Wishart measurement models.
 #' @param theta Optional starting values for the conductance parameters, on
@@ -567,6 +568,15 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
 #'   the returned fit, removing model closures and leverage arrays. Use this for
 #'   durable storage only when later conductance prediction and model
 #'   reevaluation are unnecessary.
+#' @param starts Optional named list of starting points, each \code{NULL}
+#'   (the model's default start) or a numeric vector on the scale of
+#'   \code{theta}; \code{\link{terradish_start_sets}} builds one. The model is
+#'   fitted once from each start with every other argument unchanged. The
+#'   returned fit is the converged start (both optimizations at code 0) with
+#'   the highest log likelihood; if none converged, it is the start with the
+#'   highest log likelihood, with a warning. A start that stops with an error
+#'   is recorded and skipped. Warnings from every start are shown. Cannot be
+#'   combined with \code{theta}. The default \code{NULL} fits from one start.
 #' @param curvature Curvature used for optimization steps and for the returned
 #'   covariance matrix. \code{"exact"} (default) uses the exact Hessian.
 #'   \code{"gauss_newton"} uses an information-based approximation that drops
@@ -723,6 +733,9 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
 #' A monotone curve increases or decreases throughout that range; a
 #' nonmonotone curve changes direction. This describes the fitted curve, not
 #' a confidence statement about its shape outside or within that range.
+#' \code{summary()} also reports whether the curve has a single interior
+#' peak, where it lies, and whether it persists across draws from the
+#' coefficient uncertainty; see \code{\link{spline_peak_summary}}.
 #'
 #' \strong{Gaussian scale-aware conductance.}
 #' \code{\link{gaussian_smoothed_loglinear_conductance}} can also use
@@ -755,7 +768,40 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
 #'
 #' If a user-supplied starting point reaches a no-structure boundary, fitting
 #' retries the default starting point and keeps the better likelihood. Report
-#' starting-value sensitivity when distinct solutions remain plausible.
+#' starting-value sensitivity when distinct solutions remain plausible:
+#' \code{starts} fits the model from several starting points and records
+#' each one.
+#'
+#' @section What a fit records:
+#' Every fit carries the evidence needed to judge whether its optimum can be
+#' trusted. Read these before the estimates.
+#' \describe{
+#'   \item{Starts}{\code{\link{terradish_starts}(fit)} lists each starting
+#'     point with its convergence codes, log likelihood, largest projected
+#'     gradient, run time, and any error, and marks the one reported. A fit
+#'     from one start has one row. When several starts converge, compare
+#'     their log likelihoods: different optima mean the surface has more than
+#'     one local maximum.}
+#'   \item{Conductance optimization}{\code{fit$convergence} gives the outer
+#'     optimizer's code (0 converged, 1 iteration limit, 2 stall or failed
+#'     line search), the stopping criterion, iterations, the largest absolute
+#'     projected gradient, whether an estimate sits on a bound, and whether a
+#'     restart from the default start was tried.}
+#'   \item{Nuisance optimization}{\code{fit$fit$subproblem} records the inner
+#'     optimization of the measurement-model parameters at the final
+#'     estimate, including its convergence code
+#'     (\code{fit$fit$subproblem$convergence}, 0 means converged) and
+#'     iteration count.}
+#'   \item{Numerical solves}{\code{fit$fit$solver_info} records the linear
+#'     solver of the final evaluation: for direct solves, the relative
+#'     residual of the graph solve and the number of refinement steps; for
+#'     AMG solves, the iterations and residual norms. \code{fit$diagnostics}
+#'     adds solver counts and timing. A direct solve whose relative residual
+#'     stays above \code{residual_tolerance} after refinement, or an AMG solve
+#'     that does not converge, stops the fit instead of returning a result.}
+#' }
+#' \code{print()} and \code{summary()} show the convergence codes and the
+#' number of starts that converged.
 #'
 #' @return An object of class \code{c("terradish", "radish")}, a list. Most
 #'   users need only the methods: \code{summary()} for estimates, standard
@@ -802,6 +848,8 @@ setRefClass("FunctionCall", fields = list(count = "integer"))
 #'     or coarse-raster warm start.}
 #'   \item{gaussian_scale_info, spline_monotonicity}{Metadata for Gaussian
 #'     smoothing and spline conductance terms, or \code{NULL}.}
+#'   \item{starts}{Data frame recording each starting point, one row for a
+#'     fit from one start; see \code{\link{terradish_starts}}.}
 #'   \item{leverage}{Leverage arrays for the response (\code{S}) and spatial
 #'     covariates (\code{X}) when \code{leverage = TRUE}, otherwise
 #'     \code{NULL} entries.}
@@ -917,12 +965,16 @@ terradish <- function(formula,
                    approximation = c("none", "landmark", "coarse_raster"),
                    approximation_control = NULL,
                    measurement_control = NULL,
-                   slim = FALSE)
+                   slim = FALSE,
+                   starts = NULL)
 {
   # Raise the unused-covariate warning once for this call, not once per
   # internal refit (see .unused_covariate_state).
   .unused_covariate_scope_open()
   on.exit(.unused_covariate_scope_close(), add = TRUE)
+  # For the start record (fit$starts).
+  entry_time <- proc.time()[["elapsed"]]
+  theta_supplied <- !is.null(theta)
   requested_leverage <- leverage
   stopifnot(inherits(formula, "formula"))
   stopifnot(inherits(data, c("terradish_graph", "radish_graph")))
@@ -958,6 +1010,37 @@ terradish <- function(formula,
       stop("`verbose` must be TRUE or FALSE.", call. = FALSE)
     control$verbose <- verbose
   }
+
+  # Several starting points: fit from each one with every other argument
+  # unchanged, record each attempt, and return the selected fit.
+  if (!is.null(starts))
+  {
+    if (theta_supplied)
+      stop("Supply starting values through `theta` or `starts`, not both.",
+           call. = FALSE)
+    starts <- .terradish_check_starts(starts)
+    if (!length(attr(terms(.terradish_rhs(formula)), "term.labels")))
+      stop("`starts` needs conductance terms; this formula has none.", call. = FALSE)
+    # Read the response once, where a single fit would read it.
+    response <- .terradish_response(formula, parent.frame())
+    start_formula <- stats::as.formula(
+      call("~", quote(S), .terradish_rhs(formula)[[2L]]),
+      env = list2env(list(S = response), parent = environment(formula)))
+    fit_from <- function(start)
+      terradish(start_formula, data = data,
+        conductance_model = conductance_model,
+        measurement_model = measurement_model, nu = nu, theta = start,
+        leverage = leverage, nonnegative = nonnegative,
+        conductance = conductance, optimizer = optimizer, control = control,
+        cores = cores, curvature = curvature, solver = solver,
+        solver_control = solver_control, approximation = approximation,
+        approximation_control = approximation_control,
+        measurement_control = measurement_control, slim = slim)
+    out <- .terradish_fit_from_starts(starts, fit_from)
+    out$call <- match.call()
+    return(out)
+  }
+
   solver <- match.arg(solver)
   .terradish_parallel_notice(data, cores, solver, solver_control)
   curvature <- match.arg(curvature)
@@ -1471,6 +1554,11 @@ terradish <- function(formula,
   if (.no_structure_boundary(out$fit))
     warning("Optimum has no detectable resistance structure; conductance coefficients are not identified.",
             call. = FALSE)
+  # A fit from one start records that start; terradish(starts = ) replaces
+  # this with one row per start.
+  out$starts <- .terradish_start_row(if (theta_supplied) "theta" else "default",
+                                     out, proc.time()[["elapsed"]] - entry_time, "")
+  out$starts$selected <- TRUE
   if (isTRUE(slim)) slim_terradish(out) else out
 }
 
@@ -1512,7 +1600,12 @@ radish <- function(...)
 #'   sites, and \code{"covariance"} gives the fitted graph covariance (the
 #'   focal-site block of the generalized inverse of the graph Laplacian).
 #' @param nsim Number of simulated response matrices to generate.
-#' @param seed Optional random seed used by \code{simulate()}.
+#' @param seed Optional random seed. \code{simulate()} uses it for its
+#'   draws, and \code{summary()} for the coefficient draws behind the spline
+#'   peak support (see \code{\link{spline_peak_summary}}). When a seed is
+#'   supplied, the method calls \code{set.seed(seed)} first. With the default
+#'   \code{NULL}, the method sets no seed and the draws continue the current
+#'   random-number stream. Neither method saves or restores the stream.
 #' @param k Penalty multiplier supplied to \code{AIC()}.
 #' @param method Simulation method. \code{"permutation"} permutes both site
 #'   dimensions of the residual matrix together and adds the fitted mean.
@@ -1598,7 +1691,18 @@ radish <- function(...)
 #'     terms). Gaussian scale fits add \code{sigma_table}, with one row per
 #'     smoothing scale: the estimate and standard error in map units, the
 #'     fitting bounds, and a \code{near_bound} flag for estimates within one
-#'     percent of a bound. Spline fits add \code{spline_monotonicity}.
+#'     percent of a bound. Spline fits add \code{spline_monotonicity}, the
+#'     shape of each fitted curve over the focal-site covariate range, and
+#'     \code{spline_peak}, the output of \code{\link{spline_peak_summary}}
+#'     with its defaults: whether the curve has a unique interior maximum
+#'     (\code{interior_peak}), where (\code{peak_location}), the fraction of
+#'     500 coefficient draws that share one (\code{peak_draw_fraction}),
+#'     whether that fraction reaches 0.95 (\code{peak_supported}), and the
+#'     spread of the maximizing value across draws. A supported peak is a
+#'     property of the fitted association, not a habitat optimum. Supply
+#'     \code{seed} for reproducible draw fractions; without it, the draws
+#'     continue the current random-number stream.
+#'     \code{starts} is the start record of \code{\link{terradish_starts}}.
 #'   \item \code{coef()} returns a named numeric vector of fitted conductance
 #'     coefficients on the log-conductance scale, or an empty vector when
 #'     they are unidentified.
@@ -1699,7 +1803,8 @@ NULL
 #'   tables?
 #' @param type Type of fitted values to return.
 #' @param nsim Number of simulated response matrices to generate.
-#' @param seed Optional random seed used by \code{simulate()}.
+#' @param seed Optional random seed used by \code{simulate()} and by the
+#'   spline peak draws of \code{summary()}.
 #' @param k Penalty multiplier supplied to \code{AIC()}.
 #' @param method Simulation method.
 #' @param conf.level Confidence level for nuisance-parameter confidence
@@ -1764,6 +1869,8 @@ print.radish <- function(x, digits = max(3L, getOption("digits") - 3L), ...)
         format(x$convergence$max_abs_projected_gradient, digits = 3), "\n")
   cat("Final measurement optimization code:",
       .measurement_code_text(x$fit$subproblem$convergence), "\n")
+  if (!is.null(x$starts))
+    cat(.terradish_starts_text(x$starts), "\n")
   invisible(x)
 }
 
@@ -1777,7 +1884,7 @@ print.radish <- function(x, digits = max(3L, getOption("digits") - 3L), ...)
 #' @rdname legacy_radish_methods
 #' @method summary radish
 #' @export
-summary.radish <- function(object, conf.level = 0.95, ...)
+summary.radish <- function(object, conf.level = 0.95, seed = NULL, ...)
 {
   x <- object
   .confidence_level(conf.level, "conf.level")
@@ -1861,6 +1968,20 @@ summary.radish <- function(object, conf.level = 0.95, ...)
   }
   out$ibe_ratio <- terradish_ibe_ratio(x)
   out$spline_monotonicity <- x$spline_monotonicity
+  # Peak location and support over the focal-site range, with the defaults
+  # of spline_peak_summary(). As there, a seed is set only when the user
+  # supplies one, and the random-number state is never saved or restored
+  # (CRAN policy). Slim fits and fits from older versions, which lack what it
+  # needs, get a note instead.
+  if (!is.null(x$spline_monotonicity) && !no_coef)
+  {
+    peak <- tryCatch(spline_peak_summary(x, seed = seed), error = function(e) e)
+    if (inherits(peak, "error"))
+      out$spline_peak_note <- paste("Spline peak summary unavailable:", conditionMessage(peak))
+    else
+      out$spline_peak <- peak
+  }
+  out$starts <- x$starts
 
   class(out) <- c("summary.terradish", "summary.radish")
   out
@@ -1882,6 +2003,8 @@ print.summary.radish <- function(x, digits = max(3L, getOption("digits") - 3L), 
         format(x$convergence$max_abs_projected_gradient, digits = 3), "\n")
   cat("Final measurement optimization code:",
       .measurement_code_text(x$nuisance_convergence), "\n")
+  if (!is.null(x$starts))
+    cat(.terradish_starts_text(x$starts), "\n")
   cat("Norm of gradient at MLE:", x$gradnorm, "\n\n")
   labels <- c(conductance = "Conductance uncertainty:", nuisance = "Nuisance uncertainty:")
   for (block in names(labels))
@@ -1918,6 +2041,21 @@ print.summary.radish <- function(x, digits = max(3L, getOption("digits") - 3L), 
     cat("Spline shape over focal-site covariate ranges:\n")
     print(x$spline_monotonicity, row.names = FALSE)
   }
+  if (!is.null(x$spline_peak)) {
+    cat("Spline peak over focal-site covariate ranges:\n")
+    print(x$spline_peak[, c("term", "interior_peak", "peak_location",
+                            "peak_draw_fraction", "peak_supported",
+                            "peak_interval_lower", "peak_interval_upper")],
+          row.names = FALSE, digits = digits)
+    if (is.null(attr(x$spline_peak, "status")))
+      cat("A supported peak is a unique interior maximum in the fitted curve and in at least",
+          paste0(100 * attr(x$spline_peak, "level"), "%"),
+          "of", x$spline_peak$n_draws[1L], "coefficient draws.\n")
+    else
+      cat("Peak draws unavailable:", attr(x$spline_peak, "status"), "\n")
+    cat("A peak describes the fitted association, not a habitat optimum.\n\n")
+  }
+  if (!is.null(x$spline_peak_note)) cat(x$spline_peak_note, "\n\n")
   if (!x$no_structure_boundary && !is.null(x$ztable))
   {
     cat("Coefficients:\n")

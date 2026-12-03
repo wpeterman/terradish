@@ -7,6 +7,13 @@ test_that("package functions never assign outside their own environments", {
   offenders <- names(funs)[vapply(funs, function(f)
     any(c("<<-", ".GlobalEnv") %in% all.names(body(f))), logical(1))]
   expect_identical(offenders, character(0))
+
+  # Nor may it read, save, or restore the random-number state; functions set
+  # a seed only when the user supplies one. ".Random.seed" can appear as a
+  # name or as a string (in get() or assign()), so search the deparsed body.
+  rng_state <- names(funs)[vapply(funs, function(f)
+    any(grepl(".Random.seed", deparse(body(f)), fixed = TRUE)), logical(1))]
+  expect_identical(rng_state, character(0))
 })
 
 test_that("pairwise_covariates tracks site count and labels across inputs", {

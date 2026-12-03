@@ -101,7 +101,8 @@ line-search constant.}
 \item{\code{nu}}{Effective Wishart degrees of freedom, supplied by the
 user and never estimated. It scales the log-likelihood, so standard
 errors scale as \code{1 / sqrt(nu)} while point estimates do not
-change. It is not the marker count. Unused by the distance models.}
+change. The marker count is a common working choice, not a validated
+effective value. Unused by the distance models.}
 \item{\code{alpha}, \code{beta}}{In the distance models, the intercept
 and the slope of genetic distance on resistance distance, in the units
 of the response.}

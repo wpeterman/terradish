@@ -1,5 +1,27 @@
 terradish (development version)
 -------------------------------
+* New `spline_peak_summary()` reports, for each smooth term of a
+  `smooth_loglinear_conductance()` fit, whether the fitted curve has a single
+  interior maximum, where it lies, and the fraction of 500 draws from the
+  coefficient covariance whose curve also has one. A peak is supported when
+  that fraction is at least 0.95. `summary()` reports the table as
+  `spline_peak`, and gains `seed` for these draws. As elsewhere in the
+  package, a seed is set only when you supply one. Without it, the draws
+  continue the current random-number stream, so `summary()` of a spline fit
+  advances that stream.
+* `terradish()` gains `starts`, a list of starting points. It fits the model
+  from each, returns the converged start with the highest log likelihood,
+  and records every start, including any that fail. Every fit now carries
+  this record, one row without `starts`, which the new `terradish_starts()`
+  returns, and `print()` and `summary()` report how many starts converged.
+  The new `terradish_start_sets()` builds default, linear-predictor, and
+  Gaussian-scale starts. Fits without `starts` are unchanged.
+* `s(x, 3)` now means `s(x, df = 3)`. Before, an unnamed second argument of
+  `s()` was silently ignored and the default of four basis columns was used,
+  so models written this way now get the basis they asked for.
+* The help for `nu` now says that the number of markers is a common working
+  choice but not a validated effective value. `?terradish` gains a section
+  on what a fit records about its starts, convergence, and solves.
 * `terradish_grid()` and `terradish_distance()` gain `theta_scale` and read
   Gaussian `sigma.<layer>` values in map units, as `coef()` reports them.
   Grids over Gaussian scales differ from 1.1.1, which read them in optimizer

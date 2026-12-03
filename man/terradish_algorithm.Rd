@@ -189,6 +189,7 @@ Other model fitting:
 \code{\link[=terradish]{terradish()}},
 \code{\link[=terradish_distance]{terradish_distance()}},
 \code{\link[=terradish_grid]{terradish_grid()}},
-\code{\link{terradish_methods}}
+\code{\link{terradish_methods}},
+\code{\link[=terradish_starts]{terradish_starts()}}
 }
 \concept{model fitting}

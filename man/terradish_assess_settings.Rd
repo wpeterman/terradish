@@ -42,9 +42,9 @@ Should match the model you plan to use for the final fit.}
 \item{nu}{Effective Wishart degrees of freedom passed to measurement models
 that require it (\code{\link{generalized_wishart}},
 \code{\link{wishart_covariance}}). It is a dispersion parameter that you
-set, rather than the number of markers: linkage and the population
-history shared by loci can make effective information much smaller than
-the SNP count. Use the same value you plan to use for the final fit; it
+set. The number of markers is a common working choice, but linkage and
+the population history shared by loci can make effective information
+much smaller than the SNP count. Use the same value you plan to use for the final fit; it
 does not change the speed comparison. See the effective-information
 section of \code{\link{wishart_covariance}}. Ignored by
 \code{\link{mlpe}} and \code{\link{leastsquares}}.}
