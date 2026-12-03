@@ -53,6 +53,8 @@ each change; in brief:
 
 ## Test environments
 
+- win-builder, R-devel (2026-11-17 r90926 ucrt): 1 NOTE, "New submission"
+  and the four author surnames described above.
 - Windows 11 x86_64, R 4.6.2: `R CMD check --as-cran` on the built archive,
   examples run with and without `--run-donttest`: 0 errors, 0 warnings, and
   the "New submission" NOTE. A local-only NOTE reported that README.md and
