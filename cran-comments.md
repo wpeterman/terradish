@@ -1,29 +1,46 @@
-## Resubmission
+## Submission
 
-This is a resubmission of the new package terradish, now version 1.1.1
-(2026-11-16), previously submitted as 1.1.0. In response to the review of
-November 14, 2026, I have:
+This is terradish 2.0.0 (2026-12-03), a new package. It replaces version
+1.1.1, submitted on November 16, 2026, which is still in the incoming queue.
+Please review this version in its place.
+
+Version 2.0.0 keeps every change that 1.1.1 made in response to the review
+of 1.1.0 on November 14, 2026:
 
 - Removed commented-out code from the examples. The one commented-out call,
   in `?plot.terradish`, is replaced by a pointer to the runnable
   `type = "sigma"` example in `?gaussian_smoothed_loglinear_conductance`.
 - Stopped writing to the global environment. Functions with a `seed`
-  argument call `set.seed(seed)` only when the user supplies a seed, and no
-  longer save or restore `.Random.seed`. `terradish_folds()` now defaults to
-  `seed = NULL`. The developer scripts in `inst/benchmarks`, which wrote to
-  `.GlobalEnv`, are no longer included in the package.
+  argument, including the new `spline_peak_summary()` and the `summary()`
+  method for fitted models, call `set.seed(seed)` only when the user
+  supplies a seed, and none saves or restores `.Random.seed`.
+  `terradish_folds()` defaults to `seed = NULL`. The developer scripts in
+  `inst/benchmarks`, which wrote to `.GlobalEnv`, are not included in the
+  package.
 - Removed every `<<-` from package functions and vignette code. State updated
-  from nested functions now lives in a local environment or a loop variable.
-  A new test fails if any package function contains `<<-` or `.GlobalEnv`.
+  from nested functions lives in a local environment or a loop variable. A
+  test fails if any package function contains `<<-` or `.GlobalEnv`, or
+  refers to `.Random.seed`.
 
-## Other changes since 1.1.0
+## Changes since 1.1.1
 
-- Graph construction forms the reduced Laplacian by principal-submatrix
-  indexing instead of sparse projection. Results are identical, and a
-  one-million-cell graph now builds in seconds rather than tens of minutes.
-- The direct solver lets CHOLMOD finish before raising a
-  non-positive-definite error, which removes an intermittent hang.
-- Vignettes are numbered in reading order.
+The major version number marks changes to return values. NEWS.md describes
+each change; in brief:
+
+- New `spline_peak_summary()` reports whether a fitted spline response has a
+  single interior peak and how often draws from the coefficient covariance
+  share it, and `summary()` reports the same table. `terradish()` gains
+  `starts` and records the starting points behind every fit
+  (`terradish_starts()`, `terradish_start_sets()`).
+- Some return values change. `fitted()` gives a zero diagonal for
+  `leastsquares()` and `mlpe()` fits. `AIC()` and `BIC()` given several fits
+  return a data frame. `terradish_grid()` and `terradish_distance()` read
+  Gaussian scales in map units. Fit and marginal-response plots of
+  covariance responses use centered values. `s(x, 3)` now means
+  `s(x, df = 3)`.
+- Stricter input checks on site labels, coordinate reference systems, and
+  covariates stop with a message that names the problem.
+- `simulate(method = "parametric")` is implemented.
 
 ## R CMD check results
 
@@ -36,17 +53,12 @@ November 14, 2026, I have:
 
 ## Test environments
 
-- win-builder, R-devel (2026-11-14 r90890 ucrt): 1 NOTE, "New submission"
-  and the four author surnames described above.
-- GitHub Actions, R CMD check with the extended tests: macOS (R release),
-  Windows (R release and R-devel), and Ubuntu (R-devel, release, and
-  oldrel-1): OK. The Ubuntu R-release job also re-renders every executable
-  vignette source.
-- Windows 11 x86_64, R 4.6.1: `R CMD check --as-cran --no-manual` on the
-  built archive: 0 errors, 0 warnings, and the "New submission" NOTE. A
-  local-only NOTE reported that README.md and NEWS.md could not be checked
-  because pandoc was not on the check's PATH. The extended test suite passed
-  1,959 expectations with no failures.
+- Windows 11 x86_64, R 4.6.2: `R CMD check --as-cran` on the built archive,
+  examples run with and without `--run-donttest`: 0 errors, 0 warnings, and
+  the "New submission" NOTE. A local-only NOTE reported that README.md and
+  NEWS.md could not be checked because pandoc was not on the check's PATH.
+- Windows 11 x86_64, R 4.6.0: the extended test suite passed 2,223
+  expectations with no failures.
 
 ## Reverse dependencies
 

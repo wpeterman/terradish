@@ -1,8 +1,8 @@
 Package: terradish
 Type: Package
 Title: Fast Gradient-Based Optimization of Resistance Surfaces
-Version: 1.1.1.9000
-Date: 2026-11-16
+Version: 2.0.0
+Date: 2026-12-03
 Language: en-US
 Authors@R: c(
   person(

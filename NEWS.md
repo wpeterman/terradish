@@ -1,5 +1,5 @@
-terradish (development version)
--------------------------------
+terradish 2.0.0
+---------------
 * New `spline_peak_summary()` reports, for each smooth term of a
   `smooth_loglinear_conductance()` fit, whether the fitted curve has a single
   interior maximum, where it lies, and the fraction of 500 draws from the
