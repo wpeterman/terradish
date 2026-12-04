@@ -226,11 +226,11 @@ substantial violations.</p>
 <span><span class="op">}</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>SNP <span class="op">=</span> <span class="fu">geometry</span><span class="op">(</span><span class="va">S_snp</span><span class="op">)</span>, microsatellite <span class="op">=</span> <span class="fu">geometry</span><span class="op">(</span><span class="va">S_ms</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                symmetry_error maximum_absolute_row_sum</span></span>
-<span><span class="co">#&gt; SNP                         0             2.498002e-16</span></span>
+<span><span class="co">#&gt; SNP                         0             3.261280e-16</span></span>
 <span><span class="co">#&gt; microsatellite              0             1.165734e-15</span></span>
 <span><span class="co">#&gt;                relative_minimum_eigenvalue</span></span>
-<span><span class="co">#&gt; SNP                          -3.462919e-16</span></span>
-<span><span class="co">#&gt; microsatellite                7.654905e-16</span></span>
+<span><span class="co">#&gt; SNP                          -2.789823e-16</span></span>
+<span><span class="co">#&gt; microsatellite                3.755508e-16</span></span>
 <span></span>
 <span><span class="co"># dist_from_cov() already returns squared distances; do not square them again.</span></span>
 <span><span class="va">D</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/landgraph/man/dist_from_cov.html" class="external-link">dist_from_cov</a></span><span class="op">(</span><span class="va">S_snp</span><span class="op">)</span></span>
@@ -240,7 +240,7 @@ substantial violations.</p>
 <span><span class="co">#&gt; [1] TRUE</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $relative_min_eigenvalue</span></span>
-<span><span class="co">#&gt; [1] -2.772142e-16</span></span>
+<span><span class="co">#&gt; [1] -7.227423e-17</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $n_negative</span></span>
 <span><span class="co">#&gt; [1] 0</span></span></code></pre></div>

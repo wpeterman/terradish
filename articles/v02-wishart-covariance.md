@@ -117,11 +117,11 @@ geometry <- function(S) {
 }
 rbind(SNP = geometry(S_snp), microsatellite = geometry(S_ms))
 #>                symmetry_error maximum_absolute_row_sum
-#> SNP                         0             2.498002e-16
+#> SNP                         0             3.261280e-16
 #> microsatellite              0             1.165734e-15
 #>                relative_minimum_eigenvalue
-#> SNP                          -3.462919e-16
-#> microsatellite                7.654905e-16
+#> SNP                          -2.789823e-16
+#> microsatellite                3.755508e-16
 
 # dist_from_cov() already returns squared distances; do not square them again.
 D <- dist_from_cov(S_snp)
@@ -131,7 +131,7 @@ diagnostic[c("admissible", "relative_min_eigenvalue", "n_negative")]
 #> [1] TRUE
 #> 
 #> $relative_min_eigenvalue
-#> [1] -2.772142e-16
+#> [1] -7.227423e-17
 #> 
 #> $n_negative
 #> [1] 0
