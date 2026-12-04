@@ -66,7 +66,7 @@ direct factorization settings on large rasters."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Benchmark sparse Cholesky solver settings on a graph</h1>
-      <small class="dont-index">Source: <a href="https://github.com/wpeterman/terradish/blob/master/R/solver_benchmark.R" class="external-link"><code>R/solver_benchmark.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/wpeterman/terradish/blob/v2.0.0/R/solver_benchmark.R" class="external-link"><code>R/solver_benchmark.R</code></a></small>
       <div class="d-none name"><code>terradish_solver_benchmark.Rd</code></div>
     </div>
 
@@ -174,11 +174,11 @@ large enough that Cholesky factorization is a visible part of the fit time.</p>
 <span class="r-in"><span>  n_replicates <span class="op">=</span> <span class="fl">1</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   solver  factorization solve_backend replicate n_vertices n_rhs setup_time</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 direct simplicial_ldl        matrix         1      22443    34      0.044</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 direct  simplicial_ll        matrix         1      22443    34      0.047</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 direct simplicial_ldl        matrix         1      22443    34      0.034</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 direct  simplicial_ll        matrix         1      22443    34      0.037</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   solve_time total_time</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      0.025      0.124</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      0.021      0.180</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      0.018      0.099</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      0.015      0.148</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

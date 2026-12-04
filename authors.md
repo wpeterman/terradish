@@ -14,7 +14,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/wpeterman/terradish/blob/master/inst/CITATION)
+[`inst/CITATION`](https://github.com/wpeterman/terradish/blob/v2.0.0/inst/CITATION)
 
 Peterman B, Pope NS (2026). *terradish: Fast Gradient-Based Optimization
 of Resistance Surfaces*.

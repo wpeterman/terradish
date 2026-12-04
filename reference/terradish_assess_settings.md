@@ -281,9 +281,9 @@ assessment
 #> 
 #> Optimizer probes:
 #>               label elapsed loglik gradient_evaluations hessian_evaluations
-#>  newton_hager_zhang   0.251   1495                   10                   4
-#>    bfgs_hager_zhang   0.170   1494                    8                   1
-#>         bfgs_armijo   0.148   1492                    5                   1
+#>  newton_hager_zhang   0.205   1495                   10                   4
+#>    bfgs_hager_zhang   0.142   1494                    8                   1
+#>         bfgs_armijo   0.119   1492                    5                   1
 #>  line_search_trials outer_convergence nuisance_convergence status
 #>                   6                 1                    0     OK
 #>                   5                 1                    0     OK
@@ -292,9 +292,9 @@ assessment
 #> 
 #> Fastest direct solver probes:
 #>   factorization      solve_backend setup_time solve_time total_time
-#>  simplicial_ldl             matrix      0.002  0.0010000      0.007
-#>  simplicial_ldl        cholmod_cpp      0.002  0.0008758      0.007
-#>  simplicial_ldl cholmod_cpp_cached      0.003  0.0008765      0.007
+#>  simplicial_ldl             matrix      0.001  0.0010000      0.005
+#>   simplicial_ll        cholmod_cpp      0.002  0.0007068      0.005
+#>   simplicial_ll cholmod_cpp_cached      0.001  0.0007063      0.005
 #> 
 
 fit <- terradish(

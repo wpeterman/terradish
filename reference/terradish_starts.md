@@ -171,7 +171,7 @@ terradish_starts(fit)
 #> 1      default           0                    0 1844.103
 #> 2 linear_start           0                    0 1844.103
 #>   max_abs_projected_gradient seconds error selected
-#> 1               1.426305e-06  13.000          FALSE
-#> 2               4.340308e-09  10.425           TRUE
+#> 1               1.426305e-06  11.974          FALSE
+#> 2               4.340308e-09   8.958           TRUE
 # }
 ```

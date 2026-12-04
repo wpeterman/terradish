@@ -66,7 +66,7 @@ to identify the fastest computational configuration for your data."></head><body
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Recommend optimizer and solver settings for a data set</h1>
-      <small class="dont-index">Source: <a href="https://github.com/wpeterman/terradish/blob/master/R/settings_assessment.R" class="external-link"><code>R/settings_assessment.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/wpeterman/terradish/blob/v2.0.0/R/settings_assessment.R" class="external-link"><code>R/settings_assessment.R</code></a></small>
       <div class="d-none name"><code>terradish_assess_settings.Rd</code></div>
     </div>
 
@@ -339,9 +339,9 @@ arguments (<code>optimizer</code>, <code>control</code>, <code>solver</code>,
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Optimizer probes:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               label elapsed loglik gradient_evaluations hessian_evaluations</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  newton_hager_zhang   0.251   1495                   10                   4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    bfgs_hager_zhang   0.170   1494                    8                   1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         bfgs_armijo   0.148   1492                    5                   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  newton_hager_zhang   0.205   1495                   10                   4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    bfgs_hager_zhang   0.142   1494                    8                   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         bfgs_armijo   0.119   1492                    5                   1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  line_search_trials outer_convergence nuisance_convergence status</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   6                 1                    0     OK</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   5                 1                    0     OK</span>
@@ -350,9 +350,9 @@ arguments (<code>optimizer</code>, <code>control</code>, <code>solver</code>,
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Fastest direct solver probes:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   factorization      solve_backend setup_time solve_time total_time</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  simplicial_ldl             matrix      0.002  0.0010000      0.007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  simplicial_ldl        cholmod_cpp      0.002  0.0008758      0.007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  simplicial_ldl cholmod_cpp_cached      0.003  0.0008765      0.007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  simplicial_ldl             matrix      0.001  0.0010000      0.005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   simplicial_ll        cholmod_cpp      0.002  0.0007068      0.005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   simplicial_ll cholmod_cpp_cached      0.001  0.0007063      0.005</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="terradish.html">terradish</a></span><span class="op">(</span></span></span>
