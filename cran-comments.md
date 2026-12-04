@@ -1,8 +1,10 @@
 ## Submission
 
-This is terradish 2.0.0 (2026-12-03), a new package. It replaces version
-1.1.1, submitted on November 16, 2026, which is still in the incoming queue.
-Please review this version in its place.
+This is terradish 2.0.0 (2026-12-03), a new package. My previous
+submission, version 1.1.1 (November 16, 2026), is still under review in the
+newbies queue. Since then I have made improvements that need to be part of
+the package's first CRAN release, so this submission replaces 1.1.1. Please
+review version 2.0.0 in its place. Version 1.1.1 can be discarded.
 
 Version 2.0.0 keeps every change that 1.1.1 made in response to the review
 of 1.1.0 on November 14, 2026:
