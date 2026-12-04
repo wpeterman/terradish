@@ -144,7 +144,7 @@ C_msat <- cov_from_genetic_data(A, input = "allele_calls",
   loci = rep(seq_len(L_msat), each = 2), scale = FALSE,
   diagonal = "gower", normalize = "none") / (4 * L_msat)
 range(eigen(C_snp, symmetric=TRUE, only.values=TRUE)$values)
-#> [1] -1.051410e-15  9.745384e-01
+#> [1] -1.339405e-15  9.745384e-01
 max(abs(rowSums(C_snp)))
 #> [1] 4.746949e-15
 ```

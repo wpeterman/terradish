@@ -267,13 +267,13 @@ assessment
 #> Recommended settings:
 #>   optimizer: newton (fastest acceptable probe: newton_hager_zhang)
 #>   line search: HagerZhangControl
-#>   solver: direct (fastest direct solver probe: simplicial_ldl + cholmod_cpp)
+#>   solver: direct (fastest direct solver probe: simplicial_ldl + matrix)
 #>   solver_control:
 #> $factorization
 #> [1] "simplicial_ldl"
 #> 
 #> $solve_backend
-#> [1] "cholmod_cpp"
+#> [1] "matrix"
 #> 
 #>   approximation: none (exact full-resolution fit)
 #> 
@@ -281,9 +281,9 @@ assessment
 #> 
 #> Optimizer probes:
 #>               label elapsed loglik gradient_evaluations hessian_evaluations
-#>  newton_hager_zhang   0.207   1495                   10                   4
-#>    bfgs_hager_zhang   0.142   1494                    8                   1
-#>         bfgs_armijo   0.122   1492                    5                   1
+#>  newton_hager_zhang   0.316   1495                   10                   4
+#>    bfgs_hager_zhang   0.204   1494                    8                   1
+#>         bfgs_armijo   0.180   1492                    5                   1
 #>  line_search_trials outer_convergence nuisance_convergence status
 #>                   6                 1                    0     OK
 #>                   5                 1                    0     OK
@@ -291,10 +291,10 @@ assessment
 #> Probes stop after `probe_maxit` steps, so an outer code of 1 is expected. They measure speed, not convergence.
 #> 
 #> Fastest direct solver probes:
-#>   factorization      solve_backend setup_time solve_time total_time
-#>  simplicial_ldl        cholmod_cpp      0.002  0.0008498      0.006
-#>  simplicial_ldl cholmod_cpp_cached      0.002  0.0008087      0.006
-#>  simplicial_ldl             matrix      0.002  0.0010000      0.007
+#>   factorization solve_backend setup_time solve_time total_time
+#>  simplicial_ldl        matrix      0.002   0.001000      0.008
+#>  simplicial_ldl   cholmod_cpp      0.002   0.001018      0.008
+#>   simplicial_ll        matrix      0.002   0.002000      0.008
 #> 
 
 fit <- terradish(

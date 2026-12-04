@@ -123,9 +123,9 @@ assessment                      # the four-part report described above
 #> 
 #> Optimizer probes:
 #>               label elapsed loglik gradient_evaluations hessian_evaluations
-#>  newton_hager_zhang   0.219   1495                   10                   4
-#>    bfgs_hager_zhang   0.149   1494                    8                   1
-#>         bfgs_armijo   0.130   1492                    5                   1
+#>  newton_hager_zhang   0.350   1495                   10                   4
+#>    bfgs_hager_zhang   0.217   1494                    8                   1
+#>         bfgs_armijo   0.194   1492                    5                   1
 #>  line_search_trials outer_convergence nuisance_convergence status
 #>                   6                 1                    0     OK
 #>                   5                 1                    0     OK
@@ -134,9 +134,9 @@ assessment                      # the four-part report described above
 #> 
 #> Fastest direct solver probes:
 #>   factorization      solve_backend setup_time solve_time total_time
-#>  simplicial_ldl             matrix      0.002   0.001000      0.007
-#>  simplicial_ldl cholmod_cpp_cached      0.002   0.000840      0.007
-#>   simplicial_ll cholmod_cpp_cached      0.003   0.000842      0.007
+#>  simplicial_ldl             matrix      0.002   0.002000      0.008
+#>  simplicial_ldl cholmod_cpp_cached      0.003   0.001049      0.008
+#>   simplicial_ll cholmod_cpp_cached      0.003   0.001090      0.008
 #> 
 assessment$comparison$summary   # one-line verdict against the defaults
 #> [1] "Assessment differs from terradish defaults: solver_control tuned from terradish defaults."

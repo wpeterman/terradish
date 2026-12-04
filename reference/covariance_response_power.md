@@ -317,10 +317,10 @@ power$summary
 #> 2                 0.1233909                    0         0.3333333
 #> 4                        NA                    0         0.0000000
 #>   selected_AICc_rate mean_elapsed conductance_cor_threshold all_parameter_power
-#> 1          0.3333333    0.5546667                       0.9                   0
-#> 3          0.0000000    0.3923333                       0.9                   0
-#> 2          0.3333333    0.6766667                       0.9                   0
-#> 4          0.0000000    0.3520000                       0.9                   0
+#> 1          0.3333333    0.6920000                       0.9                   0
+#> 3          0.0000000    0.5080000                       0.9                   0
+#> 2          0.3333333    0.8456667                       0.9                   0
+#> 4          0.0000000    0.4860000                       0.9                   0
 power$parameter_summary
 #>     strategy sample_size    model     parameter  true n_replicates  fit_rate
 #> 1  spacefill           8 gaussian   forestcover -0.15            3 0.3333333

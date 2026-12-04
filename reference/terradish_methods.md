@@ -336,7 +336,7 @@ summary(fit)           # adds standard errors, Wald tests, and the phi table
 #> Convergence: converged | projected gradient: 1.93e-07 
 #> Final measurement optimization code: 0 
 #> Starts: 1 (1 converged) 
-#> Norm of gradient at MLE: 2.579735e-07 
+#> Norm of gradient at MLE: 2.579786e-07 
 #> 
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
 #>        Estimate  Std. Error  Lower 95%  Upper 95%

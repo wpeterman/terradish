@@ -667,7 +667,7 @@ summary(fit_mlpe)
 #> Convergence: converged | projected gradient: 4.82e-08 
 #> Final measurement optimization code: 0 
 #> Starts: 1 (1 converged) 
-#> Norm of gradient at MLE: 6.341307e-08 
+#> Norm of gradient at MLE: 6.342084e-08 
 #> 
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
 #>        Estimate  Std. Error  Lower 95%  Upper 95%
@@ -751,10 +751,10 @@ summary(fit_mlpe_cat)
 #> 
 #> Number of function calls: 27 
 #> Number of optimization steps: 7 
-#> Convergence: converged | projected gradient: 1.87e-10 
+#> Convergence: converged | projected gradient: 1.7e-10 
 #> Final measurement optimization code: 0 
 #> Starts: 1 (1 converged) 
-#> Norm of gradient at MLE: 1.912295e-10 
+#> Norm of gradient at MLE: 1.765214e-10 
 #> 
 #> Nuisance parameters (conditional on fitted conductance surface; measurement-model scale):
 #>        Estimate   Std. Error  Lower 95%  Upper 95%

@@ -110,8 +110,8 @@ power                     # settings header plus the scenario summary
 #>                  0.8633940                    2         0.6666667
 #>                  0.9770877                    2         0.6666667
 #>  selected_AICc_rate mean_elapsed conductance_cor_threshold all_parameter_power
-#>           0.6666667    0.2490000                       0.9           0.0000000
-#>           0.6666667    0.3486667                       0.9           0.6666667
+#>           0.6666667        0.343                       0.9           0.0000000
+#>           0.6666667        0.370                       0.9           0.6666667
 power$parameter_summary   # per-coefficient power, bias, RMSE, coverage
 #>    strategy sample_size model   parameter true n_replicates  fit_rate     power
 #> 1 spacefill           8 truth    altitude -0.4            3 0.6666667 0.6666667

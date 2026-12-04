@@ -181,6 +181,6 @@ fit_loud <- terradish(Fst ~ forestcover + altitude, data = surface,
 #> [3] f(x) = 1.495e+03  |f(x)-fold(x)| = 1.722e+00  max|f'(x)| = 2.609e+00  |f''(x)| = -3.428e+03
 #> [4] f(x) = 1.495e+03  |f(x)-fold(x)| = 8.574e-02  max|f'(x)| = 3.715e-01  |f''(x)| = -3.215e+03
 #> [5] f(x) = 1.495e+03  |f(x)-fold(x)| = 9.996e-04  max|f'(x)| = 2.617e-03  |f''(x)| = -3.157e+03
-#> Solution on interior with `max(abs(gradient))` == 0.00261731205544536 and `diff(f)` == 0.000999619663843987
+#> Solution on interior with `max(abs(gradient))` == 0.00261731205514484 and `diff(f)` == 0.000999619663161866
 # }
 ```
